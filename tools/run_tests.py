@@ -23,7 +23,7 @@ def main():
         UnitClass = function() return 'Mage', 'MAGE' end
     """)
     eb = lua.table()
-    for name in ("Locale.lua", "Data.lua", "Core.lua"):
+    for name in ("Locale.lua", "Data.lua", "Core.lua", "Dev.lua"):
         chunk = lua.eval("function(src, name) return assert(loadstring(src, '@' .. name)) end")(
             (ROOT / name).read_text(encoding="utf-8"), name)
         chunk("ElixirBoard", eb)

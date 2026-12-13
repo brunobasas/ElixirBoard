@@ -19,3 +19,6 @@ Data.lua
 Core.lua
 Options.lua
 UI.lua
+#@do-not-package@
+Dev.lua
+#@end-do-not-package@

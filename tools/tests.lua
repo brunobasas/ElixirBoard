@@ -133,6 +133,17 @@ test("Forever: rol con C_SpecializationInfo (sin GetTalentTabInfo)", function()
     if not ok then error(err, 0) end
 end)
 
+test("/eb test (Dev.lua): otro rol y clase", function()
+    local t, ok = EB.ParseTest("tank guerrero"); assert(ok)
+    eq(t.role, "TANK"); eq(t.class, "WARRIOR")
+    local t2, ok2 = EB.ParseTest("melee rogue"); assert(ok2); eq(t2.class, "ROGUE")
+    assert(not select(2, EB.ParseTest("nada")))
+    local spec = EB.TestSpec(t2, "PRIEST")
+    assert(Row(EB.BuildBoard(State(), nil, spec), "POISON"), "el pícaro de prueba ve venenos")
+    local sh = EB.TestSpec({ role = "CASTER" }, "PRIEST")
+    assert(sh.schools.SHADOW or next(sh.schools), "caster sacerdote: escuela de sombras")
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")

@@ -312,6 +312,14 @@ local function Refresh()
     SizeArrows()
 
     local rows = EB.BuildBoard(state, EB.VisibleGroups(), EB.FilterSpec(), EB.HideMissing())
+    -- Modo prueba (Dev.lua, solo en la copia de desarrollo): un aviso naranja encima del panel
+    if not frame.testBanner then
+        frame.testBanner = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        frame.testBanner:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 2, 2)
+        frame.testBanner:SetTextColor(1, 0.5, 0.1)
+    end
+    frame.testBanner:SetText(EB.test and EB.TestLabel and EB.TestLabel() or "")
+    frame.testBanner:SetShown(EB.test ~= nil and EB.TestLabel ~= nil)
     local y = -28
     local widest = MIN_CELLS
     local anyTimer = false

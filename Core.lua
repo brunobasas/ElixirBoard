@@ -426,6 +426,7 @@ end
 function EB.CurrentSpec()
     local db = ElixirBoardCharDB or {}
     local _, classFile = UnitClass("player")
+    if EB.test and EB.TestSpec then return EB.TestSpec(EB.test, classFile), false end   -- (Dev.lua)
     local role = db.role and EB.ROLE_GROUPS[db.role] and db.role or nil
     return EB.SpecForRole(classFile, role), role == nil
 end
@@ -490,7 +491,7 @@ function EB.FilterSpec()
     local spec = EB.CurrentSpec()
     spec.showBoss = (ElixirBoardCharDB or {}).showBoss
     spec.engineer = EB.IsEngineer()
-    spec.weaponKind = EB.MainHandKind()
+    spec.weaponKind = not EB.test and EB.MainHandKind() or nil   -- (en prueba: piedras de los dos tipos)
     return spec
 end
 
