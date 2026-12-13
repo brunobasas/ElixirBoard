@@ -243,7 +243,7 @@ local function PaintSpell(b, spellId)
     b.icon:SetDesaturated(false)
     b.icon:SetAlpha(1)
     b.count:SetText("")
-    b.glow:Show()
+    b.glow:SetShown(not ElixirBoardCharDB.compact)
     b.clash:Hide()
     if b.cd then b.cd:SetCooldown(0, 0) end
     b:Show()
@@ -284,7 +284,8 @@ local function PaintCell(b, cell, rowKey)
     b.icon:SetDesaturated(not have)
     b.icon:SetAlpha(have and 1 or 0.45)
     b.count:SetText(have and cell.count > 1 and cell.count or "")
-    b.glow:SetShown(cell.active ~= nil)
+    -- Brillo verde: cuál de la fila está activo. En el modo pequeño sobra: ya lo dice el ✓
+    b.glow:SetShown(cell.active ~= nil and not ElixirBoardCharDB.compact)
     b.clash:Hide()   -- el choque solo se explica en el tooltip: el ✓ verde ya dice qué está puesto
     -- La estrella solo en el panel grande: en el pequeño ya se ve el fijado
     b.pin:SetShown(rowKey ~= nil and not ElixirBoardCharDB.compact and EB.PinOf(rowKey) == cell.item.id)
