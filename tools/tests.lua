@@ -144,6 +144,22 @@ test("/eb test (Dev.lua): otro rol y clase", function()
     assert(sh.schools.SHADOW or next(sh.schools), "caster sacerdote: escuela de sombras")
 end)
 
+test("sin puntos: el árbol sale de los talentos con hechizo y se recuerda", function()
+    local old = EB.KnowsSpell
+    ElixirBoardCharDB = ElixirBoardCharDB or {}
+    ElixirBoardCharDB.lastTree = nil
+    EB.KnowsSpell = function(id) return id == 15407 or id == 15286 end   -- Mind Flay, VE
+    local ok, err = pcall(function()
+        eq(EB.DetectRole("PRIEST"), "CASTER")
+        eq(ElixirBoardCharDB.lastTree, 3)
+        EB.KnowsSpell = function() return false end   -- p. ej. sin datos: usa el último
+        eq(EB.DetectRole("PRIEST"), "CASTER")
+    end)
+    EB.KnowsSpell = old
+    ElixirBoardCharDB.lastTree = nil
+    if not ok then error(err, 0) end
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")

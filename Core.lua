@@ -81,7 +81,37 @@ function EB.TreeOf(classFile, tab, bgOf)
     return tab
 end
 
--- Devuelve el rol del árbol con más puntos (o el primero de la clase si no hay puntos) y ese árbol.
+-- Talentos con hechizo propio de cada árbol (rango 1). Si la API de talentos no da puntos,
+-- el árbol se deduce de cuáles conoces: Mind Flay/Shadowform = sombras, aunque estés muerto.
+EB.TREE_SPELLS = {
+    PRIEST  = { { 14751, 10060 }, { 15237, 724, 20711 }, { 15407, 15487, 15286, 15473 } },
+    DRUID   = { { 5570, 24858 }, { 16979, 17007 }, { 17116, 18562 } },
+    SHAMAN  = { { 16166 }, { 17364 }, { 16188, 16190 } },
+    PALADIN = { { 20216, 20473 }, { 20911, 20925 }, { 20375, 20066 } },
+    WARRIOR = { { 12292, 12294 }, { 12328, 23881 }, { 12975, 12809, 23922 } },
+    MAGE    = { { 12043, 12042 }, { 11366, 11113, 11129 }, { 11958, 11426 } },
+    WARLOCK = { { 18288, 18265, 18220 }, { 18708, 19028 }, { 17877, 17962 } },
+}
+function EB.KnowsSpell(id)
+    if IsPlayerSpell then local ok, r = pcall(IsPlayerSpell, id) if ok and r then return true end end
+    if IsSpellKnown then local ok, r = pcall(IsSpellKnown, id) if ok and r then return true end end
+    if C_SpellBook and C_SpellBook.IsSpellKnown then
+        local ok, r = pcall(C_SpellBook.IsSpellKnown, id) if ok and r then return true end
+    end
+    return false
+end
+function EB.TreeBySpells(classFile)
+    local best, bestN = nil, 0
+    for t, ids in ipairs(EB.TREE_SPELLS[classFile] or {}) do
+        local n = 0
+        for _, id in ipairs(ids) do if EB.KnowsSpell(id) then n = n + 1 end end
+        if n > bestN then best, bestN = t, n end
+    end
+    return best
+end
+
+-- Devuelve el rol del árbol con más puntos y ese árbol. Sin puntos legibles: por los talentos
+-- con hechizo, la Forma de las Sombras, el último árbol detectado o, si no, el primero.
 function EB.DetectRole(classFile, pointsOf, bgOf)
     local trees = EB.CLASS_TREES[classFile]
     if not trees then return "MELEE", nil end
@@ -92,12 +122,21 @@ function EB.DetectRole(classFile, pointsOf, bgOf)
         local p = pointsOf(tab) or 0
         if p > bestPoints then best, bestPoints = tab, p end
     end
+    local db = real and ElixirBoardCharDB
     if bestPoints <= 0 then
-        -- Sin puntos legibles: un sacerdote en Forma de las Sombras es de sombras
-        if real and classFile == "PRIEST" and EB.HasShadowform and EB.HasShadowform() then return trees[3], 3 end
+        if not real then return trees[1], nil end
+        local tree = EB.TreeBySpells(classFile)
+        if not tree and classFile == "PRIEST" and EB.HasShadowform and EB.HasShadowform() then tree = 3 end
+        if tree then
+            if db then db.lastTree = tree end
+            return trees[tree], tree
+        end
+        local last = db and tonumber(db.lastTree)
+        if last and trees[last] then return trees[last], last end
         return trees[1], nil
     end
     local tree = (real or bgOf) and EB.TreeOf(classFile, best, bgOf) or best
+    if db then db.lastTree = tree end
     return trees[tree], tree
 end
 
@@ -557,6 +596,8 @@ function EB.Debug()
       "UnitBuff", tostring(UnitBuff ~= nil), "C_UnitAuras", tostring(C_UnitAuras ~= nil),
       "GetTalentTabInfo", tostring(GetTalentTabInfo ~= nil),
       "C_SpecializationInfo", tostring(C_SpecializationInfo ~= nil and C_SpecializationInfo.GetSpecializationInfo ~= nil))
+    p("tree by spells", tostring(EB.TreeBySpells(classFile)), "last", tostring((ElixirBoardCharDB or {}).lastTree),
+      "IsPlayerSpell", tostring(IsPlayerSpell ~= nil), "IsSpellKnown", tostring(IsSpellKnown ~= nil))
     p("Greater Arcane:", EB.API_ItemCount(13454), tostring(EB.API_ItemName(13454)), tostring((EB.API_ItemSpell(13454))))
     if GetWeaponEnchantInfo then p("weapon", tostring(select(1, GetWeaponEnchantInfo())), GetWeaponEnchantInfo()) end
     if EB.lastError then p("|cffff4444error|r", EB.lastError) end
@@ -599,6 +640,7 @@ events:RegisterEvent("BAG_UPDATE_COOLDOWN")
 pcall(events.RegisterEvent, events, "PLAYER_TALENT_UPDATE")
 pcall(events.RegisterEvent, events, "ACTIVE_TALENT_GROUP_CHANGED")
 pcall(events.RegisterEvent, events, "TRAIT_CONFIG_UPDATED")
+pcall(events.RegisterEvent, events, "SPELLS_CHANGED")
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
         if arg1 == "ElixirBoard" then
