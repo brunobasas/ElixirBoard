@@ -34,5 +34,5 @@ El buff de cada objeto se busca en el juego con `GetItemSpell`, así que no hay 
 
 Al subir una etiqueta `vX.Y.Z` a GitHub, `.github/workflows/release.yml` empaqueta el addon
 (BigWigsMods/packager, según `.pkgmeta`) y lo sube a CurseForge con las notas de la sección
-`## X.Y.Z` de `CHANGELOG.md`. Necesita el secreto `CF_API_KEY` en el repo y el ID del proyecto
+`## X.Y.Z` de `CHANGELOG.md`. Antes, sube `## Version` del .toc y añade su sección al CHANGELOG. Necesita el secreto `CF_API_KEY` en el repo y el ID del proyecto
 en `## X-Curse-Project-ID` del .toc. Textos de la página: `docs/CURSEFORGE.md`.
