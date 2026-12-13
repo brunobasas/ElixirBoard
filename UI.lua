@@ -150,11 +150,19 @@ local function CreateCell(parent)
     b.clash:SetTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Up")
     b.clash:SetSize(14, 14)
     b.clash:SetPoint("TOPRIGHT", 2, 2)
-    -- Estrella: el objeto fijado para el modo pequeño
-    b.pin = b:CreateTexture(nil, "OVERLAY")
-    b.pin:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
-    b.pin:SetSize(11, 11)
-    b.pin:SetPoint("TOPLEFT", -2, 2)
+    -- Marco verde fino alrededor del icono: el objeto fijado para el modo pequeño
+    -- (distinto del brillo de buff activo, que es difuso)
+    b.pin = CreateFrame("Frame", nil, b)
+    b.pin:SetAllPoints()
+    b.pin:SetFrameLevel(b:GetFrameLevel() + 3)
+    local T = 2
+    for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, T }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, T },
+                         { "TOPLEFT", "BOTTOMLEFT", T, nil }, { "TOPRIGHT", "BOTTOMRIGHT", T, nil } }) do
+        local t = b.pin:CreateTexture(nil, "OVERLAY")
+        t:SetColorTexture(0.25, 1, 0.25, 1)
+        t:SetPoint(e[1]); t:SetPoint(e[2])
+        if e[3] then t:SetWidth(e[3]) else t:SetHeight(e[4]) end
+    end
     b.pin:Hide()
     b:SetScript("OnEnter", CellOnEnter)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
