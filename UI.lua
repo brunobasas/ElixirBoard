@@ -500,6 +500,9 @@ loader:SetScript("OnEvent", function()
     ElixirBoardCharDB.spec, ElixirBoardCharDB.showAll, ElixirBoardCharDB.covered = nil, nil, nil   -- (de versiones anteriores)
     -- (el rol que guardaba el botón de la 0.1 no es una elección de las opciones: vuelve a Auto una vez)
     if not ElixirBoardCharDB.roleFromOptions then ElixirBoardCharDB.role = nil ElixirBoardCharDB.roleFromOptions = true end
+    -- Por defecto: cuenta atrás y esconder en combate activados (false = apagado a mano)
+    if ElixirBoardCharDB.showTimers == nil then ElixirBoardCharDB.showTimers = true end
+    if ElixirBoardCharDB.hideInCombat == nil then ElixirBoardCharDB.hideInCombat = true end
     if p then
         frame:ClearAllPoints()
         frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])

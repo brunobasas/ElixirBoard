@@ -80,10 +80,11 @@ local function BuildOptions(cat)
             get = function() return not (DB().minimap and DB().minimap.hide) end,
             set = function(on) EB.SetMinimapShown(on) end }
         list[#list + 1] = { label = L.OPT_TIMERS, desc = L.OPT_TIMERS_DESC,
-            get = function() return DB().showTimers end, set = function(on) SetFlag("showTimers", on) end }
+            get = function() return DB().showTimers end,
+            set = function(on) DB().showTimers = on and true or false if EB.Refresh then EB.Refresh() end end }
         list[#list + 1] = { label = L.OPT_COMBAT, desc = L.OPT_COMBAT_DESC,
             get = function() return DB().hideInCombat end,
-            set = function(on) DB().hideInCombat = on and true or nil if EB.ApplyCombat then EB.ApplyCombat() end end }
+            set = function(on) DB().hideInCombat = on and true or false if EB.ApplyCombat then EB.ApplyCombat() end end }
         for _, mode in ipairs({ { nil, "OPT_MISSING_NEVER" }, { "raid", "OPT_MISSING_RAID" }, { "always", "OPT_MISSING_ALWAYS" } }) do
             list[#list + 1] = { radio = true, label = L[mode[2]], desc = L[mode[2] .. "_DESC"],
                 get = function() return DB().hideMissing == mode[1] end,
