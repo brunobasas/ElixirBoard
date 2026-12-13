@@ -1,0 +1,295 @@
+-- Grupos de buffs según la tabla de Wowhead para WoW Forever ("Stat / Pick One / Notes").
+-- Solo cuenta un buff por grupo. Un objeto que sale en dos grupos (Mongoose, Grizzly,
+-- Phalanx, Wicked Regeneration) ocupa los dos y choca con lo que haya en cualquiera.
+-- IDs de objeto: tools/wago/ItemSparse_forever.csv de Crafter's Journal (datos de Forever)
+-- y los de siempre de Classic para Juju, Winterfall Firewater y Bogling Root.
+-- `alt`: otros IDs que cuentan como el mismo objeto (variantes o rangos).
+local _, EB = ...
+
+EB.ITEM = {
+    JUJU_POWER        = { id = 12451 },
+    GREATER_STRENGTH  = { id = 9206 },
+    GRIZZLY           = { id = 250351, best = { TANK = true } },
+    MONGOOSE          = { id = 13452, best = { MELEE = true, RANGED = true } },
+    GREATER_AGILITY   = { id = 9187 },
+    CUNNING           = { id = 250328 },
+    OWL               = { id = 250337, best = { CASTER = true, HEALER = true } },
+    SAGES             = { id = 250338, best = { CASTER = true, HEALER = true } },
+    WHALE             = { id = 250348, best = { TANK = true } },
+    JUJU_MIGHT        = { id = 12460 },
+    WINTERFALL        = { id = 12820 },
+    DISTILLED_FW      = { id = 246948 },
+    GREATER_ARCANE    = { id = 13454 },
+    ARCANE            = { id = 9155 },
+    LESSER_ARCANE     = { id = 250342, alt = { 217398 } },
+    MINOR_ARCANE      = { id = 247754 },
+    GREATER_CLERIC    = { id = 250333 },
+    GREATER_INTELLECT = { id = 9179 },
+    INTELLECT         = { id = 250354 },
+    LESSER_INTELLECT  = { id = 250353 },
+    GREATER_SPIRIT    = { id = 250347 },
+    PHALANX           = { id = 250329 },
+    GREATER_FORT      = { id = 250335 },
+    FORTITUDE         = { id = 250334 },
+    LESSER_FORT       = { id = 3825 },
+    MINOR_FORT        = { id = 2458 },
+    GREATER_DEFENSE   = { id = 13445 },
+    GREATER_MAGEBLOOD = { id = 250341 },
+    MAGEBLOOD         = { id = 20007 },
+    LESSER_MAGEBLOOD  = { id = 250340 },
+    MINOR_MAGEBLOOD   = { id = 250339 },
+    WICKED_REGEN      = { id = 250336 },
+    TROLLS_BLOOD      = { id = 3826, alt = { 20004, 3388, 3382 } },
+    MINOR_FORCE       = { id = 247755 },
+    BOGLING_ROOT      = { id = 5206 },
+
+    -- Frascos (uno a la vez). `roles`/`classes`: solo salen para esos roles o clases.
+    -- Orden en cada fila: de mejor a peor; `best`: va delante para esos roles.
+    -- `alsoFor`: además para esa clase y rol (Supreme Power para el paladín reprensión).
+    -- Los «Natural» son de Forever: por el nombre, para físicos (sin comprobar su efecto).
+    FLASK_TITANS      = { id = 13510, roles = { TANK = true, MELEE = true }, best = { TANK = true } },
+    FLASK_SUPREME     = { id = 13512, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "MELEE" } }, best = { CASTER = true } },
+    FLASK_WISDOM      = { id = 13511, roles = { HEALER = true }, best = { HEALER = true } },
+    -- «Natural» de Forever: +30 aguante y, en bandas, golpe / 2% crítico / pericia / 2% celeridad
+    FLASK_N_ACCURACY  = { id = 274273, roles = { CASTER = true, RANGED = true } },
+    FLASK_N_AGGRESSION= { id = 274274, roles = { HEALER = true, RANGED = true } },
+    FLASK_N_PRECISION = { id = 274275, roles = { MELEE = true, TANK = true } },
+    FLASK_N_SWIFTNESS = { id = 274276, roles = { HEALER = true, CASTER = true } },
+    -- Situacionales para tanques
+    FLASK_CHROMATIC   = { id = 13513, roles = { TANK = true }, boss = true },
+    FLASK_PETRIFICATION = { id = 13506, roles = { TANK = true }, boss = true },
+
+    -- Arma (mano derecha): aceites para hechizos, piedras para cuerpo a cuerpo
+    BRILLIANT_WIZARD  = { id = 20749, roles = { CASTER = true } },
+    WIZARD_OIL        = { id = 20750, roles = { CASTER = true } },
+    LESSER_WIZARD     = { id = 20746, roles = { CASTER = true } },
+    BRILLIANT_MANA    = { id = 20748, roles = { HEALER = true } },
+    LESSER_MANA_OIL   = { id = 20747, roles = { HEALER = true } },
+    -- Shadow/Frost Oil escalan con el poder con hechizos: para paladín (ret/prot) y chamán mejora
+    SHADOW_OIL        = { id = 3824, roles = { MELEE = true, TANK = true }, classes = { PALADIN = true, SHAMAN = true }, best = { MELEE = true, TANK = true } },
+    FROST_OIL         = { id = 3829, roles = { MELEE = true, TANK = true }, classes = { PALADIN = true, SHAMAN = true }, best = { MELEE = true, TANK = true } },
+    -- Piedras de herrería (también para el druida feral: en Forever escalan su daño).
+    -- `edge`: afilar para filos (espadas, hachas, dagas, armas de asta), peso para
+    -- romas (mazas, bastones); la Elemental vale para cualquiera.
+    ELEMENTAL_STONE   = { id = 18262, roles = { MELEE = true, TANK = true } },
+    DENSE_SHARPENING  = { id = 12404, roles = { MELEE = true, TANK = true }, edge = "blade" },
+    DENSE_WEIGHT      = { id = 12643, roles = { MELEE = true, TANK = true }, edge = "blunt" },
+    SOLID_SHARPENING  = { id = 7964, roles = { MELEE = true, TANK = true }, edge = "blade" },
+    SOLID_WEIGHT      = { id = 7965, roles = { MELEE = true, TANK = true }, edge = "blunt" },
+
+    -- Venenos de pícaro (mano izquierda)
+    INSTANT_POISON    = { id = 8928, alt = { 8927, 8926 } },
+    DEADLY_POISON     = { id = 20844, alt = { 8985, 8984 } },
+    WOUND_POISON      = { id = 10922, alt = { 10921 } },
+    CRIPPLING_POISON  = { id = 3776, alt = { 3775 } },
+    MINDNUMBING       = { id = 9186, alt = { 9185, 5237 } },
+
+    -- Comida: la lista de Bruno para Forever (el buff se llama como el plato).
+    -- Fuerza: guerrero, paladín, chamán. Agilidad (no estaba en su lista, de las guías):
+    -- pícaro, cazador, druida.
+    CLAM_LINGUINE     = { id = 250081, roles = { TANK = true }, best = { TANK = true } },          -- aguante
+    TURTLE_STEW       = { id = 250068, roles = { TANK = true }, best = { TANK = true } },          -- aguante
+    BEAR_BRUSCITTI    = { id = 250070, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true } },
+    STAG_STEAK        = { id = 250071, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true } },
+    DUMPLINGS         = { id = 20452, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true } },
+    SWIFTSTRIKE_STEAK = { id = 250072, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
+    FLANK_AU_POIVRE   = { id = 250069, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
+    LOBSTER_STEW      = { id = 13933, roles = { CASTER = true }, best = { CASTER = true } },       -- poder con hechizos
+    BAKED_SALMON      = { id = 13935, roles = { CASTER = true }, best = { CASTER = true } },       -- poder con hechizos
+    SAGES_TEA         = { id = 249870, roles = { HEALER = true }, best = { HEALER = true } },      -- sanación
+    SOARING_PAMPLONA  = { id = 250066, roles = { CASTER = true, HEALER = true } },                 -- intelecto
+    BAT_HACHEE        = { id = 250067, roles = { CASTER = true, HEALER = true } },                 -- intelecto
+    WICKED_SMOOTHIE   = { id = 249876, roles = { CASTER = true, HEALER = true } },                 -- espíritu
+
+    -- Alcohol: uno a la vez; se suma a la comida, los elixires y los buffs de banda
+    RUMSEY_RUM        = { id = 21151, best = { TANK = true } },                                 -- aguante
+    KREEGS_STOUT      = { id = 18284, roles = { CASTER = true, HEALER = true } },               -- espíritu
+
+    -- Explosivos: comparten 1 min de reutilización. `engineer`: solo con Ingeniería; los
+    -- EZ-Thro y SAF-T los puede usar cualquiera.
+    SAPPER_CHARGE       = { id = 10646, engineer = true },
+    EZ_DARK_BOMB        = { id = 260817 },
+    DARK_IRON_BOMB      = { id = 16005, engineer = true },
+    THORIUM_GRENADE     = { id = 15993, engineer = true },
+    EZ_THORIUM_GRENADE  = { id = 260816 },
+    DENSE_DYNAMITE      = { id = 18641, engineer = true },
+    SAFT_DYNAMITE       = { id = 260814 },
+    ARCANE_BOMB         = { id = 16040, engineer = true },
+    EZ_MANA_BOMB        = { id = 260818 },
+    EZ_DYNAMITE_II      = { id = 18588 },
+    HOLY_WATER          = { id = 13180 },   -- (solo no-muertos; en la misma lista de la guía)
+
+    -- Tierras Devastadas: +25 a un atributo, 1 h, solo una a la vez y solo puedes llevar una
+    -- de cada; se suman a todo. Fila opcional (escondida por defecto, se activa en Opciones > Filas)
+    ROIDS             = { id = 8410, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true } },
+    SCORPOK           = { id = 8412, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
+    LUNG_JUICE        = { id = 8411, roles = { TANK = true } },
+    CEREBRAL_CORTEX   = { id = 8423, roles = { CASTER = true, HEALER = true } },
+    GIZZARD_GUM       = { id = 8424, roles = { CASTER = true, HEALER = true } },
+
+    -- Dragonbreath Chili: se suma a cualquier comida (fila opcional)
+    DRAGONBREATH_CHILI = { id = 12217, roles = { MELEE = true, TANK = true } },
+    -- Té de cardo (pícaro): comparte reutilización con piedras, runas y gemas
+    THISTLE_TEA       = { id = 7676, classes = { ROGUE = true } },
+
+    -- Zanza (uno a la vez). (Las de Tierras Devastadas no: +25 a un atributo, de una
+    -- misión, solo puedes llevar una de cada y se pierde al morir: no compensa en banda)
+    SPIRIT_ZANZA      = { id = 20079 },
+    SWIFTNESS_ZANZA   = { id = 20081 },
+    SHEEN_ZANZA       = { id = 20080 },
+
+    -- Pociones: todas comparten 2 min de reutilización, así que van en una sola fila,
+    -- de mejor a peor según el rol (tabla de Wowhead Forever que pasó Bruno)
+    MAJOR_SPELLBLAST  = { id = 250937, roles = { CASTER = true }, best = { CASTER = true } },
+    MAJOR_FRENZY      = { id = 250943, alt = { 250940 }, roles = { MELEE = true, RANGED = true }, best = { MELEE = true, RANGED = true } },
+    MIGHTY_RAGE       = { id = 13442, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true } },
+    GREAT_RAGE        = { id = 5633, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true } },
+    STONESHIELD       = { id = 13455, roles = { TANK = true }, best = { TANK = true } },
+    MAJOR_MANA        = { id = 13444, noClasses = { WARRIOR = true, ROGUE = true }, best = { HEALER = true } },
+    MAJOR_HEALING     = { id = 13446 },
+    MAJOR_DISC_HEAL   = { id = 241650 },
+    MAJOR_MENDERS     = { id = 250949, roles = { HEALER = true } },
+    MAJOR_REJUV       = { id = 18253, roles = { CASTER = true, HEALER = true } },   -- vida y maná
+    -- No comparten la de las pociones: piedra de salud, runas y gema de maná
+    MAJOR_HEALTHSTONE = { id = 9421, alt = { 19012, 19013 } },
+    GREATER_HEALTHSTONE = { id = 5510, alt = { 19010, 19011 } },
+    DEMONIC_RUNE      = { id = 12662, noClasses = { WARRIOR = true, ROGUE = true } },
+    DARK_RUNE         = { id = 20520, noClasses = { WARRIOR = true, ROGUE = true } },
+    MANA_RUBY         = { id = 8008, alt = { 8007 }, classes = { MAGE = true } },
+
+    -- Para jefes concretos (`boss`: se esconden en las opciones). Son pociones: van en la fila de pociones
+    GREATER_FIRE_PROT   = { id = 13457, boss = true },
+    GREATER_FROST_PROT  = { id = 13456, boss = true },
+    GREATER_NATURE_PROT = { id = 13458, boss = true },
+    GREATER_SHADOW_PROT = { id = 13459, boss = true },
+    GREATER_ARCANE_PROT = { id = 13461, boss = true },
+    GREATER_HOLY_PROT   = { id = 13460, boss = true },
+    LIMITED_INVULN      = { id = 3387, boss = true },
+    FREE_ACTION         = { id = 5634, boss = true },
+    LIVING_ACTION       = { id = 20008, boss = true },
+    SWIFTNESS           = { id = 2459, boss = true },
+    CAUSTIC_SMOG        = { id = 250951, boss = true },
+    VENOMOUS_BLOOD      = { id = 250950, boss = true },
+    DRAGONFIRE          = { id = 250953, boss = true },
+    DEMON_SLAYING       = { id = 9224, boss = true },
+    BEAST_SLAYING       = { id = 250955, boss = true },
+    ELEMENTAL_PURGING   = { id = 250954, boss = true, roles = { CASTER = true } },   -- +105 daño con hechizos contra elementales
+
+    -- Poder de una escuela (se suma a Greater Arcane)
+    SHADOW_POWER        = { id = 9264, schools = { SHADOW = true } },
+    FROST_POWER         = { id = 17708, schools = { FROST = true } },
+    -- (21546 se llama «Elixir of Holy Power» en los datos de Forever, pero la guía de Wowhead
+    -- Forever lo pone en Fuego: es el Greater Firepower de Classic)
+    HOLY_POWER          = { id = 21546, schools = { FIRE = true } },
+    FIRE_POWER          = { id = 6373, schools = { FIRE = true } },
+    NATURE_POWER        = { id = 250343, schools = { NATURE = true } },
+}
+
+local I = EB.ITEM
+-- Orden de las filas = orden de la tabla. `ext`: buffs de clase que ocupan el grupo.
+-- `classBuff`: con ese buff puesto, la fila sale con ✓ y el icono del hechizo.
+EB.GROUPS = {
+    { key = "STRENGTH",    items = { I.JUJU_POWER, I.GREATER_STRENGTH, I.GRIZZLY }, note = true },
+    { key = "AGILITY",     items = { I.MONGOOSE, I.GREATER_AGILITY, I.CUNNING } },
+    { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.OWL, I.SAGES, I.WHALE }, note = true },
+    { key = "ATTACKPOWER", items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
+    { key = "SPELLPOWER",  items = { I.GREATER_ARCANE, I.ARCANE, I.LESSER_ARCANE, I.MINOR_ARCANE } },
+    { key = "HEALING",     items = { I.GREATER_CLERIC }, note = true },
+    { key = "INTELLECT",   items = { I.GREATER_INTELLECT, I.INTELLECT, I.LESSER_INTELLECT }, note = true, classBuff = true,
+      ext = { 1459, 1460, 1461, 10156, 10157, 23028 } },          -- Intelecto Arcano, Luminosidad Arcana
+    { key = "SPIRIT",      items = { I.GREATER_SPIRIT }, note = true, classBuff = true,
+      ext = { 14752, 14818, 14819, 27841, 27681 } },              -- Espíritu Divino, Rezo de Espíritu
+    { key = "MAXHEALTH",   items = { I.PHALANX, I.GREATER_FORT, I.FORTITUDE, I.LESSER_FORT, I.MINOR_FORT }, note = true,
+      classBuff = true, ext = { 1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564 } },   -- Palabra de poder/Rezo de entereza
+    { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
+    { key = "MANAREGEN",   items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.LESSER_MAGEBLOOD, I.MINOR_MAGEBLOOD, I.WICKED_REGEN }, note = true },
+    { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
+    { key = "PHYSDMG",     items = { I.MINOR_FORCE, I.BOGLING_ROOT } },
+    { key = "SCHOOLPOWER", items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
+    { key = "FLASK",       items = { I.FLASK_TITANS, I.FLASK_SUPREME, I.FLASK_WISDOM, I.FLASK_N_ACCURACY,
+                                     I.FLASK_N_AGGRESSION, I.FLASK_N_PRECISION, I.FLASK_N_SWIFTNESS,
+                                     I.FLASK_CHROMATIC, I.FLASK_PETRIFICATION } },
+    -- `weapon`: no es un aura, es un encantamiento temporal del arma (GetWeaponEnchantInfo)
+    { key = "WEAPON",      weapon = "main", note = true,
+      items = { I.BRILLIANT_WIZARD, I.WIZARD_OIL, I.LESSER_WIZARD, I.BRILLIANT_MANA, I.LESSER_MANA_OIL,
+                I.SHADOW_OIL, I.FROST_OIL, I.ELEMENTAL_STONE, I.DENSE_SHARPENING, I.DENSE_WEIGHT,
+                I.SOLID_SHARPENING, I.SOLID_WEIGHT } },
+    { key = "POISON",      weapon = "off", classes = { ROGUE = true }, note = true,
+      items = { I.INSTANT_POISON, I.DEADLY_POISON, I.WOUND_POISON, I.CRIPPLING_POISON, I.MINDNUMBING } },
+    -- La comida da «Bien alimentado» (u otro nombre), no el hechizo del objeto: se mira por los buffs
+    { key = "FOOD",        food = true,
+      items = { I.CLAM_LINGUINE, I.TURTLE_STEW, I.BEAR_BRUSCITTI, I.STAG_STEAK, I.DUMPLINGS, I.SWIFTSTRIKE_STEAK,
+                I.FLANK_AU_POIVRE, I.LOBSTER_STEW, I.BAKED_SALMON, I.SAGES_TEA, I.SOARING_PAMPLONA, I.BAT_HACHEE,
+                I.WICKED_SMOOTHIE },
+      ext = { 19705, 19706, 19708, 19709, 19710, 19711, 24799, 18192, 18194, 22730, 25661, 18141, 18125 } },
+    -- (`food`: el buff se busca también por el nombre del objeto)
+    { key = "ALCOHOL",     food = true, note = true, items = { I.KREEGS_STOUT, I.RUMSEY_RUM } },
+    { key = "CHILI",       optIn = true, food = true, note = true, items = { I.DRAGONBREATH_CHILI } },
+    { key = "BLASTED",     optIn = true, note = true,
+      items = { I.ROIDS, I.SCORPOK, I.LUNG_JUICE, I.CEREBRAL_CORTEX, I.GIZZARD_GUM } },
+    { key = "ZANZA",       items = { I.SPIRIT_ZANZA, I.SWIFTNESS_ZANZA, I.SHEEN_ZANZA } },
+    -- `stock`: no es un buff; la fila está bien si llevas alguna (sin choques entre ellas)
+    -- Una fila por reutilización compartida (Wowhead Forever): todas las pociones van
+    -- juntas (2 min); piedras de salud, runas y gemas de maná comparten otra (2 min).
+    -- `boss` en un objeto: situacional, solo sale con la opción «Consumibles situacionales».
+    { key = "POTION",      stock = true, note = true,
+      items = { I.MAJOR_SPELLBLAST, I.MAJOR_FRENZY, I.MIGHTY_RAGE, I.GREAT_RAGE, I.STONESHIELD, I.MAJOR_MANA,
+                I.MAJOR_REJUV, I.MAJOR_HEALING, I.MAJOR_DISC_HEAL, I.MAJOR_MENDERS,
+                I.GREATER_FIRE_PROT, I.GREATER_FROST_PROT, I.GREATER_NATURE_PROT, I.GREATER_SHADOW_PROT,
+                I.GREATER_ARCANE_PROT, I.GREATER_HOLY_PROT, I.LIMITED_INVULN, I.FREE_ACTION, I.LIVING_ACTION,
+                I.SWIFTNESS, I.CAUSTIC_SMOG, I.VENOMOUS_BLOOD, I.DRAGONFIRE, I.DEMON_SLAYING, I.BEAST_SLAYING,
+                I.ELEMENTAL_PURGING } },
+    { key = "EXPLOSIVE",   optIn = true, stock = true, note = true,
+      items = { I.SAPPER_CHARGE, I.EZ_DARK_BOMB, I.DARK_IRON_BOMB, I.THORIUM_GRENADE, I.EZ_THORIUM_GRENADE,
+                I.DENSE_DYNAMITE, I.SAFT_DYNAMITE, I.ARCANE_BOMB, I.EZ_MANA_BOMB, I.EZ_DYNAMITE_II, I.HOLY_WATER } },
+    { key = "STONES",      stock = true, note = true,
+      items = { I.MAJOR_HEALTHSTONE, I.GREATER_HEALTHSTONE, I.THISTLE_TEA, I.MANA_RUBY, I.DEMONIC_RUNE, I.DARK_RUNE } },
+}
+
+-- Filas que ve cada rol. Además, todos ven las de COMMON_GROUPS (dentro de cada fila
+-- solo salen los objetos de su rol y clase; una fila sin ninguno no sale).
+EB.ROLE_GROUPS = {
+    TANK   = { MAXHEALTH = true, ARMOR = true, STRENGTH = true, AGILITY = true, ATTACKPOWER = true, HEALTHREGEN = true },
+    MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true, PHYSDMG = true, POISON = true },
+    RANGED = { AGILITY = true, CRIT = true, ATTACKPOWER = true, PHYSDMG = true, INTELLECT = true, MANAREGEN = true },
+    CASTER = { SPELLPOWER = true, SCHOOLPOWER = true, CRIT = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true },
+    HEALER = { HEALING = true, SCHOOLPOWER = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true, CRIT = true },
+}
+EB.COMMON_GROUPS = { CHILI = true, BLASTED = true, ALCOHOL = true, POTION = true, EXPLOSIVE = true, STONES = true, FLASK = true, WEAPON = true, FOOD = true, ZANZA = true, }
+for _, set in pairs(EB.ROLE_GROUPS) do
+    for k in pairs(EB.COMMON_GROUPS) do set[k] = true end
+end
+EB.ROLES = { "TANK", "MELEE", "RANGED", "CASTER", "HEALER" }
+
+-- Rol por clase y árbol de talentos (1, 2, 3 en el orden del juego).
+EB.CLASS_TREES = {
+    WARRIOR = { "MELEE", "MELEE", "TANK" },
+    PALADIN = { "HEALER", "TANK", "MELEE" },
+    HUNTER  = { "RANGED", "RANGED", "RANGED" },
+    ROGUE   = { "MELEE", "MELEE", "MELEE" },
+    PRIEST  = { "HEALER", "HEALER", "CASTER" },
+    SHAMAN  = { "CASTER", "MELEE", "HEALER" },
+    MAGE    = { "CASTER", "CASTER", "CASTER" },
+    WARLOCK = { "CASTER", "CASTER", "CASTER" },
+    DRUID   = { "CASTER", "MELEE", "HEALER" },
+}
+
+-- Escuelas de cada especialización: deciden qué elixires de poder de escuela salen
+-- (un objeto con `schools` solo sale si la especialización tiene alguna de ellas).
+EB.CLASS_SCHOOLS = {
+    PALADIN = { { HOLY = true }, {}, {} },
+    PRIEST  = { {}, { HOLY = true }, { SHADOW = true } },
+    SHAMAN  = { { NATURE = true, FIRE = true, FROST = true }, {}, {} },
+    MAGE    = { { ARCANE = true }, { FIRE = true }, { FROST = true } },
+    WARLOCK = { { SHADOW = true }, { SHADOW = true }, { SHADOW = true, FIRE = true } },
+    DRUID   = { { NATURE = true, ARCANE = true }, {}, {} },
+}
+
+-- Cada objeto sabe en qué grupos está (y si es comida: su buff se busca por su nombre).
+for _, g in ipairs(EB.GROUPS) do
+    for _, item in ipairs(g.items) do
+        if g.food then item.food = true end
+        item.groups = item.groups or {}
+        item.groups[#item.groups + 1] = g.key
+    end
+end

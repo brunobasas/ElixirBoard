@@ -1,0 +1,14 @@
+# Empaquetado para CurseForge (BigWigsMods/packager): qué se publica y qué no.
+package-as: ElixirBoard
+
+# Notas de la versión que se ven en CurseForge
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - tools
+  - docs
+  - .github
+  - "*.py"
+  - "*.md"

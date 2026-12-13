@@ -1,0 +1,330 @@
+-- Pruebas de la lógica (rol, buffs, choques). Las lanza tools/run_tests.py.
+local EB = ...
+local results = { pass = 0, fail = 0, failures = {} }
+
+local function test(name, fn)
+    local ok, err = pcall(fn)
+    if ok then results.pass = results.pass + 1
+    else results.fail = results.fail + 1; results.failures[#results.failures + 1] = name .. ": " .. tostring(err) end
+end
+local function eq(a, b, msg) if a ~= b then error((msg or "") .. " esperaba " .. tostring(b) .. ", llegó " .. tostring(a), 2) end end
+
+local I = EB.ITEM
+
+-- Estado falso: bolsas, buffs activos (por ID de objeto) y nombres.
+local function State(bags, activeItems, extSpells)
+    local auras = { byId = {}, byName = {} }
+    for id in pairs(activeItems or {}) do
+        local spellId = 900000 + id
+        local a = { name = "buff" .. id, spellId = spellId, expires = 0 }
+        auras.byId[spellId] = a; auras.byName[a.name] = a
+    end
+    for spellId, name in pairs(extSpells or {}) do
+        local a = { name = name, spellId = spellId, expires = 0 }
+        auras.byId[spellId] = a; auras.byName[name] = a
+    end
+    return {
+        count = function(id) return (bags or {})[id] or 0 end,
+        itemSpell = function(id) return "buff" .. id, 900000 + id end,
+        spellName = function(id) return nil end,
+        itemName = function(id) return "Item" .. id end,
+        auras = auras,
+        now = 0,
+    }
+end
+
+local function Row(rows, key) for _, r in ipairs(rows) do if r.key == key then return r end end end
+local function Cell(row, item) for _, c in ipairs(row.cells) do if c.item == item then return c end end end
+
+test("cada grupo tiene objetos y los de dos grupos lo saben", function()
+    for _, g in ipairs(EB.GROUPS) do assert(#g.items > 0, g.key) end
+    eq(#I.PHALANX.groups, 2, "Phalanx"); eq(#I.MONGOOSE.groups, 2, "Mongoose")
+    eq(#I.GRIZZLY.groups, 2, "Grizzly"); eq(#I.WICKED_REGEN.groups, 2, "Wicked")
+    eq(#I.GREATER_ARCANE.groups, 1, "Greater Arcane")
+end)
+
+test("cada rol ve grupos que existen y cada fila tiene texto", function()
+    local keys = {}
+    for _, g in ipairs(EB.GROUPS) do keys[g.key] = true; assert(EB.L["G_" .. g.key] ~= "G_" .. g.key, g.key) end
+    for role, set in pairs(EB.ROLE_GROUPS) do
+        for k in pairs(set) do assert(keys[k], role .. " " .. k) end
+        assert(EB.L["ROLE_" .. role] ~= "ROLE_" .. role, role)
+    end
+end)
+
+test("sin nada: todas las filas faltan y los iconos van a 0", function()
+    local rows = EB.BuildBoard(State())
+    eq(#rows, #EB.GROUPS)
+    for _, r in ipairs(rows) do eq(r.status, "missing", r.key) end
+end)
+
+test("tener un objeto deja la fila lista y suma las variantes", function()
+    local rows = EB.BuildBoard(State({ [3826] = 2, [20004] = 3 }))
+    local r = Row(rows, "HEALTHREGEN")
+    eq(r.status, "ready"); eq(Cell(r, I.TROLLS_BLOOD).count, 5)
+end)
+
+test("Phalanx activo ocupa Salud y Armadura y choca con los demás", function()
+    local rows = EB.BuildBoard(State({ [250335] = 1 }, { [250329] = true }))
+    eq(Row(rows, "MAXHEALTH").status, "active"); eq(Row(rows, "ARMOR").status, "active")
+    assert(Cell(Row(rows, "MAXHEALTH"), I.PHALANX).active, "Phalanx activo")
+    local fort = Cell(Row(rows, "MAXHEALTH"), I.GREATER_FORT)
+    eq(#fort.clashes, 1); eq(fort.clashes[1], "Item250329")
+    eq(#Cell(Row(rows, "ARMOR"), I.GREATER_DEFENSE).clashes, 1)
+end)
+
+test("Greater Fortitude activo: Phalanx choca aunque Armadura esté libre", function()
+    local rows = EB.BuildBoard(State({ [250329] = 1 }, { [250335] = true }))
+    local armor = Row(rows, "ARMOR")
+    eq(#Cell(armor, I.PHALANX).clashes, 1)
+    eq(armor.status, "missing", "el único de armadura que tienes chocaría")
+end)
+
+test("Mongoose activo llena Agilidad y Crítico; Grizzly choca", function()
+    local rows = EB.BuildBoard(State({}, { [13452] = true }))
+    eq(Row(rows, "AGILITY").status, "active"); eq(Row(rows, "CRIT").status, "active")
+    eq(Row(rows, "STRENGTH").status, "missing")
+    eq(#Cell(Row(rows, "STRENGTH"), I.GRIZZLY).clashes, 1)
+    eq(#Cell(Row(rows, "STRENGTH"), I.JUJU_POWER).clashes, 0)
+end)
+
+test("Intelecto Arcano ocupa la fila de Intelecto", function()
+    local st = State({ [9179] = 4 }, nil, { [10157] = "Arcane Intellect" })
+    st.spellName = function(id) if id == 10157 then return "Arcane Intellect" end end
+    local r = Row(EB.BuildBoard(st), "INTELLECT")
+    eq(r.status, "active"); eq(r.active, "Arcane Intellect")
+    eq(Cell(r, I.GREATER_INTELLECT).clashes[1], "Arcane Intellect")
+end)
+
+test("el buff se reconoce por nombre si no hay spellId", function()
+    local st = State({}, {})
+    st.auras.byName["buff250336"] = { name = "buff250336" }
+    local rows = EB.BuildBoard(st)
+    eq(Row(rows, "MANAREGEN").status, "active"); eq(Row(rows, "HEALTHREGEN").status, "active")
+    eq(#Cell(Row(rows, "HEALTHREGEN"), I.TROLLS_BLOOD).clashes, 1)
+end)
+
+test("solo salen las filas visibles", function()
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.HEALER)
+    for _, r in ipairs(rows) do assert(EB.ROLE_GROUPS.HEALER[r.key], r.key) end
+    assert(Row(rows, "HEALING")); assert(not Row(rows, "STRENGTH"))
+end)
+
+test("Forever: rol con C_SpecializationInfo (sin GetTalentTabInfo)", function()
+    local oldC, oldG = C_SpecializationInfo, GetTalentTabInfo
+    GetTalentTabInfo = nil
+    local data = { {"Discipline", 5, "PriestDiscipline"}, {"Holy", 0, "PriestHoly"}, {"Shadow", 31, "PriestShadow"} }
+    C_SpecializationInfo = { GetSpecializationInfo = function(i)
+        local d = data[i]; return 200 + i, d[1], "", 0, "DAMAGER", 4, d[2], d[3]
+    end }
+    local ok, err = pcall(function()
+        eq(EB.TabPoints(3), 31)
+        eq(EB.DetectRole("PRIEST"), "CASTER")
+        -- puntos a 0 en la API: se suman los rangos de los talentos
+        data[3][2] = 0
+        C_SpecializationInfo.GetTalentInfo = function(q)
+            if q.talentIndex > 3 then return nil end
+            return { rank = q.specializationIndex == 2 and 5 or 0 }
+        end
+        eq(EB.TabPoints(2), 15)
+        eq(EB.DetectRole("PRIEST"), "HEALER")
+    end)
+    C_SpecializationInfo, GetTalentTabInfo = oldC, oldG
+    if not ok then error(err, 0) end
+end)
+
+test("rol por talentos", function()
+    local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
+    eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")
+    eq(EB.DetectRole("WARRIOR", pts(31, 20, 0)), "MELEE")
+    eq(EB.DetectRole("PRIEST", pts(10, 0, 41)), "CASTER")
+    eq(EB.DetectRole("PALADIN", pts(31, 0, 20)), "HEALER")
+    eq(EB.DetectRole("DRUID", pts(0, 31, 20)), "MELEE")
+    eq(EB.DetectRole("SHAMAN", pts(0, 0, 0)), "CASTER", "sin puntos: primer árbol")
+    eq(EB.DetectRole("HUNTER", pts(0, 0, 0)), "RANGED")
+end)
+
+test("rol por el fondo del árbol aunque el cliente los ordene distinto", function()
+    local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
+    local bg = function(i) return ({ "PriestShadow", "PriestHoly", "PriestDiscipline" })[i] end
+    eq(EB.DetectRole("PRIEST", pts(31, 5, 0), bg), "CASTER")
+    eq(EB.TreeOf("SHAMAN", 1, function() return "ShamanEnhancedCombat" end), 2)
+end)
+
+test("puntos con las dos firmas de GetTalentTabInfo", function()
+    GetTalentTabInfo = function() return "Arms", "icon", 17, "WarriorArms" end
+    eq(EB.TabPoints(1), 17)
+    GetTalentTabInfo = function() return 161, "Arms", "desc", "icon", 23, "bg", 0, true end
+    eq(EB.TabPoints(1), 23)
+    GetTalentTabInfo = function(t) return 200 + t, "T", "d", "i", ({ 0, 5, 41 })[t], ({ "PriestDiscipline", "PriestHoly", "PriestShadow" })[t] end
+    eq(EB.DetectRole("PRIEST"), "CASTER")
+    GetTalentTabInfo = nil
+end)
+
+test("formato de tiempo", function()
+    eq(EB.FormatTime(3725), "1h 2m"); eq(EB.FormatTime(125), "2m"); eq(EB.FormatTime(9), "9s")
+end)
+
+test("API moderna de Forever: cuenta, lee buffs y no rompe sin UnitBuff", function()
+    assert(UnitBuff == nil and GetItemCount == nil, "el runner simula el cliente sin API antigua")
+    FAKE_BAGS[13454] = 3
+    FAKE_BUFFS[1] = { name = "buff250351", spellId = 900000 + 250351, expirationTime = 100, duration = 3600 }
+    local rows = EB.BuildBoard(EB.DefaultState(), EB.ROLE_GROUPS.CASTER)
+    local sp = Row(rows, "SPELLPOWER")
+    eq(sp.status, "ready"); eq(Cell(sp, I.GREATER_ARCANE).count, 3)
+    eq(Row(rows, "CRIT").status, "active", "Grizzly por C_UnitAuras")
+    eq(Row(rows, "CRIT").active, "Item250351")
+    FAKE_BAGS[13454] = nil; FAKE_BUFFS[1] = nil
+end)
+
+test("cada fila nueva tiene texto y nota si la pide", function()
+    for _, g in ipairs(EB.GROUPS) do
+        if g.note then assert(EB.L["N_" .. g.key] ~= "N_" .. g.key, g.key) end
+    end
+end)
+
+test("priest sombra: Shadow Power sí, Frost/Holy/Nature no; nada de piedras ni venenos", function()
+    local spec = EB.Spec("PRIEST", 3)
+    eq(spec.role, "CASTER")
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, spec)
+    local sp = Row(rows, "SCHOOLPOWER")
+    assert(sp, "fila de poder de escuela"); eq(#sp.cells, 1); eq(sp.cells[1].item, I.SHADOW_POWER)
+    local w = Row(rows, "WEAPON")
+    for _, c in ipairs(w.cells) do assert(c.item.roles.CASTER, "solo aceites de lanzador") end
+    assert(not Row(rows, "POISON"), "venenos solo para pícaro")
+    assert(not Row(rows, "STRENGTH"), "sin fuerza para lanzador")
+    assert(Cell(Row(rows, "FLASK"), I.FLASK_SUPREME)); assert(not Cell(Row(rows, "FLASK"), I.FLASK_N_PRECISION))
+    assert(Cell(Row(rows, "FLASK"), I.FLASK_N_ACCURACY)); assert(not Cell(Row(rows, "FLASK"), I.FLASK_CHROMATIC), "situacional")
+    local ret = Row(EB.BuildBoard(State(), nil, EB.Spec("PALADIN", 3)), "FLASK")
+    assert(Cell(ret, I.FLASK_SUPREME), "Supreme para reprensión")
+    assert(not Cell(Row(EB.BuildBoard(State(), nil, EB.Spec("WARRIOR", 1)), "FLASK"), I.FLASK_SUPREME))
+end)
+
+test("mago fuego: elixires de fuego, nada de otra escuela", function()
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, EB.Spec("MAGE", 2))
+    local sp = Row(rows, "SCHOOLPOWER"); eq(#sp.cells, 2); eq(sp.cells[1].item, I.HOLY_POWER); eq(sp.cells[2].item, I.FIRE_POWER)
+    assert(Cell(Row(rows, "STONES"), I.MANA_RUBY), "gema de maná para el mago")
+    eq(Row(rows, "POTION").cells[1].item, I.MAJOR_SPELLBLAST)
+end)
+
+test("pícaro: venenos y piedras, sin pociones de maná", function()
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("ROGUE", 1))
+    assert(Row(rows, "POISON")); assert(Cell(Row(rows, "WEAPON"), I.ELEMENTAL_STONE))
+    local pot = Row(rows, "POTION")
+    eq(pot.cells[1].item, I.MAJOR_FRENZY); assert(not Cell(pot, I.MAJOR_MANA)); assert(not Cell(pot, I.MIGHTY_RAGE))
+    assert(not Cell(Row(rows, "STONES"), I.MANA_RUBY))
+end)
+
+test("arma encantada: la fila está activa y las piedras no chocan entre ellas", function()
+    local st = State({ [12404] = 3 }); st.weapon = { main = 1200 }
+    local r = Row(EB.BuildBoard(st, nil, EB.Spec("WARRIOR", 1)), "WEAPON")
+    eq(r.status, "active"); eq(#Cell(r, I.DENSE_SHARPENING).clashes, 0)
+end)
+
+test("pociones en una fila: sanador maná primero, tanque Stoneshield, guerrero rabia", function()
+    eq(Row(EB.BuildBoard(State(), nil, EB.Spec("PRIEST", 1)), "POTION").cells[1].item, I.MAJOR_MANA)
+    local tank = Row(EB.BuildBoard(State(), nil, EB.Spec("WARRIOR", 3)), "POTION")
+    eq(tank.cells[1].item, I.STONESHIELD); assert(Cell(tank, I.MIGHTY_RAGE))
+end)
+
+test("pociones: lista si llevas, sin choques entre protecciones activas", function()
+    local rows = EB.BuildBoard(State({ [13446] = 5 }, { [13457] = true }))
+    eq(Row(rows, "POTION").status, "active", "pociones: ✓ si llevas alguna")
+    eq(#Cell(Row(rows, "POTION"), I.GREATER_FROST_PROT).clashes, 0)
+end)
+
+test("Intelecto Arcano puesto: la fila sale con ✓ y el icono del hechizo", function()
+    local st = State({}, nil, { [10157] = "Arcane Intellect" })
+    st.spellName = function(id) if id == 10157 then return "Arcane Intellect" end end
+    local rows = EB.BuildBoard(st)
+    local r = Row(rows, "INTELLECT"); eq(r.status, "active"); eq(r.buffSpell, 10157)
+    eq(Row(rows, "SPIRIT").buffSpell, nil)
+end)
+
+test("rol en las opciones: Auto por talentos; a mano, sin «Todo»", function()
+    ElixirBoardCharDB = { showAll = true, spec = 2 }
+    local spec, auto = EB.CurrentSpec(); eq(auto, true); eq(spec.role, "CASTER")
+    local v = EB.VisibleGroups(); assert(not v.STRENGTH, "mago: sin fuerza")
+    assert(not Cell(Row(EB.BuildBoard(State(), v, EB.FilterSpec()), "POTION"), I.FREE_ACTION), "situacionales escondidas")
+    EB.SetRole("HEALER")
+    eq(ElixirBoardCharDB.showAll, nil); eq(ElixirBoardCharDB.spec, nil); eq(ElixirBoardCharDB.role, "HEALER")
+    v = EB.VisibleGroups(); assert(v.HEALING)
+    ElixirBoardCharDB.showBoss = true; ElixirBoardCharDB.hidden = { FOOD = true }
+    v = EB.VisibleGroups(); assert(not v.FOOD)
+    assert(Cell(Row(EB.BuildBoard(State(), v, EB.FilterSpec()), "POTION"), I.FREE_ACTION), "situacionales con la opción")
+    ElixirBoardCharDB = nil
+end)
+
+test("sacerdote en Lanzador a mano: escuelas de su árbol sombra", function()
+    local none = function() return 0 end
+    local spec = EB.SpecForRole("PRIEST", "CASTER", none)
+    eq(spec.role, "CASTER"); assert(spec.schools.SHADOW); assert(not spec.schools.FROST)
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, spec)
+    eq(#Row(rows, "SCHOOLPOWER").cells, 1)
+end)
+
+test("orden de mejor a peor según el rol", function()
+    local first = function(rows, key) return Row(rows, key).cells[1].item end
+    eq(first(EB.BuildBoard(State(), nil, EB.Spec("PRIEST", 3)), "FLASK"), I.FLASK_SUPREME)
+    eq(first(EB.BuildBoard(State(), nil, EB.Spec("PRIEST", 1)), "FLASK"), I.FLASK_WISDOM)
+    eq(first(EB.BuildBoard(State(), nil, EB.Spec("WARRIOR", 3)), "FLASK"), I.FLASK_TITANS)
+    eq(first(EB.BuildBoard(State(), nil, EB.Spec("ROGUE", 1)), "CRIT"), I.MONGOOSE)
+end)
+
+test("comida: Lobster Stew primero para lanzador, se detecta por el nombre del plato", function()
+    local rows = EB.BuildBoard(State(), nil, EB.Spec("PRIEST", 3))
+    local food = Row(rows, "FOOD")
+    eq(food.cells[1].item, I.LOBSTER_STEW); eq(food.cells[2].item, I.BAKED_SALMON)
+    assert(not Cell(food, I.STAG_STEAK), "nada de fuerza para un sacerdote")
+    local st = State(); st.auras.byName["Item13935"] = { name = "Item13935", expires = 0 }
+    eq(Row(EB.BuildBoard(st, nil, EB.Spec("PRIEST", 3)), "FOOD").status, "active")
+    local rogue = Row(EB.BuildBoard(State(), nil, EB.Spec("ROGUE", 1)), "FOOD")
+    assert(Cell(rogue, I.SWIFTSTRIKE_STEAK)); assert(not Cell(rogue, I.STAG_STEAK))
+end)
+
+test("explosivos: sin Ingeniería solo EZ-Thro/SAF-T; con ella, todos", function()
+    local spec = EB.Spec("ROGUE", 1)
+    local r = Row(EB.BuildBoard(State(), nil, spec), "EXPLOSIVE")
+    assert(not Cell(r, I.SAPPER_CHARGE)); eq(r.cells[1].item, I.EZ_DARK_BOMB)
+    spec.engineer = true
+    eq(Row(EB.BuildBoard(State(), nil, spec), "EXPLOSIVE").cells[1].item, I.SAPPER_CHARGE)
+end)
+
+test("Purga Elemental: shadow priest la ve en Pociones solo con situacionales", function()
+    local spec = EB.Spec("PRIEST", 3)
+    local st = State({ [I.ELEMENTAL_PURGING.id or I.ELEMENTAL_PURGING] = 1 })
+    assert(not Cell(Row(EB.BuildBoard(st, nil, spec), "POTION"), I.ELEMENTAL_PURGING))
+    spec.showBoss = true
+    local c = Cell(Row(EB.BuildBoard(st, nil, spec), "POTION"), I.ELEMENTAL_PURGING)
+    assert(c, "no sale"); assert((c.count or 0) >= 1, "no la cuenta")
+end)
+
+test("piedras: afilar para filos, peso para romas, Elemental para todo; feral también", function()
+    local spec = EB.Spec("WARRIOR", 1); spec.weaponKind = "blunt"
+    local w = Row(EB.BuildBoard(State(), nil, spec), "WEAPON")
+    assert(Cell(w, I.ELEMENTAL_STONE)); assert(Cell(w, I.DENSE_WEIGHT)); assert(not Cell(w, I.DENSE_SHARPENING))
+    local feral = Row(EB.BuildBoard(State(), nil, EB.Spec("DRUID", 2)), "WEAPON")
+    assert(Cell(feral, I.DENSE_WEIGHT)); assert(not Cell(feral, I.SHADOW_OIL))
+    local ret = Row(EB.BuildBoard(State(), nil, EB.Spec("PALADIN", 3)), "WEAPON")
+    eq(ret.cells[1].item, I.SHADOW_OIL)
+end)
+
+test("Tierras Devastadas: escondida hasta activarla", function()
+    ElixirBoardCharDB = {}
+    assert(not EB.VisibleGroups().BLASTED)
+    ElixirBoardCharDB.optIn = { BLASTED = true }
+    assert(EB.VisibleGroups().BLASTED)
+    ElixirBoardCharDB = nil
+end)
+
+test("esconder lo que no llevas: quedan los que tienes y la fila sigue", function()
+    local rows = EB.BuildBoard(State({ [13444] = 2 }), nil, EB.Spec("PRIEST", 3), true)
+    local mp = Row(rows, "POTION"); eq(#mp.cells, 1); eq(mp.cells[1].item, I.MAJOR_MANA)
+    local f = Row(rows, "FLASK"); assert(f, "la fila sale aunque no lleves nada"); eq(#f.cells, 0); eq(f.status, "missing")
+    ElixirBoardCharDB = { hideMissing = "always" }; eq(EB.HideMissing(), true)
+    ElixirBoardCharDB = { hideMissing = "raid" }; IsInInstance = function() return true, "raid" end; eq(EB.HideMissing(), true)
+    IsInInstance = function() return false, "none" end; eq(EB.HideMissing(), false)
+    ElixirBoardCharDB = nil; IsInInstance = nil; eq(EB.HideMissing(), false)
+end)
+
+return results

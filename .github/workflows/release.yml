@@ -1,0 +1,47 @@
+# Publica en CurseForge al crear una etiqueta de versión (por ejemplo v1.0.0).
+#
+# Necesita en GitHub (Settings > Secrets and variables > Actions):
+#   CF_API_KEY: token de la API de CurseForge (https://authors.curseforge.com/account/api-tokens)
+# y en ElixirBoard.toc la línea  ## X-Curse-Project-ID: <número del proyecto>
+#
+# El empaquetador (BigWigsMods/packager) arma el zip según .pkgmeta y lo sube con
+# las notas de la versión de CHANGELOG.md (tools/release_notes.py). La versión de juego es la de WoW Forever (1.60.1).
+name: Publicar en CurseForge
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # La versión del .toc es la de la etiqueta sin la v (v0.64.0 -> 0.64.0). El
+      # empaquetador pondría la etiqueta tal cual en @project-version@; así el .toc ya
+      # llega sustituido. Si no queda una versión de números, no se publica
+      - name: Versión de la etiqueta en el .toc
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          echo "$version" | grep -Eq '^[0-9]+(\.[0-9]+)+$' || { echo "Etiqueta sin versión válida: $GITHUB_REF_NAME"; exit 1; }
+          sed -i "s/^## Version: @project-version@/## Version: $version/" ElixirBoard.toc
+          grep -q "^## Version: $version\s*$" ElixirBoard.toc || { echo "No se pudo poner la versión en el .toc"; exit 1; }
+
+      # Las notas, solo las de esta versión: con todo CHANGELOG.md, GitHub rechazaba la
+      # versión (su cuerpo admite como mucho 125000 caracteres; pasó en la 0.76.0, que sí
+      # subió a CurseForge). Sin la sección «## <versión>» en CHANGELOG.md, no se publica
+      - name: Notas de esta versión
+        run: python3 tools/release_notes.py "${GITHUB_REF_NAME#v}"
+
+      - uses: BigWigsMods/packager@v2
+        with:
+          args: -g 1.60.1

@@ -1,0 +1,638 @@
+-- Lógica: rol por talentos, buffs activos, qué tienes y qué choca. Sin marcos: se prueba fuera del juego.
+local _, EB = ...
+local L = EB.L
+
+---------------------------------------------------------------------------
+-- Rol
+---------------------------------------------------------------------------
+
+-- Info de un árbol de talentos: puntos, fondo (p. ej. "PriestShadow") y nombre.
+-- Forever (1.60+) quitó GetTalentTabInfo: se usa C_SpecializationInfo.GetSpecializationInfo
+-- (specId, name, description, icon, role, primaryStat, pointsSpent, background, ...).
+-- GetTalentTabInfo queda como respaldo (firma antigua: name, icon, pointsSpent, fileName).
+local function TabInfo(tab)
+    local CSI = C_SpecializationInfo
+    if CSI and CSI.GetSpecializationInfo then
+        local ok, _, name, _, _, _, _, points, bg = pcall(CSI.GetSpecializationInfo, tab)
+        if ok and (points ~= nil or bg ~= nil or name ~= nil) then
+            return tonumber(points), type(bg) == "string" and bg or nil, type(name) == "string" and name or nil
+        end
+    end
+    if GetTalentTabInfo then
+        local ok, a, b, c, d, e, f = pcall(GetTalentTabInfo, tab)
+        if not ok then return nil end
+        if type(a) == "string" then return tonumber(c), type(d) == "string" and d or nil, a end
+        return tonumber(e), type(f) == "string" and f or nil, type(b) == "string" and b or nil
+    end
+end
+EB.TabInfo = TabInfo
+
+-- Rango de un talento (nil = no existe): API nueva por tabla o GetTalentInfo antiguo.
+local function TalentRank(tab, i)
+    local CSI = C_SpecializationInfo
+    if CSI and CSI.GetTalentInfo then
+        local ok, r = pcall(CSI.GetTalentInfo, { specializationIndex = tab, talentIndex = i })
+        if ok then
+            if type(r) ~= "table" then return nil end
+            return tonumber(r.rank) or 0
+        end
+    end
+    if GetTalentInfo then
+        local ok, name, _, _, _, rank = pcall(GetTalentInfo, tab, i)
+        if ok and name then return tonumber(rank) or 0 end
+    end
+    return nil
+end
+
+-- Puntos gastados en un árbol. Si la API no los da, se suman los rangos de cada talento.
+function EB.TabPoints(tab)
+    local points = TabInfo(tab)
+    if points and points > 0 then return points end
+    local total = 0
+    for i = 1, 40 do
+        local rank = TalentRank(tab, i)
+        if rank == nil then break end
+        total = total + rank
+    end
+    return math.max(total, points or 0)
+end
+
+-- Árbol del juego (posición tab) → árbol de EB.CLASS_TREES, por el nombre de su fondo.
+-- Si el cliente los ordena distinto, el rol sigue siendo el bueno.
+local TREE_BG = {
+    WARRIOR = { "Arms", "Fury", "Protection" },
+    PALADIN = { "Holy", "Protection", "Combat" },
+    HUNTER  = { "BeastMastery", "Marksmanship", "Survival" },
+    ROGUE   = { "Assassination", "Combat", "Subtlety" },
+    PRIEST  = { "Discipline", "Holy", "Shadow" },
+    SHAMAN  = { "ElementalCombat", "EnhancedCombat", "Restoration" },
+    MAGE    = { "Arcane", "Fire", "Frost" },
+    WARLOCK = { "Curses", "Summoning", "Destruction" },
+    DRUID   = { "Balance", "FeralCombat", "Restoration" },
+}
+function EB.TreeOf(classFile, tab, bgOf)
+    local bg = bgOf and bgOf(tab) or select(2, TabInfo(tab))
+    local names = TREE_BG[classFile]
+    if type(bg) == "string" and names then
+        for i, n in ipairs(names) do
+            if bg:lower():sub(-#n) == n:lower() then return i end
+        end
+    end
+    return tab
+end
+
+-- Devuelve el rol del árbol con más puntos (o el primero de la clase si no hay puntos) y ese árbol.
+function EB.DetectRole(classFile, pointsOf, bgOf)
+    local trees = EB.CLASS_TREES[classFile]
+    if not trees then return "MELEE", nil end
+    local real = not pointsOf
+    pointsOf = pointsOf or EB.TabPoints
+    local best, bestPoints = 1, -1
+    for tab = 1, 3 do
+        local p = pointsOf(tab) or 0
+        if p > bestPoints then best, bestPoints = tab, p end
+    end
+    if bestPoints <= 0 then
+        -- Sin puntos legibles: un sacerdote en Forma de las Sombras es de sombras
+        if real and classFile == "PRIEST" and EB.HasShadowform and EB.HasShadowform() then return trees[3], 3 end
+        return trees[1], nil
+    end
+    local tree = (real or bgOf) and EB.TreeOf(classFile, best, bgOf) or best
+    return trees[tree], tree
+end
+
+-- Especialización: { class, tab, role, schools }. `tab` nil = sin talentos (primer árbol).
+function EB.Spec(classFile, tab)
+    local trees = EB.CLASS_TREES[classFile]
+    if not trees then return { class = classFile, role = "MELEE", schools = {} } end
+    local t = tab or 1
+    local schools = EB.CLASS_SCHOOLS[classFile] and EB.CLASS_SCHOOLS[classFile][t] or {}
+    return { class = classFile, tab = t, role = trees[t], schools = schools }
+end
+
+-- La del jugador por talentos (la del árbol con más puntos)
+function EB.DetectSpec(classFile, pointsOf)
+    local _, tab = EB.DetectRole(classFile, pointsOf)
+    return EB.Spec(classFile, tab)
+end
+
+-- Nombre de un árbol: el del juego (ya traducido) o el del rol si no se puede leer.
+function EB.SpecName(spec)
+    if spec.tab then
+        local _, _, name = TabInfo(spec.tab)
+        if name and name ~= "" then return name end
+    end
+    return L["ROLE_" .. spec.role]
+end
+
+---------------------------------------------------------------------------
+-- Estado del juego (se puede sustituir en las pruebas)
+---------------------------------------------------------------------------
+
+-- Forever usa el cliente moderno: muchas funciones viven en C_Item, C_Spell y C_UnitAuras
+-- y las antiguas pueden no existir. Cada llamada prueba la nueva y luego la antigua, sin romper.
+local function Safe(fn, ...)
+    if not fn then return nil end
+    local ok, a, b, c = pcall(fn, ...)
+    if ok then return a, b, c end
+end
+
+local CItem = C_Item or {}
+local CSpell = C_Spell or {}
+local CAuras = C_UnitAuras or {}
+
+-- Con cargas: 2 aceites de 5 cargas cuentan 10 (lo que no tiene cargas cuenta igual)
+function EB.API_ItemCount(id)
+    return Safe(CItem.GetItemCount, id, false, true) or Safe(GetItemCount, id, false, true) or 0
+end
+function EB.API_ItemName(id)
+    return Safe(CItem.GetItemNameByID, id) or (Safe(CItem.GetItemInfo, id)) or (Safe(GetItemInfo, id))
+end
+function EB.API_ItemIcon(id)
+    return Safe(CItem.GetItemIconByID, id) or Safe(GetItemIcon, id)
+end
+function EB.API_ItemSpell(id)
+    local name, spellId = Safe(CItem.GetItemSpell, id)
+    if not (name or spellId) then name, spellId = Safe(GetItemSpell, id) end
+    return name, spellId
+end
+function EB.API_SpellIcon(id)
+    return Safe(CSpell.GetSpellTexture, id) or Safe(GetSpellTexture, id)
+end
+function EB.API_SpellName(id)
+    return Safe(CSpell.GetSpellName, id) or (Safe(GetSpellInfo, id))
+end
+
+local spellCache = {}
+local function DefaultItemSpell(itemID)
+    local c = spellCache[itemID]
+    if c then return c[1], c[2] end
+    local name, id = EB.API_ItemSpell(itemID)
+    if name or id then spellCache[itemID] = { name, id } end   -- solo cachear si el objeto ya cargó
+    return name, id
+end
+
+-- Buff número i del jugador como { name, spellId, expires, duration } (API nueva o antigua).
+local function BuffAt(i)
+    if CAuras.GetBuffDataByIndex then
+        local ok, d = pcall(CAuras.GetBuffDataByIndex, "player", i)
+        if not ok or not d then return nil end
+        return { name = d.name, spellId = d.spellId, expires = d.expirationTime, duration = d.duration }
+    end
+    if not UnitBuff then return nil end
+    local ok, name, _, _, _, duration, expires, _, _, _, spellId = pcall(UnitBuff, "player", i)
+    if not ok or not name then return nil end
+    return { name = name, spellId = spellId, expires = expires, duration = duration }
+end
+
+function EB.HasShadowform()
+    local name = EB.API_SpellName(15473)
+    for i = 1, 40 do
+        local aura = BuffAt(i)
+        if not aura then return false end
+        if aura.spellId == 15473 or (name and aura.name == name) then return true end
+    end
+    return false
+end
+
+-- Lee los buffs del jugador: { byId = {[spellId] = aura}, byName = {[name] = aura} }.
+function EB.ReadAuras()
+    local auras = { byId = {}, byName = {} }
+    for i = 1, 40 do
+        local aura = BuffAt(i)
+        if not aura then break end
+        if aura.spellId then auras.byId[aura.spellId] = aura end
+        if aura.name then auras.byName[aura.name] = aura end
+    end
+    return auras
+end
+
+-- Encantamientos temporales del arma (aceites, piedras, venenos): no son auras.
+-- { main = segundos que quedan o nil, off = ... }
+function EB.ReadWeapon()
+    if not GetWeaponEnchantInfo then return {} end
+    local ok, hasMain, mainMs, _, _, hasOff, offMs = pcall(GetWeaponEnchantInfo)
+    if not ok then return {} end
+    return { main = hasMain and (mainMs or 0) / 1000 or nil, off = hasOff and (offMs or 0) / 1000 or nil }
+end
+
+function EB.DefaultState()
+    return {
+        weapon = EB.ReadWeapon(),
+        count = EB.API_ItemCount,
+        itemSpell = DefaultItemSpell,
+        spellName = EB.API_SpellName,
+        itemName = EB.API_ItemName,
+        auras = EB.ReadAuras(),
+        now = GetTime and GetTime() or 0,
+    }
+end
+
+---------------------------------------------------------------------------
+-- Tablero
+---------------------------------------------------------------------------
+
+local function ItemIDs(item)
+    local ids = { item.id }
+    if item.alt then for _, a in ipairs(item.alt) do ids[#ids + 1] = a end end
+    return ids
+end
+
+local function FindAura(auras, name, id)
+    if id and auras.byId[id] then return auras.byId[id] end
+    if name and auras.byName[name] then return auras.byName[name] end
+end
+
+-- Aura activa de un objeto (cualquiera de sus IDs), o nil.
+local function ItemAura(item, state)
+    for _, id in ipairs(ItemIDs(item)) do
+        local name, spellId = state.itemSpell(id)
+        local aura = FindAura(state.auras, name, spellId)
+        -- (comida: el buff no es el hechizo de comer, se llama como el plato)
+        if not aura and item.food then aura = FindAura(state.auras, state.itemName(id)) end
+        if aura then return aura end
+    end
+end
+
+local function ItemCount(item, state)
+    local n = 0
+    for _, id in ipairs(ItemIDs(item)) do n = n + (state.count(id) or 0) end
+    return n
+end
+
+function EB.ItemLabel(item, state)
+    for _, id in ipairs(ItemIDs(item)) do
+        local name = state.itemName(id)
+        if name then return name end
+    end
+    return "item:" .. item.id
+end
+
+-- Qué ocupa cada grupo: { [groupKey] = { item = entry, aura = aura } o { ext = nombre, aura = aura } }.
+function EB.Occupants(state)
+    local occ = {}
+    for _, g in ipairs(EB.GROUPS) do
+        if g.weapon then
+            local left = (state.weapon or {})[g.weapon]
+            if left then
+                occ[g.key] = { ext = L["WEAPON_" .. g.weapon:upper()], aura = { expires = (state.now or 0) + left } }
+            end
+        end
+        for _, item in ipairs(g.items) do
+            local aura = not occ[g.key] and ItemAura(item, state)
+            if aura then occ[g.key] = { item = item, aura = aura } end
+        end
+        if not occ[g.key] and g.ext then
+            for _, spellId in ipairs(g.ext) do
+                local aura = FindAura(state.auras, state.spellName(spellId), spellId)
+                if aura then occ[g.key] = { ext = aura.name, aura = aura } break end
+            end
+        end
+    end
+    return occ
+end
+
+local function OccupantLabel(o, state)
+    return o.ext or EB.ItemLabel(o.item, state)
+end
+
+-- ¿Sale este objeto para esta especialización? (sin `spec`: todos)
+function EB.ItemFits(item, spec)
+    if not spec then return true end
+    if item.boss and not spec.showBoss then return false end
+    if item.engineer and not spec.engineer then return false end
+    if item.edge and spec.weaponKind and item.edge ~= spec.weaponKind then return false end
+    if item.roles and not item.roles[spec.role] then
+        local extra = false
+        for _, a in ipairs(item.alsoFor or {}) do
+            if a.class == spec.class and a.role == spec.role then extra = true end
+        end
+        if not extra then return false end
+    end
+    if item.classes and not item.classes[spec.class] then return false end
+    if item.noClasses and item.noClasses[spec.class] then return false end
+    if item.schools then
+        for school in pairs(item.schools) do
+            if spec.schools and spec.schools[school] then return true end
+        end
+        return false
+    end
+    return true
+end
+
+function EB.GroupFits(g, spec)
+    if not spec then return true end
+    if g.classes and not g.classes[spec.class] then return false end
+    if g.noClasses and g.noClasses[spec.class] then return false end
+    return true
+end
+
+-- Filas del tablero. `visible`: conjunto de claves de grupo a mostrar (nil = todas).
+-- `spec`: especialización (solo salen sus objetos; una fila sin ninguno no sale).
+-- Cada fila: { key, status = "active"|"ready"|"missing", active = texto, buffSpell = id del buff de clase, cells = {...} }
+-- Cada celda: { item, count, active = aura|nil, clashes = { textos } }
+-- `hideMissing`: sin los objetos que no llevas (salvo el activo); la fila sigue saliendo.
+-- Las celdas van de mejor a peor: las `best` de tu rol delante y luego el orden de Data.lua.
+function EB.BuildBoard(state, visible, spec, hideMissing)
+    local occ = EB.Occupants(state)
+    local rows = {}
+    for _, g in ipairs(EB.GROUPS) do
+        if (not visible or visible[g.key]) and EB.GroupFits(g, spec) then
+            local row = { key = g.key, group = g, cells = {}, status = "missing" }
+            local o = occ[g.key]
+            if o then
+                row.status = "active"
+                row.active = OccupantLabel(o, state)
+                row.aura = o.aura
+            end
+            local ordered = {}
+            for i, item in ipairs(g.items) do ordered[i] = item end
+            if spec then
+                local front, back = {}, {}
+                for _, item in ipairs(ordered) do
+                    local list = (item.best and item.best[spec.role]) and front or back
+                    list[#list + 1] = item
+                end
+                for _, item in ipairs(back) do front[#front + 1] = item end
+                ordered = front
+            end
+            local anyFits = false
+            for _, item in ipairs(ordered) do
+                if EB.ItemFits(item, spec) then
+                    anyFits = true
+                    local cell = { item = item, count = ItemCount(item, state), clashes = {} }
+                    local seen = {}
+                    for _, key in ipairs(item.groups) do
+                        local other = occ[key]
+                        if other and other.item == item then
+                            cell.active = other.aura
+                        elseif other and not g.stock and not (g.weapon and key == g.key) then
+                            local label = OccupantLabel(other, state)
+                            if not seen[label] then
+                                seen[label] = true
+                                cell.clashes[#cell.clashes + 1] = label
+                            end
+                        end
+                    end
+                    if g.stock and not cell.active then
+                        local aura = ItemAura(item, state)
+                        if aura then cell.active = aura end
+                    end
+                    if row.status == "missing" and cell.count > 0 and #cell.clashes == 0 then
+                        row.status = "ready"
+                    end
+                    if not hideMissing or cell.count > 0 or cell.active then
+                        row.cells[#row.cells + 1] = cell
+                    end
+                end
+            end
+            -- Pociones y piedras (`stock`): no hay buff que mirar, basta con llevar alguna: ✓
+            if g.stock and row.status == "ready" then row.status = "active" end
+            -- Lo ocupa un buff de clase (Intelecto Arcano, Espíritu Divino): ✓ con su icono
+            if o and o.ext and o.aura and o.aura.spellId and g.classBuff then row.buffSpell = o.aura.spellId end
+            if anyFits then rows[#rows + 1] = row end
+        end
+    end
+    return rows
+end
+
+function EB.FormatTime(seconds)
+    seconds = math.max(0, math.floor(seconds or 0))
+    if seconds >= 3600 then return string.format("%dh %dm", seconds / 3600, (seconds % 3600) / 60) end
+    if seconds >= 60 then return string.format("%dm", seconds / 60) end
+    return string.format("%ds", seconds)
+end
+
+---------------------------------------------------------------------------
+-- Ajustes, eventos y /eb
+---------------------------------------------------------------------------
+
+-- Rol elegido en las opciones (ElixirBoardCharDB.role) o, en Auto (nil), el de tus
+-- talentos. Devuelve spec, auto. Las escuelas (qué elixires de escuela salen) son las
+-- del árbol de tus talentos si es de ese rol; si no, las de todos tus árboles de ese rol.
+function EB.SpecForRole(classFile, role, pointsOf)
+    local detected = EB.DetectSpec(classFile, pointsOf)
+    if not role or detected.role == role then return detected end
+    local spec = { class = classFile, role = role, schools = {} }
+    for t, r in ipairs(EB.CLASS_TREES[classFile] or {}) do
+        if r == role then
+            spec.tab = spec.tab or t
+            for school in pairs((EB.CLASS_SCHOOLS[classFile] or {})[t] or {}) do spec.schools[school] = true end
+        end
+    end
+    return spec
+end
+
+function EB.CurrentSpec()
+    local db = ElixirBoardCharDB or {}
+    local _, classFile = UnitClass("player")
+    local role = db.role and EB.ROLE_GROUPS[db.role] and db.role or nil
+    return EB.SpecForRole(classFile, role), role == nil
+end
+
+function EB.CurrentRole()
+    local spec, auto = EB.CurrentSpec()
+    return spec.role, auto
+end
+
+-- Filas a la vista: las del rol (o todas con «Todo»), sin las escondidas en las opciones
+-- y sin las situacionales (`boss`) si no están activadas.
+function EB.VisibleGroups()
+    local db = ElixirBoardCharDB or {}
+    local base = EB.ROLE_GROUPS[(EB.CurrentRole())]
+    local hidden = db.hidden or {}
+    local set = {}
+    for _, g in ipairs(EB.GROUPS) do
+        -- (`optIn`: escondida salvo que la actives en las opciones, ElixirBoardCharDB.optIn)
+        local on = g.optIn and (db.optIn or {})[g.key] or (not g.optIn and not hidden[g.key])
+        if (not base or base[g.key]) and on then
+            set[g.key] = true
+        end
+    end
+    return set
+end
+
+-- ¿Tiene Ingeniería? (los explosivos sin EZ-Thro/SAF-T la piden)
+local ENGINEERING = { Engineering = true, ["Ingeniería"] = true, Ingenieurskunst = true, ["Ingénierie"] = true }
+function EB.IsEngineer()
+    if GetProfessions and GetProfessionInfo then
+        local ok, a, b, c, d, e, f = pcall(GetProfessions)
+        if ok then
+            for _, idx in ipairs({ a, b, c, d, e, f }) do
+                local ok2, name, _, _, _, _, _, skillLine = pcall(GetProfessionInfo, idx)
+                if ok2 and (skillLine == 202 or ENGINEERING[name or ""]) then return true end
+            end
+        end
+    end
+    if GetNumSkillLines and GetSkillLineInfo then
+        for i = 1, GetNumSkillLines() do
+            local name = GetSkillLineInfo(i)
+            if ENGINEERING[name or ""] then return true end
+        end
+    end
+    return false
+end
+
+-- Arma de la mano derecha: "blade" (afilar) o "blunt" (peso); nil si no se sabe
+local BLADE = { [0] = true, [1] = true, [6] = true, [7] = true, [8] = true, [13] = true, [15] = true }
+local BLUNT = { [4] = true, [5] = true, [10] = true }
+function EB.MainHandKind()
+    local id = GetInventoryItemID and GetInventoryItemID("player", 16)
+    if not id then return nil end
+    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if not info then return nil end
+    local ok, _, _, _, _, _, classID, subID = pcall(info, id)
+    if not ok or classID ~= 2 then return nil end
+    return BLADE[subID] and "blade" or BLUNT[subID] and "blunt" or nil
+end
+
+function EB.FilterSpec()
+    local spec = EB.CurrentSpec()
+    spec.showBoss = (ElixirBoardCharDB or {}).showBoss
+    spec.engineer = EB.IsEngineer()
+    spec.weaponKind = EB.MainHandKind()
+    return spec
+end
+
+-- ¿Esconder lo que no llevas? ElixirBoardCharDB.hideMissing: nil (nunca, por defecto),
+-- "raid" (solo dentro de una banda) o "always".
+function EB.HideMissing()
+    local mode = (ElixirBoardCharDB or {}).hideMissing
+    if mode == "always" then return true end
+    if mode == "raid" and IsInInstance then
+        local _, kind = IsInInstance()
+        return kind == "raid"
+    end
+    return false
+end
+
+-- Elegir rol (nil = Auto, por talentos)
+function EB.SetRole(role)
+    ElixirBoardCharDB.role = role
+    ElixirBoardCharDB.spec, ElixirBoardCharDB.showAll = nil, nil   -- (de la versión anterior)
+    if EB.Refresh then EB.Refresh() end
+end
+
+-- /eb scan: consumibles de tus bolsas que el panel no conoce, con su ID, para añadirlos.
+function EB.ScanUnknown()
+    local known = {}
+    for _, item in pairs(EB.ITEM) do
+        known[item.id] = true
+        for _, a in ipairs(item.alt or {}) do known[a] = true end
+    end
+    local C = C_Container or {}
+    local numSlots = C.GetContainerNumSlots or GetContainerNumSlots
+    local itemID = C.GetContainerItemID or GetContainerItemID
+    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local seen, n = {}, 0
+    for bag = 0, 4 do
+        for slot = 1, (numSlots and numSlots(bag) or 0) do
+            local id = itemID and itemID(bag, slot)
+            if id and not known[id] and not seen[id] then
+                local _, _, _, _, _, classID = info(id)
+                if classID == 0 then   -- consumible
+                    seen[id] = true
+                    n = n + 1
+                    print("|cff66ccffElixirBoard|r", id, tostring(EB.API_ItemName(id)))
+                end
+            end
+        end
+    end
+    if n == 0 then print("|cff66ccffElixirBoard|r " .. L.SCAN_NONE) end
+end
+
+-- /eb debug: lo mínimo para saber por qué no sale algo.
+function EB.Debug()
+    local p = function(...) print("|cff66ccffElixirBoard|r", ...) end
+    local _, classFile = UnitClass("player")
+    p("class", tostring(classFile), "tabs", EB.TabPoints(1), EB.TabPoints(2), EB.TabPoints(3),
+      "role", tostring((EB.DetectRole(classFile))), "saved", tostring((ElixirBoardCharDB or {}).role))
+    for tab = 1, 3 do
+        local pts, bg, name = TabInfo(tab)
+        p("tab" .. tab, tostring(name), tostring(bg), "pts", tostring(pts), "sum", tostring(EB.TabPoints(tab)),
+          "tree", tostring(EB.TreeOf(classFile, tab)))
+    end
+    p("api", "C_Item", tostring(C_Item ~= nil), "GetItemCount", tostring(GetItemCount ~= nil),
+      "UnitBuff", tostring(UnitBuff ~= nil), "C_UnitAuras", tostring(C_UnitAuras ~= nil),
+      "GetTalentTabInfo", tostring(GetTalentTabInfo ~= nil),
+      "C_SpecializationInfo", tostring(C_SpecializationInfo ~= nil and C_SpecializationInfo.GetSpecializationInfo ~= nil))
+    p("Greater Arcane:", EB.API_ItemCount(13454), tostring(EB.API_ItemName(13454)), tostring((EB.API_ItemSpell(13454))))
+    if GetWeaponEnchantInfo then p("weapon", tostring(select(1, GetWeaponEnchantInfo())), GetWeaponEnchantInfo()) end
+    if EB.lastError then p("|cffff4444error|r", EB.lastError) end
+end
+
+if not CreateFrame then return end   -- fuera del juego (pruebas) no hay eventos
+
+local events = CreateFrame("Frame")
+local pending = false
+-- Objeto fijado (clic derecho) para el modo pequeño, por fila y por personaje
+function EB.PinOf(rowKey)
+    local pins = ElixirBoardCharDB and ElixirBoardCharDB.pins
+    return pins and pins[rowKey]
+end
+function EB.TogglePin(rowKey, itemId)
+    ElixirBoardCharDB = ElixirBoardCharDB or {}
+    local pins = ElixirBoardCharDB.pins or {}
+    ElixirBoardCharDB.pins = pins
+    pins[rowKey] = pins[rowKey] ~= itemId and itemId or nil
+    EB.RequestRefresh()   -- en combate se aplica al salir
+end
+
+function EB.RequestRefresh()
+    if pending then return end
+    pending = true
+    C_Timer.After(0.2, function()
+        pending = false
+        if EB.Refresh then EB.Refresh() end
+    end)
+end
+
+events:RegisterEvent("ADDON_LOADED")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("BAG_UPDATE")
+events:RegisterEvent("UNIT_AURA")
+events:RegisterEvent("CHARACTER_POINTS_CHANGED")
+events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+pcall(events.RegisterEvent, events, "UNIT_INVENTORY_CHANGED")   -- aceites y piedras
+events:RegisterEvent("BAG_UPDATE_COOLDOWN")
+pcall(events.RegisterEvent, events, "PLAYER_TALENT_UPDATE")
+pcall(events.RegisterEvent, events, "ACTIVE_TALENT_GROUP_CHANGED")
+pcall(events.RegisterEvent, events, "TRAIT_CONFIG_UPDATED")
+events:SetScript("OnEvent", function(_, event, arg1)
+    if event == "ADDON_LOADED" then
+        if arg1 == "ElixirBoard" then
+            ElixirBoardCharDB = ElixirBoardCharDB or { shown = true }
+        end
+        return
+    end
+    if event == "BAG_UPDATE_COOLDOWN" then
+        if EB.UpdateCooldowns then EB.UpdateCooldowns() end
+        return
+    end
+    if (event == "UNIT_AURA" or event == "UNIT_INVENTORY_CHANGED") and arg1 ~= "player" then return end
+    EB.RequestRefresh()
+end)
+
+SLASH_ELIXIRBOARD1 = "/eb"
+SLASH_ELIXIRBOARD2 = "/elixirboard"
+SlashCmdList.ELIXIRBOARD = function(msg)
+    msg = (msg or ""):lower():match("^%s*(.-)%s*$")
+    if msg == "reset" then
+        ElixirBoardCharDB.point = nil
+        if EB.ResetPosition then EB.ResetPosition() end
+        return
+    elseif msg == "scan" then
+        EB.ScanUnknown()
+        return
+    elseif msg == "options" or msg == "opciones" then
+        if EB.ToggleOptions then EB.ToggleOptions() end
+        return
+    elseif msg == "debug" then
+        EB.Debug()
+        return
+    elseif msg == "help" or msg == "?" then
+        print("|cff66ccffElixirBoard|r " .. L.HELP)
+        return
+    end
+    if EB.Toggle then EB.Toggle() end
+end

@@ -1,0 +1,6 @@
+# Archivos temporales de Python (tools/)
+__pycache__/
+*.pyc
+# Zips del empaquetador
+dist/
+.release/
