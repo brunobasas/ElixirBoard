@@ -131,7 +131,7 @@ function EB.DemoRaidRoster()
     local list = {}
     for _, d in ipairs(DEMO_RAID) do
         local name, classFile, choice, source, how = d[1], d[2], d[3], d[4], d[5]
-        if overrides[name] then choice, source = overrides[name], "manual" end
+        if overrides[name] and source ~= "addon" then choice, source = overrides[name], "manual" end
         local spec = EB.SpecFromChoice(classFile, choice) or EB.Spec(classFile, 1)
         -- Dos armas: pícaros y guerreros Furia (la columna Arma cuenta las dos manos)
         spec.offHand = classFile == "ROGUE" or (classFile == "WARRIOR" and choice == "2")

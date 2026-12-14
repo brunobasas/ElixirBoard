@@ -216,7 +216,7 @@ end
 
 local function SpecOnClick(self, button)
     local p = self.player
-    if not p then return end
+    if not p or p.source == "addon" then return end   -- (la manda su ElixirBoard: es exacta)
     local MU = rawget(_G, "MenuUtil")
     if not (MU and MU.CreateContextMenu) then return end
     MU.CreateContextMenu(self, function(_, root)
@@ -240,7 +240,7 @@ local function SpecOnEnter(self)
     c.extra = p.choice and p.choice:find(":", 1, true) ~= nil
     GameTooltip:AddLine(EB.ChoiceName(c))
     GameTooltip:AddLine(L["RAID_SRC_" .. p.source:upper()], 1, 1, 1, true)
-    GameTooltip:AddLine(L.RAID_SPEC_TIP, 0.6, 0.6, 0.6, true)
+    if p.source ~= "addon" then GameTooltip:AddLine(L.RAID_SPEC_TIP, 0.6, 0.6, 0.6, true) end
     GameTooltip:Show()
 end
 

@@ -495,8 +495,9 @@ function EB.RaidRoster()
                 cached.unit = unit
                 list[#list + 1] = cached
             else
-                if overrides[name] then p.choice, p.source = overrides[name], "manual"
-                elseif sent then p.choice, p.source = sent.choice, "addon"
+                -- (con el addon la spec llega exacta: no se puede cambiar a mano)
+                if sent then p.choice, p.source = sent.choice, "addon"
+                elseif overrides[name] then p.choice, p.source = overrides[name], "manual"
                 else p.choice, p.source = EB.GuessChoice(classFile, auras, assigned, EB.API_SpellName), "guess" end
                 local spec = EB.SpecFromChoice(classFile, p.choice) or EB.Spec(classFile, 1)
                 spec.offHand = sent and sent.offHand or false
