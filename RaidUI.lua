@@ -202,7 +202,9 @@ local function Paint()
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP), -30 - line * ROW_H)
         r:SetWidth(colW)
-        r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0)
+        -- (con todo lo esencial puesto: fondo verde suave)
+        if p.total > 0 and p.ok == p.total then r.bg:SetColorTexture(0.2, 0.8, 0.2, 0.18)
+        else r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0) end
         local color = (RAID_CLASS_COLORS or {})[p.class]
         local name = p.name
         if p.offline then name = name .. " |cff999999(" .. L.RAID_OFFLINE .. ")|r"
