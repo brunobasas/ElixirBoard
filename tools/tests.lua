@@ -859,4 +859,16 @@ test("banda: el líder elige qué es obligatorio y qué pociones valen", functio
     ElixirBoardCharDB = nil
 end)
 
+test("banda: lo opcional (Zanza) solo sale si lo lleva y nunca cuenta", function()
+    local function Has(rows, key) for _, r in ipairs(rows) do if r.key == key then return r end end end
+    local without = EB.Summarize(State(nil, {}), EB.Spec("WARRIOR", 2), false)
+    assert(not Has(without, "ZANZA"))
+    local with = EB.Summarize(State(nil, { [20079] = true }), EB.Spec("WARRIOR", 2), false)
+    local z = Has(with, "ZANZA"); assert(z); eq(z.status, "active")
+    eq(EB.RaidCategory("ZANZA"), "EXTRAS")
+    local _, t1 = EB.CountOk(without); local _, t2 = EB.CountOk(with)
+    eq(t1, t2)
+    eq(#without + 1, #with)
+end)
+
 return results

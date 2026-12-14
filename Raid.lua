@@ -36,8 +36,23 @@ end
 -- status: "active" (puesto), "ready" (no puesto, pero lo lleva), "missing" o "unknown".
 -- `remote`: otro jugador leído desde fuera; armas (no son auras) y pociones/piedras (las
 -- bolsas no se ven) quedan "unknown".
+-- Filas opcionales del rol (`optIn`: Zanza, alcohol, Tierras Devastadas...)
+function EB.OptInGroups(role)
+    local base = EB.ROLE_GROUPS[role] or {}
+    local set = {}
+    for _, g in ipairs(EB.GROUPS) do
+        if base[g.key] and g.optIn then set[g.key] = true end
+    end
+    return set
+end
+
 function EB.Summarize(state, spec, remote)
     local rows = EB.BuildBoard(state, EB.EssentialGroups(spec.role), spec)
+    -- Las opcionales solo si las lleva puestas: como información (columna Extras, nunca
+    -- cuentan ni ponen ✗). Aparte, para no cambiar en qué fila sale cada objeto.
+    for _, row in ipairs(EB.BuildBoard(state, EB.OptInGroups(spec.role), spec)) do
+        if row.status == "active" and not row.group.stock then rows[#rows + 1] = row end
+    end
     local out = {}
     for _, row in ipairs(rows) do
         local status = row.status
