@@ -164,6 +164,27 @@ local function IconOnEnter(self)
     GameTooltip:Show()
 end
 
+-- Mayús cambia el tooltip al momento, sin tener que sacar y volver a meter el ratón
+local shiftWatch = CreateFrame("Frame")
+local hoveredCell
+shiftWatch:SetScript("OnEvent", function(_, _, key)
+    if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+    if hoveredCell and GameTooltip:IsOwned(hoveredCell) then
+        GameTooltip:ClearLines()
+        IconOnEnter(hoveredCell)
+    end
+end)
+local function CellEnter(self)
+    hoveredCell = self
+    shiftWatch:RegisterEvent("MODIFIER_STATE_CHANGED")
+    IconOnEnter(self)
+end
+local function CellLeave()
+    hoveredCell = nil
+    shiftWatch:UnregisterEvent("MODIFIER_STATE_CHANGED")
+    GameTooltip:Hide()
+end
+
 local function NameOnEnter(self)
     local p = self.player
     if not p then return end
@@ -264,8 +285,8 @@ local function GetIcon(r, j)
     b.mark:SetSize(12, 12)
     b.mark:SetPoint("BOTTOMRIGHT", 3, -3)
     b:EnableMouse(true)
-    b:SetScript("OnEnter", IconOnEnter)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnEnter", CellEnter)
+    b:SetScript("OnLeave", CellLeave)
     r.icons[j] = b
     return b
 end
