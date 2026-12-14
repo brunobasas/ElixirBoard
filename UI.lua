@@ -160,7 +160,8 @@ specBtn.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
 specBtn.arrow:SetRotation(-math.pi / 2)
 specBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
 local function PaintSpecButton()
-    specBtn:SetShown(not ElixirBoardCharDB.hideSpecButton)
+    -- (plegado no sale: su sitio es para la corona; sigue en el panel grande y en Opciones)
+    specBtn:SetShown(not ElixirBoardCharDB.hideSpecButton and not ElixirBoardCharDB.compact)
     local c = EB.CurrentChoice()
     local compact = ElixirBoardCharDB.compact or EB.Horizontal()
     specBtn.icon:SetTexture(c and EB.ChoiceIcon(c) or QUESTION)
@@ -250,8 +251,8 @@ local function PlaceShop()
     if shopBtn:IsShown() then ShowShopTip() else HideShopTip() end
 end
 -- Panel de banda (Opciones > Banda, apagado por defecto): botón de corona junto al de
--- plegar (o al de la compra), estando en grupo (sin hacer falta ser líder). En el modo pequeño
--- vertical el panel se ensancha un poco para que quepa.
+-- plegar (o al de la compra), estando en grupo (sin hacer falta ser líder). Plegado, ocupa el
+-- sitio del selector de especialización, que entonces no sale.
 local raidBtn = CreateFrame("Button", nil, frame)
 raidBtn:SetSize(16, 16)
 raidBtn:SetNormalTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
@@ -679,7 +680,7 @@ local function Refresh()
     for i = #rows + 1, #rowFrames do rowFrames[i]:Hide() end
     if #rows == 0 then y = y - 20 end
     -- (el sitio de la cuenta atrás solo si alguna fila la lleva)
-    frame:SetWidth((compact and (COMPACT_W + (raidBtn:IsShown() and 20 or 0)) or FrameWidth(widest)) + (anyTimer and (TIMER_W - GAP) or 0))
+    frame:SetWidth((compact and COMPACT_W or FrameWidth(widest)) + (anyTimer and (TIMER_W - GAP) or 0))
     EB.UpdateTimers()
     frame:SetHeight(-y + PAD - ROW_GAP + 4)
     if EB.RefreshOptions then EB.RefreshOptions() end
