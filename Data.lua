@@ -55,7 +55,7 @@ EB.ITEM = {
     -- `alsoFor`: además para esa clase y rol (Supreme Power para el paladín reprensión).
     -- Los «Natural» son de Forever: por el nombre, para físicos (sin comprobar su efecto).
     FLASK_TITANS      = { id = 13510, roles = { TANK = true, MELEE = true, RANGED = true }, best = { TANK = true, MELEE = true, RANGED = true } },
-    FLASK_SUPREME     = { id = 13512, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "MELEE" } }, best = { CASTER = true } },
+    FLASK_SUPREME     = { id = 13512, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "MELEE" }, { class = "PALADIN", role = "TANK" } }, best = { CASTER = true } },
     FLASK_WISDOM      = { id = 13511, roles = { HEALER = true }, best = { HEALER = true } },
     -- «Natural» de Forever: +30 aguante y, en bandas, golpe / 2% crítico / pericia / 2% celeridad
     FLASK_N_ACCURACY  = { id = 274273, roles = { CASTER = true, RANGED = true } },
@@ -70,7 +70,7 @@ EB.ITEM = {
     -- `notYet`: aún no se puede fabricar en Forever (Bruno): sale en su fila, pero al final,
     -- nunca como recomendado y nunca en la lista de la compra
     BRILLIANT_WIZARD  = { id = 20749, roles = { CASTER = true }, notYet = true },
-    WIZARD_OIL        = { id = 20750, roles = { CASTER = true } },
+    WIZARD_OIL        = { id = 20750, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "TANK" } } },
     LESSER_WIZARD     = { id = 20746, roles = { CASTER = true } },
     BRILLIANT_MANA    = { id = 20748, roles = { HEALER = true } },
     LESSER_MANA_OIL   = { id = 20747, roles = { HEALER = true } },
@@ -105,8 +105,8 @@ EB.ITEM = {
     DUMPLINGS         = { id = 20452, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true }, best = { MELEE = true } },
     SWIFTSTRIKE_STEAK = { id = 250072, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
     FLANK_AU_POIVRE   = { id = 250069, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
-    LOBSTER_STEW      = { id = 13933, roles = { CASTER = true }, best = { CASTER = true } },       -- poder con hechizos
-    BAKED_SALMON      = { id = 13935, roles = { CASTER = true }, best = { CASTER = true } },       -- poder con hechizos
+    LOBSTER_STEW      = { id = 13933, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "TANK" } }, best = { CASTER = true } },       -- poder con hechizos
+    BAKED_SALMON      = { id = 13935, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "TANK" } }, best = { CASTER = true } },       -- poder con hechizos
     SAGES_TEA         = { id = 249870, roles = { HEALER = true }, best = { HEALER = true } },      -- sanación
     SOARING_PAMPLONA  = { id = 250066, roles = { CASTER = true, HEALER = true } },                 -- intelecto
     BAT_HACHEE        = { id = 250067, roles = { CASTER = true, HEALER = true } },                 -- intelecto
@@ -275,6 +275,10 @@ local STR_MELEE = { I.FLASK_TITANS, I.GRIZZLY, I.DISTILLED_FW, I.DUMPLINGS, I.EL
                     I.MAJOR_FRENZY, I.MIGHTY_RAGE }
 local TANK_KIT  = { I.FLASK_TITANS, I.PHALANX, I.TROLLS_BLOOD, I.BRUTE_FORCE, I.TURTLE_STEW,
                     I.STONESHIELD, I.GREATER_FIRE_PROT }
+-- Paladín protección: amenaza con daño Sagrado, así que además Greater Arcane (fila de poder
+-- con hechizos). La comida de aguante sigue primero; la de poder con hechizos sale detrás.
+local PROT_PALADIN_KIT = { I.FLASK_TITANS, I.PHALANX, I.GREATER_ARCANE, I.TROLLS_BLOOD, I.BRUTE_FORCE,
+                           I.TURTLE_STEW, I.STONESHIELD, I.GREATER_FIRE_PROT }
 local HEAL_KIT  = { I.FLASK_WISDOM, I.GREATER_CLERIC, I.GREATER_MAGEBLOOD, I.OWL, I.SAGES_TEA,
                     I.BRILLIANT_MANA, I.MAJOR_MENDERS, I.MAJOR_MANA, I.DARK_RUNE }
 -- Lanzador: el de mago arcano; cada uno añade su elixir de escuela (sale según el árbol)
@@ -287,7 +291,7 @@ local function CasterKit(...)
 end
 EB.KITS = {
     WARRIOR = { MELEE = STR_MELEE, TANK = TANK_KIT },
-    PALADIN = { MELEE = STR_MELEE, TANK = TANK_KIT, HEALER = HEAL_KIT },
+    PALADIN = { MELEE = STR_MELEE, TANK = PROT_PALADIN_KIT, HEALER = HEAL_KIT },
     SHAMAN  = { MELEE = STR_MELEE, CASTER = CasterKit(I.NATURE_POWER), HEALER = HEAL_KIT },
     ROGUE   = { MELEE = { I.FLASK_TITANS, I.MONGOOSE, I.DISTILLED_FW, I.SWIFTSTRIKE_STEAK,
                           I.ELEMENTAL_STONE, I.MAJOR_FRENZY } },
@@ -303,7 +307,7 @@ EB.KITS = {
 -- Filas que ve cada rol. Además, todos ven las de COMMON_GROUPS (dentro de cada fila
 -- solo salen los objetos de su rol y clase; una fila sin ninguno no sale).
 EB.ROLE_GROUPS = {
-    TANK   = { MAXHEALTH = true, ARMOR = true, STRENGTH = true, AGILITY = true, ATTACKPOWER = true, HEALTHREGEN = true, ARTHAS = true },
+    TANK   = { MAXHEALTH = true, ARMOR = true, SPELLPOWER = true, STRENGTH = true, AGILITY = true, ATTACKPOWER = true, HEALTHREGEN = true, ARTHAS = true },
     MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true },
     RANGED = { AGILITY = true, CRIT = true, ATTACKPOWER = true, INTELLECT = true, MANAREGEN = true },
     CASTER = { SPELLPOWER = true, SCHOOLPOWER = true, CRIT = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true },
