@@ -344,7 +344,7 @@ end
 -- ¿Sale este objeto para esta especialización? (sin `spec`: todos)
 function EB.ItemFits(item, spec)
     if not spec then return true end
-    if item.boss and not spec.showBoss then return false end
+    if item.boss and not spec.showBoss and item.id ~= spec.zoneProt then return false end
     if item.engineer and not spec.engineer then return false end
     if item.edge and spec.weaponKind and item.edge ~= spec.weaponKind then return false end
     if item.roles and not item.roles[spec.role] then
@@ -668,6 +668,8 @@ end
 function EB.FilterSpec()
     local spec = EB.CurrentSpec()
     spec.showBoss = (ElixirBoardCharDB or {}).showBoss
+    -- La protección que pide esta banda (Fuego en Onyxia...): sale aunque estén apagadas
+    spec.zoneProt = not (ElixirBoardCharDB or {}).noZoneProt and EB.ZoneProtItem and EB.ZoneProtItem() or nil
     spec.engineer = EB.IsEngineer()
     spec.weaponKind = not EB.test and EB.MainHandKind() or nil   -- (en prueba: piedras de los dos tipos)
     -- Mano izquierda: solo con un arma ahí (en prueba: los melee la ven, para las capturas)

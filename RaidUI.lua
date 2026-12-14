@@ -172,7 +172,7 @@ local function IconOnEnter(self)
         local left = "|T" .. (icon or QUESTION) .. ":14|t " .. rowLabel .. (name and (": |cffffffff" .. name .. "|r") or "")
         -- Pociones y piedras no se «ponen»: si las lleva, «En bolsas ×N»
         local status = StatusText(r)
-        local n = r.stock and r.status == "active" and r.icon and BagCount(self.player, r.icon)
+        local n = r.stock and not r.worn and r.status == "active" and r.icon and BagCount(self.player, r.icon)
         if n then status = "|cff33ff33" .. L.RAID_ST_READY .. " x" .. n .. "|r" shown[r.icon] = true end
         GameTooltip:AddDoubleLine(left, status, 0.75, 0.75, 0.75)
     end
@@ -407,7 +407,8 @@ local function Paint()
         r.note:SetText(note or "")
         r.note:SetShown(note ~= nil)
         if not note then
-            for cat, cell in pairs(EB.RaidCells(p)) do
+            local cells = EB.RaidCells(p)
+            for cat, cell in pairs(cells) do
                 local j = colOf[cat]
                 if j then
                     local b = GetIcon(r, j)
@@ -417,9 +418,9 @@ local function Paint()
                 end
             end
             if not p.hasAddon then
-                for _, cat in ipairs({ "WEAPON", "POTION", "STONES" }) do
+                for _, cat in ipairs({ "WEAPON", "POTION", "STONES", "PROT" }) do
                     local j = colOf[cat]
-                    if j then
+                    if j and not cells[cat] then   -- (protección: sí se ve si ya se la ha tomado)
                         local b = GetIcon(r, j)
                         b.player = p
                         PaintNoAddon(b)

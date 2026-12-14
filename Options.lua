@@ -180,6 +180,19 @@ local function BuildOptions(cat)
                 end
             end
         end
+        -- Protección que se pide (columna Protección): automática según la banda, ninguna o una escuela
+        local protChoices = { { nil, "OPT_PROT_AUTO" }, { "none", "OPT_PROT_NONE" } }
+        for _, school in ipairs(EB.PROT_SCHOOLS) do protChoices[#protChoices + 1] = { school, "G_PROT_" .. school } end
+        for i, ch in ipairs(protChoices) do
+            list[#list + 1] = { radio = true, small = i > 1,
+                label = (i == 1 and (L.OPT_PROT .. ": ") or "") .. L[ch[2]],
+                desc = i == 1 and L.OPT_PROT_DESC or nil,
+                get = function() return DB().raidProt == ch[1] end,
+                set = function()
+                    DB().raidProt = ch[1]
+                    if EB.RefreshRaid then EB.RefreshRaid() end
+                end }
+        end
         for _, cat in ipairs(EB.RAID_CATEGORIES) do
             if cat.key ~= "EXTRAS" then
                 list[#list + 1] = { label = string.format(L.OPT_RAID_REQ, L[cat.label]),
@@ -206,6 +219,9 @@ local function BuildOptions(cat)
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
+        list[#list + 1] = { label = L.OPT_ZONEPROT, desc = L.OPT_ZONEPROT_DESC,
+            get = function() return not DB().noZoneProt end,
+            set = function(on) DB().noZoneProt = (not on) or nil if EB.Refresh then EB.Refresh() end end }
         for _, g in ipairs(EB.GROUPS) do
             if g.optIn then
                 list[#list + 1] = { label = GroupLabel(g.key), small = true, desc = L.OPT_OPTIN,

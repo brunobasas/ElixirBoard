@@ -8,6 +8,56 @@ EB.COMM_PREFIX = "ElixirBoard"
 local PROTO = "1"
 
 ---------------------------------------------------------------------------
+-- Protección de la banda: en algunas bandas hace falta una poción de protección (Fuego en
+-- Onyxia y Molten Core, Naturaleza en AQ40). Sale como columna aparte en el panel de banda
+-- y como objeto de la fila Pociones en el panel de cada uno, solo dentro de esa banda.
+-- ElixirBoardCharDB.raidProt: nil = automática (según la banda), "none" o una escuela.
+---------------------------------------------------------------------------
+EB.PROT_SCHOOLS = { "FIRE", "FROST", "NATURE", "SHADOW", "ARCANE" }
+EB.PROT_POTIONS = { FIRE = 13457, FROST = 13456, NATURE = 13458, SHADOW = 13459, ARCANE = 13461 }
+-- instanceID (8º valor de GetInstanceInfo) → escuela
+EB.PROT_ZONES = { [249] = "FIRE", [409] = "FIRE", [531] = "NATURE" }
+
+function EB.ZoneSchool(instanceID) return instanceID and EB.PROT_ZONES[instanceID] or nil end
+local function CurrentInstanceID()
+    if not GetInstanceInfo then return nil end
+    return (select(8, GetInstanceInfo()))
+end
+-- La escuela que pide el líder: la elegida en Opciones > Banda, o la de la banda en la que estás
+function EB.RaidProtSchool(instanceID)
+    local choice = (ElixirBoardCharDB or {}).raidProt
+    if choice == "none" then return nil end
+    if choice then return choice end
+    return EB.ZoneSchool(instanceID or CurrentInstanceID())
+end
+-- La poción de la banda en la que estás (para el panel de cada uno), o nil
+function EB.ZoneProtItem(instanceID)
+    local school = EB.ZoneSchool(instanceID or CurrentInstanceID())
+    return school and EB.PROT_POTIONS[school] or nil
+end
+
+-- Añade la fila PROT de un jugador: puesta (su buff), o en bolsas si lo manda su addon.
+-- Sin addon y sin el buff: no se sabe (no cuenta). Va después de ApplyBag.
+function EB.AddProtRow(rows, school, auras, itemSpell, bag, offline)
+    local id = school and EB.PROT_POTIONS[school]
+    if not id then return rows end
+    local r = { key = "PROT", label = "PROT_" .. school, items = { id }, icon = id, stock = true }
+    local name, spellId
+    if itemSpell then name, spellId = itemSpell(id) end
+    if auras and ((spellId and auras.byId[spellId]) or (name and auras.byName[name])) then
+        r.status, r.worn = "active", true
+    elseif bag then
+        r.status = "missing"
+        for _, b in ipairs(bag) do if b.id == id and b.n > 0 then r.status = "active" end end
+    else
+        return rows   -- (sin addon y sin el buff: no se sabe; la celda sale con «-»)
+    end
+    if offline then r.status = "unknown" end
+    rows[#rows + 1] = r
+    return rows
+end
+
+---------------------------------------------------------------------------
 -- Filas esenciales y resumen de un jugador
 ---------------------------------------------------------------------------
 
@@ -69,7 +119,7 @@ end
 -- una informativa nunca pone ✗ ni cuenta; si no la lleva, "optional" (celda vacía).
 -- Por defecto todo obligatorio menos Piedra (la piedra de salud depende de que haya brujo).
 -- ElixirBoardCharDB.raidReq[columna] = true/false (nil = por defecto).
-EB.RAID_REQUIRED_DEFAULT = { FLASK = true, ELIXIRS = true, WEAPON = true, FOOD = true, POTION = true, STONES = false, EXTRAS = false }
+EB.RAID_REQUIRED_DEFAULT = { FLASK = true, ELIXIRS = true, WEAPON = true, FOOD = true, POTION = true, PROT = true, STONES = false, EXTRAS = false }
 function EB.RaidRequired(cat)
     local v = ((ElixirBoardCharDB or {}).raidReq or {})[cat]
     if v == nil then v = EB.RAID_REQUIRED_DEFAULT[cat] end
@@ -229,6 +279,14 @@ function EB.MyStatus()
             end
         end
     end
+    -- Y las pociones de protección que lleva (el líder decide cuál pide)
+    local inBag = {}
+    for _, b in ipairs(bag) do inBag[b.id] = true end
+    for _, school in ipairs(EB.PROT_SCHOOLS) do
+        local id = EB.PROT_POTIONS[school]
+        local n = not inBag[id] and state.count(id) or 0
+        if n > 0 then bag[#bag + 1] = { id = id, n = n } end
+    end
     local c = EB.CurrentChoice()
     return EB.EncodeStatus(c and c.key or tostring(spec.tab or 1), spec.offHand, rows, carries, bag)
 end
@@ -302,10 +360,11 @@ EB.RAID_CATEGORIES = {
     { key = "WEAPON",  label = "RAID_COL_WEAPON",  iconGroup = "WEAPON" },
     { key = "FOOD",    label = "RAID_COL_FOOD",    iconGroup = "FOOD" },
     { key = "POTION",  label = "RAID_COL_POTION",  iconGroup = "POTION" },
+    { key = "PROT",    label = "RAID_COL_PROT",    iconGroup = "POTION" },
     { key = "STONES",  label = "RAID_COL_STONES",  iconGroup = "STONES" },
     { key = "EXTRAS",  label = "RAID_COL_EXTRAS", iconGroup = "ZANZA" },
 }
-local CATEGORY_OF = { FLASK = "FLASK", WEAPON = "WEAPON", POISON = "WEAPON", FOOD = "FOOD", POTION = "POTION", STONES = "STONES" }
+local CATEGORY_OF = { FLASK = "FLASK", WEAPON = "WEAPON", POISON = "WEAPON", FOOD = "FOOD", POTION = "POTION", STONES = "STONES", PROT = "PROT" }
 for _, g in ipairs(EB.GROUPS) do
     if not CATEGORY_OF[g.key] then CATEGORY_OF[g.key] = g.optIn and "EXTRAS" or "ELIXIRS" end
 end
@@ -472,12 +531,14 @@ local function SettingsSig()
     for k, v in pairs(db.raidReq or {}) do parts[#parts + 1] = k .. tostring(v) end
     for k, v in pairs(db.raidItemsOff or {}) do parts[#parts + 1] = k .. tostring(v) end
     table.sort(parts)
+    parts[#parts + 1] = "prot" .. tostring(EB.RaidProtSchool())
     return table.concat(parts, ",")
 end
 
 function EB.RaidRoster()
     local list = {}
     local settingsSig = SettingsSig()
+    local protSchool = EB.RaidProtSchool()
     local overrides = (ElixirBoardCharDB or {}).raidSpecs or {}
     for _, unit in ipairs(EB.GroupUnits()) do
         local name = Short(UnitName(unit))
@@ -512,6 +573,7 @@ function EB.RaidRoster()
                 -- Sin el addon, armas y bolsas no se ven: esas filas no salen (no «?»)
                 if not sent then p.rows = EB.VisibleOnly(p.rows) end
                 EB.ApplyBag(p.rows, sent and sent.bag)
+                EB.AddProtRow(p.rows, protSchool, auras, EB.API_ItemSpell, sent and sent.bag, p.offline)
                 EB.ApplyOptional(p.rows)
                 p.bag = sent and sent.bag or nil
                 p.ok, p.total = EB.CountOk(p.rows)

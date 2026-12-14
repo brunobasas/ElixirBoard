@@ -125,6 +125,13 @@ DEMO_RAID[11][5], DEMO_RAID[31][5] = "all", "half"
 DEMO_RAID[17][5] = "offline"   -- (y que siga habiendo alguien desconectado)
 EB.DEMO_RAID = DEMO_RAID
 
+-- En la demo, «Automática» hace como si estuvierais en Onyxia (Fuego)
+function EB.DemoProtSchool()
+    local choice = (ElixirBoardCharDB or {}).raidProt
+    if choice == "none" then return nil end
+    return choice or "FIRE"
+end
+
 function EB.DemoRaidRoster()
     local overrides = (ElixirBoardCharDB or {}).raidSpecs or {}
     local none = function() return nil end
@@ -185,6 +192,17 @@ function EB.DemoRaidRoster()
             end
         end
         EB.ApplyBag(rows, bag)
+        -- Protección (la demo hace como si estuvierais en Onyxia): unos la llevan en bolsas,
+        -- a otros les falta, y algunos sin addon ya se la han tomado (se ve su buff)
+        local school = EB.DemoProtSchool()
+        local fireId = school and EB.PROT_POTIONS[school]
+        if fireId and bag and how ~= "half" then bag[#bag + 1] = { id = fireId, n = 1 + #list % 4 } end
+        local auras
+        if fireId and not hasAddon and #list % 2 == 0 then
+            auras = { byId = {}, byName = { DEMO_PROT_BUFF = true } }
+        end
+        EB.AddProtRow(rows, school, auras, function() return "DEMO_PROT_BUFF" end, bag, how == "offline")
+        if how == "far" then for _, r in ipairs(rows) do if r.key == "PROT" then r.status = "unknown" end end end
         EB.ApplyOptional(rows)
         local p = { name = name, class = classFile, choice = choice, source = source, spec = spec, rows = rows, bag = bag,
             hasAddon = hasAddon, dead = how == "dead", offline = how == "offline", far = how == "far" }

@@ -906,4 +906,33 @@ test("novedades: versiones y qué entrada sale", function()
     end
 end)
 
+test("banda: protección según la banda y columna aparte", function()
+    ElixirBoardCharDB = ElixirBoardCharDB or {}
+    local saved = ElixirBoardCharDB.raidProt
+    ElixirBoardCharDB.raidProt = nil
+    eq(EB.RaidProtSchool(249), "FIRE")      -- (Onyxia)
+    eq(EB.RaidProtSchool(531), "NATURE")    -- (AQ40)
+    eq(EB.RaidProtSchool(533), nil)
+    ElixirBoardCharDB.raidProt = "SHADOW"; eq(EB.RaidProtSchool(249), "SHADOW")
+    ElixirBoardCharDB.raidProt = "none";   eq(EB.RaidProtSchool(249), nil)
+    ElixirBoardCharDB.raidProt = saved
+    local spell = function() return "Fire Protection", 17543 end
+    local fire = EB.PROT_POTIONS.FIRE
+    -- con addon: en bolsas cuenta, sin ella falta; con el buff, puesta
+    local r = EB.AddProtRow({}, "FIRE", { byId = {}, byName = {} }, spell, { { id = fire, n = 2 } })[1]
+    eq(r.status, "active"); eq(EB.RaidCategory(r.key), "PROT")
+    eq(EB.AddProtRow({}, "FIRE", { byId = {}, byName = {} }, spell, {})[1].status, "missing")
+    local worn = EB.AddProtRow({}, "FIRE", { byId = { [17543] = true }, byName = {} }, spell, nil)[1]
+    eq(worn.status, "active"); eq(worn.worn, true)
+    -- sin addon y sin el buff: no hay fila (sale «-»); sin escuela, nada
+    eq(#EB.AddProtRow({}, "FIRE", { byId = {}, byName = {} }, spell, nil), 0)
+    eq(#EB.AddProtRow({}, nil, nil, spell, {}), 0)
+    -- en el panel de cada uno, la de la banda sale aunque las de jefe estén apagadas
+    local item = { id = fire, boss = true }
+    local spec = EB.Spec("WARRIOR", 3)
+    eq(EB.ItemFits(item, spec), false)
+    spec.zoneProt = fire
+    eq(EB.ItemFits(item, spec), true)
+end)
+
 return results
