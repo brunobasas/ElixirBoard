@@ -12,6 +12,7 @@
 --   minimap  = { hide, minimapPos }: el botón del minimapa (LibDBIcon)
 --   showTimers = true: cuenta atrás de los buffs activos, a la derecha de su fila
 --   locked   = true: el panel no se mueve · scale: tamaño del panel
+--   buttonLeft = true: botón de plegar a la izquierda (el panel queda anclado por la derecha)
 local _, EB = ...
 local L = EB.L
 
@@ -94,6 +95,16 @@ local function BuildOptions(cat)
             get = function() return DB().scale or 1 end,
             set = function(v) DB().scale = (v ~= 1) and v or nil if EB.Refresh then EB.Refresh() end end,
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
+        -- Lado del botón de plegar: el panel encoge hacia el lado contrario, que no se mueve
+        for _, side in ipairs({ { false, "OPT_BTN_RIGHT" }, { true, "OPT_BTN_LEFT" } }) do
+            list[#list + 1] = { radio = true, label = L[side[2]], desc = L[side[2] .. "_DESC"],
+                get = function() return (DB().buttonLeft or false) == side[1] end,
+                set = function()
+                    DB().buttonLeft = side[1] or nil
+                    if EB.Reanchor then EB.Reanchor() end
+                    if EB.Refresh then EB.Refresh() end
+                end }
+        end
     elseif cat == "role" then
         local _, classFile = UnitClass("player")
         local detected = EB.DetectSpec(classFile)

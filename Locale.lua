@@ -83,6 +83,10 @@ local en = {
     OPT_LOCK_DESC = "It can't be dragged by accident.",
     OPT_SCALE = "Panel size",
     OPT_SCALE_DESC = "Make the panel bigger or smaller.",
+    OPT_BTN_RIGHT = "Collapse button on the right",
+    OPT_BTN_RIGHT_DESC = "The left edge stays put: the panel shrinks towards the left.",
+    OPT_BTN_LEFT = "Collapse button on the left",
+    OPT_BTN_LEFT_DESC = "The right edge stays put: the panel shrinks towards the right. Handy next to the right side of the screen.",
     OPT_BOSS = "Situational consumables (bosses)",
     OPT_BOSS_DESC = "Protection potions, Free Action, Limited Invulnerability, AoE and Slaying potions... Only needed for some bosses, so they are hidden by default.",
 
@@ -193,6 +197,10 @@ local es = {
     OPT_LOCK_DESC = "No se puede arrastrar sin querer.",
     OPT_SCALE = "Tamaño del panel",
     OPT_SCALE_DESC = "Agrandar o reducir el panel.",
+    OPT_BTN_RIGHT = "Botón de plegar a la derecha",
+    OPT_BTN_RIGHT_DESC = "El borde izquierdo no se mueve: el panel se pliega hacia la izquierda.",
+    OPT_BTN_LEFT = "Botón de plegar a la izquierda",
+    OPT_BTN_LEFT_DESC = "El borde derecho no se mueve: el panel se pliega hacia la derecha. Útil pegado al lado derecho de la pantalla.",
     OPT_BOSS = "Consumibles situacionales (jefes)",
     OPT_BOSS_DESC = "Pociones de protección, Acción Libre, Invulnerabilidad Limitada, de daño en área y de Slaying... Solo hacen falta en algunos jefes, así que vienen escondidas.",
 

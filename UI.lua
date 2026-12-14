@@ -37,10 +37,21 @@ end
 frame:SetScript("OnDragStart", function(self)
     if not ElixirBoardCharDB.locked and not (InCombatLockdown and InCombatLockdown()) then self:StartMoving() end
 end)
+-- Ancla: la esquina de arriba del lado contrario al botón de plegar. Con el botón a la
+-- derecha (por defecto) el borde izquierdo no se mueve al plegar ni al cambiar de ancho;
+-- con el botón a la izquierda (ElixirBoardCharDB.buttonLeft), el derecho.
+function EB.Reanchor()
+    local left, right, top = frame:GetLeft(), frame:GetRight(), frame:GetTop()
+    if not (left and right and top) then return end
+    local point = ElixirBoardCharDB.buttonLeft and "TOPRIGHT" or "TOPLEFT"
+    local x = ElixirBoardCharDB.buttonLeft and right or left
+    frame:ClearAllPoints()
+    frame:SetPoint(point, UIParent, "BOTTOMLEFT", x, top)
+    ElixirBoardCharDB.point = { point, "BOTTOMLEFT", x, top }
+end
 frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
-    local point, _, relPoint, x, y = self:GetPoint()
-    ElixirBoardCharDB.point = { point, relPoint, x, y }
+    EB.Reanchor()
 end)
 -- (sin ✕ ni Esc: se abre y se cierra con el botón del minimapa o /eb)
 
@@ -52,9 +63,13 @@ local sizeBtn = CreateFrame("Button", nil, frame)
 sizeBtn:SetSize(18, 18)
 sizeBtn:SetPoint("TOPRIGHT", -6, -6)
 local function SizeArrows()
-    local compact = ElixirBoardCharDB and ElixirBoardCharDB.compact
-    -- (flecha hacia dentro para hacerlo pequeño, hacia fuera para hacerlo grande)
-    local base = compact and "Interface\\Buttons\\UI-SpellbookIcon-NextPage-" or "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-"
+    local db = ElixirBoardCharDB or {}
+    -- El botón va en la esquina contraria al ancla. Flecha hacia el ancla para hacerlo
+    -- pequeño, hacia fuera para hacerlo grande (con el botón a la izquierda, al revés)
+    sizeBtn:ClearAllPoints()
+    if db.buttonLeft then sizeBtn:SetPoint("TOPLEFT", 6, -6) else sizeBtn:SetPoint("TOPRIGHT", -6, -6) end
+    local outward = (db.compact and true or false) ~= (db.buttonLeft and true or false)
+    local base = outward and "Interface\\Buttons\\UI-SpellbookIcon-NextPage-" or "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-"
     sizeBtn:SetNormalTexture(base .. "Up")
     sizeBtn:SetPushedTexture(base .. "Down")
     sizeBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
@@ -62,14 +77,9 @@ end
 sizeBtn:SetScript("OnClick", function()
     GameTooltip:Hide()
     if InCombatLockdown and InCombatLockdown() then return end
-    -- (la esquina de arriba a la derecha se queda quieta: así el panel encoge hacia ella)
-    local right, top = frame:GetRight(), frame:GetTop()
+    -- (el lado del ancla se queda quieto: el panel encoge hacia él)
+    EB.Reanchor()
     ElixirBoardCharDB.compact = not ElixirBoardCharDB.compact or nil
-    if right and top then
-        frame:ClearAllPoints()
-        frame:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right, top)
-        ElixirBoardCharDB.point = { "TOPRIGHT", "BOTTOMLEFT", right, top }
-    end
     EB.Refresh()
 end)
 sizeBtn:SetScript("OnEnter", function(self)
@@ -521,6 +531,7 @@ loader:SetScript("OnEvent", function()
         frame:ClearAllPoints()
         frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
     end
+    SizeArrows()
     pcall(CreateMinimapButton)
     if ElixirBoardCharDB.shown ~= false then EB.Toggle(true) end
 end)
