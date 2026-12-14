@@ -1,4 +1,5 @@
 -- Grupos de buffs según la tabla de Wowhead para WoW Forever ("Stat / Pick One / Notes").
+-- Lo primero de cada fila sigue las listas por especialización de RankedBoost (kit y carry).
 -- Solo consumibles de banda de nivel alto (regla de Bruno): nada de rangos menores.
 -- Solo cuenta un buff por grupo. Un objeto que sale en dos grupos (Mongoose, Grizzly,
 -- Phalanx, Wicked Regeneration) ocupa los dos y choca con lo que haya en cualquiera.
@@ -10,7 +11,7 @@ local _, EB = ...
 EB.ITEM = {
     JUJU_POWER        = { id = 12451 },
     GREATER_STRENGTH  = { id = 9206 },
-    GRIZZLY           = { id = 250351, best = { TANK = true } },
+    GRIZZLY           = { id = 250351, best = { MELEE = true } },
     MONGOOSE          = { id = 13452, best = { MELEE = true, RANGED = true } },
     GREATER_AGILITY   = { id = 9187 },
     CUNNING           = { id = 250328 },
@@ -23,7 +24,7 @@ EB.ITEM = {
     WHALE             = { id = 250348, best = { TANK = true } },
     JUJU_MIGHT        = { id = 12460 },
     WINTERFALL        = { id = 12820 },
-    DISTILLED_FW      = { id = 246948 },
+    DISTILLED_FW      = { id = 246948, best = { MELEE = true } },
     GREATER_ARCANE    = { id = 13454 },
     ARCANE            = { id = 9155 },
     LESSER_ARCANE     = { id = 250342, alt = { 217398 } },
@@ -53,7 +54,7 @@ EB.ITEM = {
     -- Orden en cada fila: de mejor a peor; `best`: va delante para esos roles.
     -- `alsoFor`: además para esa clase y rol (Supreme Power para el paladín reprensión).
     -- Los «Natural» son de Forever: por el nombre, para físicos (sin comprobar su efecto).
-    FLASK_TITANS      = { id = 13510, roles = { TANK = true, MELEE = true, RANGED = true }, best = { TANK = true } },
+    FLASK_TITANS      = { id = 13510, roles = { TANK = true, MELEE = true, RANGED = true }, best = { TANK = true, MELEE = true, RANGED = true } },
     FLASK_SUPREME     = { id = 13512, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "MELEE" } }, best = { CASTER = true } },
     FLASK_WISDOM      = { id = 13511, roles = { HEALER = true }, best = { HEALER = true } },
     -- «Natural» de Forever: +30 aguante y, en bandas, golpe / 2% crítico / pericia / 2% celeridad
@@ -72,12 +73,12 @@ EB.ITEM = {
     BRILLIANT_MANA    = { id = 20748, roles = { HEALER = true } },
     LESSER_MANA_OIL   = { id = 20747, roles = { HEALER = true } },
     -- Shadow/Frost Oil escalan con el poder con hechizos: para paladín (ret/prot) y chamán mejora
-    SHADOW_OIL        = { id = 3824, roles = { MELEE = true, TANK = true }, classes = { PALADIN = true, SHAMAN = true }, best = { MELEE = true, TANK = true } },
-    FROST_OIL         = { id = 3829, roles = { MELEE = true, TANK = true }, classes = { PALADIN = true, SHAMAN = true }, best = { MELEE = true, TANK = true } },
+    SHADOW_OIL        = { id = 3824, roles = { MELEE = true, TANK = true }, classes = { PALADIN = true, SHAMAN = true } },
+    FROST_OIL         = { id = 3829, roles = { MELEE = true, TANK = true }, classes = { PALADIN = true, SHAMAN = true } },
     -- Piedras de herrería (también para el druida feral: en Forever escalan su daño).
     -- `edge`: afilar para filos (espadas, hachas, dagas, armas de asta), peso para
     -- romas (mazas, bastones); la Elemental vale para cualquiera.
-    ELEMENTAL_STONE   = { id = 18262, roles = { MELEE = true, TANK = true } },
+    ELEMENTAL_STONE   = { id = 18262, roles = { MELEE = true, TANK = true }, best = { MELEE = true } },
     DENSE_SHARPENING  = { id = 12404, roles = { MELEE = true, TANK = true }, edge = "blade" },
     DENSE_WEIGHT      = { id = 12643, roles = { MELEE = true, TANK = true }, edge = "blunt" },
     SOLID_SHARPENING  = { id = 7964, roles = { MELEE = true, TANK = true }, edge = "blade" },
@@ -93,11 +94,11 @@ EB.ITEM = {
     -- Comida: la lista de Bruno para Forever (el buff se llama como el plato).
     -- Fuerza: guerrero, paladín, chamán. Agilidad (no estaba en su lista, de las guías):
     -- pícaro, cazador, druida.
-    CLAM_LINGUINE     = { id = 250081, roles = { TANK = true }, best = { TANK = true } },          -- aguante
+    CLAM_LINGUINE     = { id = 250081, roles = { TANK = true } },          -- aguante
     TURTLE_STEW       = { id = 250068, roles = { TANK = true }, best = { TANK = true } },          -- aguante
     BEAR_BRUSCITTI    = { id = 250070, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true } },
     STAG_STEAK        = { id = 250071, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true } },
-    DUMPLINGS         = { id = 20452, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true } },
+    DUMPLINGS         = { id = 20452, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true }, best = { MELEE = true } },
     SWIFTSTRIKE_STEAK = { id = 250072, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
     FLANK_AU_POIVRE   = { id = 250069, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
     LOBSTER_STEW      = { id = 13933, roles = { CASTER = true }, best = { CASTER = true } },       -- poder con hechizos
@@ -148,19 +149,19 @@ EB.ITEM = {
     -- de mejor a peor según el rol (tabla de Wowhead Forever que pasó Bruno)
     MAJOR_SPELLBLAST  = { id = 250937, roles = { CASTER = true }, best = { CASTER = true } },
     MAJOR_FRENZY      = { id = 250943, alt = { 250940 }, roles = { MELEE = true, RANGED = true }, best = { MELEE = true, RANGED = true } },
-    MIGHTY_RAGE       = { id = 13442, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true } },
+    MIGHTY_RAGE       = { id = 13442, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true, PALADIN = true, SHAMAN = true } },   -- en Forever da +60 fuerza a todos
     GREAT_RAGE        = { id = 5633, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true } },
     STONESHIELD       = { id = 13455, roles = { TANK = true }, best = { TANK = true } },
-    MAJOR_MANA        = { id = 13444, noClasses = { WARRIOR = true, ROGUE = true }, best = { HEALER = true } },
+    MAJOR_MANA        = { id = 13444, noClasses = { WARRIOR = true, ROGUE = true } },
     MAJOR_HEALING     = { id = 13446 },
     MAJOR_DISC_HEAL   = { id = 241650 },
-    MAJOR_MENDERS     = { id = 250949, roles = { HEALER = true } },
+    MAJOR_MENDERS     = { id = 250949, roles = { HEALER = true }, best = { HEALER = true } },
     MAJOR_REJUV       = { id = 18253, roles = { CASTER = true, HEALER = true } },   -- vida y maná
     -- No comparten la de las pociones: piedra de salud, runas y gema de maná
     MAJOR_HEALTHSTONE = { id = 9421, alt = { 19012, 19013 } },
     GREATER_HEALTHSTONE = { id = 5510, alt = { 19010, 19011 } },
-    DEMONIC_RUNE      = { id = 12662, noClasses = { WARRIOR = true, ROGUE = true } },
-    DARK_RUNE         = { id = 20520, noClasses = { WARRIOR = true, ROGUE = true } },
+    DEMONIC_RUNE      = { id = 12662, noClasses = { WARRIOR = true, ROGUE = true }, best = { CASTER = true } },
+    DARK_RUNE         = { id = 20520, noClasses = { WARRIOR = true, ROGUE = true }, best = { HEALER = true } },
     MANA_RUBY         = { id = 8008, alt = { 8007 }, classes = { MAGE = true } },
 
     -- Para jefes concretos (`boss`: se esconden en las opciones). Son pociones: van en la fila de pociones

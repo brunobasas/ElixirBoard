@@ -270,6 +270,52 @@ test("pícaro, cazador y druida: Agilidad y Crítico en una sola fila", function
     assert(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("WARRIOR", 1)), "CRIT"))
 end)
 
+test("RankedBoost por especialización: lo primero de cada fila", function()
+    local function first(cls, tab, role, key)
+        local r = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS[role], EB.Spec(cls, tab)), key)
+        return r and r.cells[1] and r.cells[1].item
+    end
+    -- melee de fuerza (guerrero, retri, mejora)
+    for _, c in ipairs({ { "WARRIOR", 1 }, { "PALADIN", 3 }, { "SHAMAN", 2 } }) do
+        eq(first(c[1], c[2], "MELEE", "FLASK"), I.FLASK_TITANS, c[1])
+        eq(first(c[1], c[2], "MELEE", "STRENGTH"), I.GRIZZLY, c[1])
+        eq(first(c[1], c[2], "MELEE", "ATTACKPOWER"), I.DISTILLED_FW, c[1])
+        eq(first(c[1], c[2], "MELEE", "FOOD"), I.DUMPLINGS, c[1])
+        eq(first(c[1], c[2], "MELEE", "WEAPON"), I.ELEMENTAL_STONE, c[1])
+        eq(first(c[1], c[2], "MELEE", "POTION"), I.MAJOR_FRENZY, c[1])
+        assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec(c[1], c[2])), "POTION"), I.MIGHTY_RAGE), c[1])
+    end
+    -- pícaro
+    eq(first("ROGUE", 1, "MELEE", "AGILITY"), I.MONGOOSE)
+    eq(first("ROGUE", 1, "MELEE", "FOOD"), I.SWIFTSTRIKE_STEAK)
+    eq(first("ROGUE", 1, "MELEE", "WEAPON"), I.ELEMENTAL_STONE)
+    -- cazador
+    eq(first("HUNTER", 2, "RANGED", "FLASK"), I.FLASK_TITANS)
+    eq(first("HUNTER", 2, "RANGED", "AGILITY"), I.MONGOOSE)
+    -- tanque
+    eq(first("WARRIOR", 3, "TANK", "STRENGTH"), I.BRUTE_FORCE)
+    local tankVis = {}
+    for k in pairs(EB.ROLE_GROUPS.TANK) do tankVis[k] = true end
+    tankVis.MAXHEALTH = nil   -- (oculta por defecto)
+    eq(Row(EB.BuildBoard(State(), tankVis, EB.Spec("WARRIOR", 3)), "ARMOR").cells[1].item, I.PHALANX)
+    eq(first("WARRIOR", 3, "TANK", "HEALTHREGEN"), I.TROLLS_BLOOD)
+    eq(first("WARRIOR", 3, "TANK", "FOOD"), I.TURTLE_STEW)
+    eq(first("WARRIOR", 3, "TANK", "POTION"), I.STONESHIELD)
+    -- caster
+    eq(first("MAGE", 1, "CASTER", "FLASK"), I.FLASK_SUPREME)
+    eq(first("MAGE", 1, "CASTER", "CRIT"), I.OWL)
+    eq(first("MAGE", 1, "CASTER", "FOOD"), I.LOBSTER_STEW)
+    eq(first("MAGE", 1, "CASTER", "WEAPON"), I.BRILLIANT_WIZARD)
+    eq(first("MAGE", 1, "CASTER", "POTION"), I.MAJOR_SPELLBLAST)
+    eq(first("MAGE", 1, "CASTER", "STONES"), I.DEMONIC_RUNE)
+    -- healer
+    eq(first("PRIEST", 2, "HEALER", "FLASK"), I.FLASK_WISDOM)
+    eq(first("PRIEST", 2, "HEALER", "MANAREGEN"), I.GREATER_MAGEBLOOD)
+    eq(first("PRIEST", 2, "HEALER", "FOOD"), I.SAGES_TEA)
+    eq(first("PRIEST", 2, "HEALER", "WEAPON"), I.BRILLIANT_MANA)
+    eq(first("PRIEST", 2, "HEALER", "STONES"), I.DARK_RUNE)
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")
@@ -358,8 +404,8 @@ test("arma encantada: la fila está activa y las piedras no chocan entre ellas",
     eq(r.status, "active"); eq(#Cell(r, I.DENSE_SHARPENING).clashes, 0)
 end)
 
-test("pociones en una fila: sanador maná primero, tanque Stoneshield, guerrero rabia", function()
-    eq(Row(EB.BuildBoard(State(), nil, EB.Spec("PRIEST", 1)), "POTION").cells[1].item, I.MAJOR_MANA)
+test("pociones en una fila: sanador Mender's primero, tanque Stoneshield, guerrero rabia", function()
+    eq(Row(EB.BuildBoard(State(), nil, EB.Spec("PRIEST", 1)), "POTION").cells[1].item, I.MAJOR_MENDERS)
     local tank = Row(EB.BuildBoard(State(), nil, EB.Spec("WARRIOR", 3)), "POTION")
     eq(tank.cells[1].item, I.STONESHIELD); assert(Cell(tank, I.MIGHTY_RAGE))
 end)
@@ -443,7 +489,7 @@ test("piedras: afilar para filos, peso para romas, Elemental para todo; feral ta
     local feral = Row(EB.BuildBoard(State(), nil, EB.Spec("DRUID", 2)), "WEAPON")
     assert(Cell(feral, I.DENSE_WEIGHT)); assert(not Cell(feral, I.SHADOW_OIL))
     local ret = Row(EB.BuildBoard(State(), nil, EB.Spec("PALADIN", 3)), "WEAPON")
-    eq(ret.cells[1].item, I.SHADOW_OIL)
+    eq(ret.cells[1].item, I.ELEMENTAL_STONE); assert(Cell(ret, I.SHADOW_OIL))
 end)
 
 test("Tierras Devastadas: escondida hasta activarla", function()

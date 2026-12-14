@@ -9,6 +9,7 @@
 - **Druids can pick Tank** in Options > Role (feral tanks).
 - **Rogues, hunters and druids: one "Agility + 2% Crit" row.** Elixir of the Mongoose fills both, so they now share a row. Warriors and paladins keep them separate. Elixir of the Owl and of the Sages only show for casters and healers.
 - **Gift of Arthas** for tanks, in its own row (Enemy Damage Taken).
+- **First item of each row follows RankedBoost's per-spec raid lists.** Strength melee (Arms/Fury, Retribution, Enhancement, Feral Cat): Elixir of the Grizzly, Distilled Firewater, Smoked Desert Dumplings and Elemental Sharpening Stone first; Mighty Rage Potion now also for paladins and shamans. Tanks: Elixir of Brute Force and Savory Turtle Stew first. Casters: Demonic Rune first among runes. Healers: Major Mender's Potion and Dark Rune first.
 - **No item in two rows.** Items that fill two stacking slots (Elixir of the Mongoose: Agility and Crit) show only in the first row; the other row still gets its ✓ when the buff is on.
 
 ## 1.0.1
