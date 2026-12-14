@@ -703,7 +703,7 @@ end)
 test("banda: el mensaje con todas las filas esenciales de cualquier rol cabe en 255", function()
     for role in pairs(EB.ROLE_GROUPS) do
         local rows = {}
-        for key in pairs(EB.EssentialGroups(role)) do rows[#rows + 1] = { key = key, status = "active" } end
+        for key in pairs(EB.EssentialGroups(role)) do rows[#rows + 1] = { key = key, status = "active", icon = 250351 } end
         local msg = EB.EncodeStatus("2:TANK", true, rows, {})
         assert(#msg < 255, role .. " " .. #msg)
     end
@@ -767,5 +767,21 @@ test("banda: demo con de todo (para probar sin banda)", function()
     assert(list[1].total - list[1].ok >= list[#list].total - list[#list].ok)
     assert(#EB.AnnounceLines(list) > 0)
 end)
+
+test("banda: la fila de piedras cuenta la Piedra de salud y enseña su icono", function()
+    local rows = EB.Summarize(State({ [9421] = 1 }), EB.Spec("PRIEST", 2), false)
+    local st
+    for _, r in ipairs(rows) do if r.key == "STONES" then st = r end end
+    assert(st, "fila STONES")
+    eq(st.status, "active")
+    eq(st.icon, 9421); assert(st.items[1] ~= 9421, "la fila empieza por otro (runa)")
+    local d = EB.DecodeStatus(EB.EncodeStatus("3", false, rows, {}))
+    eq(d.rows.STONES, "a"); eq(d.items.STONES, 9421)
+    local live = { { key = "STONES", status = "unknown", icon = 20520 } }
+    EB.MergeStatus(live, d, false)
+    eq(live[1].status, "active"); eq(live[1].icon, 9421)
+end)
+
+test("banda: la demo es de 40", function() eq(#EB.DEMO_RAID, 40) end)
 
 return results

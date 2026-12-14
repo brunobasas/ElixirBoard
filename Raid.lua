@@ -22,9 +22,13 @@ function EB.EssentialGroups(role)
     return set
 end
 
--- Icono de una fila: el del primer objeto que le toca a esa especialización
+-- Icono de una fila: el que tiene puesto; si no, el primero que lleva encima (la Piedra de
+-- salud aunque la fila empiece por la Dark Rune); si no, el recomendado para su especialización
 local function RowIcon(row)
-    local cell = row.cells and row.cells[1]
+    local cells = row.cells or {}
+    for _, c in ipairs(cells) do if c.active then return c.item.id end end
+    for _, c in ipairs(cells) do if (c.count or 0) > 0 then return c.item.id end end
+    local cell = cells[1]
     return cell and cell.item and cell.item.id or nil
 end
 
@@ -38,7 +42,10 @@ function EB.Summarize(state, spec, remote)
     for _, row in ipairs(rows) do
         local status = row.status
         if remote and (row.group.weapon or row.group.stock) then status = "unknown" end
-        out[#out + 1] = { key = row.key, label = row.label or row.key, status = status, icon = RowIcon(row), buffSpell = row.buffSpell }
+        local items = {}
+        for _, c in ipairs(row.cells) do items[#items + 1] = c.item.id end
+        out[#out + 1] = { key = row.key, label = row.label or row.key, status = status, icon = RowIcon(row),
+            buffSpell = row.buffSpell, items = items, stock = row.group.stock }
     end
     return out
 end
@@ -103,8 +110,9 @@ end
 ---------------------------------------------------------------------------
 -- Mensajes entre addons
 ---------------------------------------------------------------------------
--- Estado: "S1|<especialización>|<o si lleva arma en la izquierda>|KEY=x,KEY=x..."
+-- Estado: "S1|<especialización>|<o si lleva arma en la izquierda>|KEY=x<id>,KEY=x..."
 -- x: a (puesto), A (puesto y lleva más), r (no puesto, lo lleva), m (no lo lleva)
+-- <id>: el objeto que tiene puesto o lleva (para que el líder vea ese icono y no otro)
 local TO_CODE = { active = "a", ready = "r", missing = "m" }
 
 function EB.EncodeStatus(choiceKey, offHand, rows, carries)
@@ -113,7 +121,7 @@ function EB.EncodeStatus(choiceKey, offHand, rows, carries)
         local c = TO_CODE[r.status]
         if c then
             if c == "a" and carries and carries[r.key] then c = "A" end
-            parts[#parts + 1] = r.key .. "=" .. c
+            parts[#parts + 1] = r.key .. "=" .. c .. ((c ~= "m" and r.icon) and tostring(r.icon) or "")
         end
     end
     return "S" .. PROTO .. "|" .. tostring(choiceKey) .. "|" .. (offHand and "o" or "") .. "|" .. table.concat(parts, ",")
@@ -124,7 +132,11 @@ function EB.DecodeStatus(msg)
     local proto, choice, flags, list = tostring(msg):match("^S(%d+)|([^|]*)|([^|]*)|(.*)$")
     if proto ~= PROTO or choice == "" then return nil end
     local data = { choice = choice, offHand = flags:find("o", 1, true) ~= nil, rows = {} }
-    for key, code in list:gmatch("(%u+)=(%a)") do data.rows[key] = code end
+    data.items = {}
+    for key, code, id in list:gmatch("(%u+)=(%a)(%d*)") do
+        data.rows[key] = code
+        if id ~= "" then data.items[key] = tonumber(id) end
+    end
     return data
 end
 
@@ -156,6 +168,8 @@ function EB.MergeStatus(live, sent, far)
     end
     for _, r in ipairs(live) do
         local code = sent.rows[r.key]
+        -- (el icono del que lleva, salvo que ahora se vea puesto otro)
+        if sent.items and sent.items[r.key] and r.status ~= "active" then r.icon = sent.items[r.key] end
         if code then
             if far or r.status == "unknown" then
                 r.status = FROM_CODE[code]

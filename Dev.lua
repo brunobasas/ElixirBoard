@@ -99,20 +99,24 @@ end
 
 -- Banda falsa para /eb raid demo: nombre, clase, especialización, de dónde sale la spec
 -- ("addon", "guess") y cómo va ("all", "most", "bags", "half", "none", "dead", "offline", "far")
-local DEMO_RAID = {
-    { "Ana",    "WARRIOR", "3",      "addon", "all" },
-    { "Leo",    "WARRIOR", "2",      "addon", "bags" },
-    { "Iria",   "ROGUE",   "2",      "addon", "most" },
-    { "Bruma",  "MAGE",    "3",      "addon", "half" },
-    { "Teo",    "WARLOCK", "3",      "guess", "half" },
-    { "Nora",   "PRIEST",  "3",      "guess", "all" },
-    { "Sol",    "PRIEST",  "2",      "addon", "none" },
-    { "Max",    "DRUID",   "2:TANK", "addon", "dead" },
-    { "Lara",   "HUNTER",  "2",      "guess", "far" },
-    { "Gael",   "PALADIN", "1",      "guess", "offline" },
-    { "Vera",   "SHAMAN",  "3",      "addon", "bags" },
-    { "Hugo",   "DRUID",   "3",      "guess", "most" },
+-- (40, como una banda llena: se reparten clases, specs y casos)
+local DEMO_NAMES = { "Ana", "Leo", "Iria", "Bruma", "Teo", "Nora", "Sol", "Max", "Lara", "Gael",
+    "Vera", "Hugo", "Alba", "Iker", "Noa", "Dario", "Lia", "Pablo", "Olga", "Pau",
+    "Rocio", "Unai", "Eva", "Marc", "Nil", "Sara", "Joel", "Ines", "Aitor", "Mar",
+    "Rui", "Clara", "Enzo", "Lola", "Biel", "Zoe", "Iago", "Ona", "Raul", "Ada" }
+local DEMO_SPECS = {
+    { "WARRIOR", "3" }, { "WARRIOR", "2" }, { "WARRIOR", "2" }, { "ROGUE", "2" }, { "ROGUE", "1" },
+    { "MAGE", "3" }, { "MAGE", "2" }, { "WARLOCK", "3" }, { "WARLOCK", "1" }, { "PRIEST", "2" },
+    { "PRIEST", "3" }, { "PRIEST", "1" }, { "DRUID", "2:TANK" }, { "DRUID", "3" }, { "DRUID", "1" },
+    { "HUNTER", "2" }, { "HUNTER", "1" }, { "PALADIN", "1" }, { "PALADIN", "3" }, { "SHAMAN", "3" },
 }
+local DEMO_HOW = { "all", "bags", "most", "half", "all", "none", "all", "most", "bags", "all",
+    "dead", "half", "all", "far", "most", "all", "offline", "bags", "all", "half" }
+local DEMO_RAID = {}
+for i, name in ipairs(DEMO_NAMES) do
+    local s = DEMO_SPECS[(i - 1) % #DEMO_SPECS + 1]
+    DEMO_RAID[i] = { name, s[1], s[2], (i % 3 == 0) and "guess" or "addon", DEMO_HOW[(i * 7 - 1) % #DEMO_HOW + 1] }
+end
 EB.DEMO_RAID = DEMO_RAID
 
 function EB.DemoRaidRoster()
@@ -137,6 +141,13 @@ function EB.DemoRaidRoster()
                 elseif how == "bags" then st = (known % 3 == 0) and "ready" or "active"
                 elseif how == "offline" or how == "far" then st = "unknown" end
                 r.status = st
+            end
+        end
+        -- Pociones y piedras: unos llevan la segunda opción (Piedra de salud en vez de Dark
+        -- Rune...), para ver que sale el icono de lo que lleva y cuenta igual
+        for _, r in ipairs(rows) do
+            if r.stock and r.status == "active" and r.items and #r.items > 1 and #list % 2 == 0 then
+                r.icon = r.items[#r.items]
             end
         end
         if how == "most" then

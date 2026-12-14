@@ -5,7 +5,7 @@ local L = EB.L
 
 local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
 local NAME_W, SPEC_W, COUNT_W = 96, 20, 36
-local MAX_ROWS = 20   -- (con más jugadores, rueda del ratón)
+local MAX_ROWS = 25   -- (con más jugadores, rueda del ratón)
 local STATUS_TEX = {
     active  = "Interface\\RaidFrame\\ReadyCheck-Ready",
     ready   = "Interface\\RaidFrame\\ReadyCheck-Waiting",
