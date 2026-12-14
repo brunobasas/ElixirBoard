@@ -125,6 +125,13 @@ end
 -- Detalle de una celda: cada fila de ese tipo con su estado
 local function IconOnEnter(self)
     local c = self.cellData
+    if self.noAddon then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(self.player and self.player.name or "")
+        GameTooltip:AddLine(L.RAID_BAG_NONE, 0.6, 0.6, 0.6, true)
+        GameTooltip:Show()
+        return
+    end
     if not c then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(self.player and self.player.name or "")
@@ -241,8 +248,23 @@ local function GetIcon(r, j)
     return b
 end
 
+-- Sin el addon, armas y bolsas no se ven: un «–» gris (no es un fallo)
+local function PaintNoAddon(b)
+    b.cellData, b.noAddon = nil, true
+    b.icon:Hide()
+    b.mark:Hide()
+    if not b.dash then
+        b.dash = b:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+        b.dash:SetPoint("CENTER")
+        b.dash:SetText("-")
+    end
+    b.dash:Show()
+end
+
 local function PaintIcon(b, r, dim)
-    b.cellData = r
+    b.cellData, b.noAddon = r, nil
+    b.icon:Show()
+    if b.dash then b.dash:Hide() end
     local tex = r.buffSpell and EB.API_SpellIcon(r.buffSpell) or (r.icon and EB.API_ItemIcon(r.icon)) or QUESTION
     b.icon:SetTexture(tex)
     -- Lo puesto, apagado con su ✓; lo que falta (✗ o amarillo), a todo color para que destaque;
@@ -332,6 +354,17 @@ local function Paint()
                     b.player = p
                     PaintIcon(b, cell, p.dead)
                     b:SetShown(cell.status ~= "optional")   -- (piedra que no lleva: vacía)
+                end
+            end
+            if not p.hasAddon then
+                for _, cat in ipairs({ "WEAPON", "POTION", "STONES" }) do
+                    local j = colOf[cat]
+                    if j then
+                        local b = GetIcon(r, j)
+                        b.player = p
+                        PaintNoAddon(b)
+                        b:Show()
+                    end
                 end
             end
         end
