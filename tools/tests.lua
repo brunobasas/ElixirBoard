@@ -141,8 +141,8 @@ test("/eb test (Dev.lua): otro rol y clase", function()
     eq(t.role, "TANK"); eq(t.class, "WARRIOR")
     local t2, ok2 = EB.ParseTest("melee rogue"); assert(ok2); eq(t2.class, "ROGUE")
     assert(not select(2, EB.ParseTest("nada")))
-    local spec = EB.TestSpec(t2, "PRIEST")
-    assert(Row(EB.BuildBoard(State(), nil, spec), "POISON"), "el pícaro de prueba ve venenos")
+    local spec = EB.TestSpec(t2, "PRIEST"); spec.offHand = true
+    assert(Cell(Row(EB.BuildBoard(State(), nil, spec), "POISON"), I.INSTANT_POISON), "el pícaro de prueba ve venenos")
     local sh = EB.TestSpec({ role = "CASTER" }, "PRIEST")
     assert(sh.schools.SHADOW or next(sh.schools), "caster sacerdote: escuela de sombras")
 end)
@@ -184,7 +184,7 @@ test("ningún objeto sale en dos filas", function()
             local spec = EB.Spec(cls, tab); spec.showBoss = true; spec.engineer = true
             local seen = {}
             for _, r in ipairs(EB.BuildBoard(State(), nil, spec)) do
-                for _, c in ipairs(r.cells) do
+                for _, c in ipairs(r.group.weapon and {} or r.cells) do   -- (cada mano es un hueco aparte)
                     assert(not seen[c.item], cls .. tab .. ": " .. tostring(c.item.id) .. " en " .. tostring(seen[c.item]) .. " y " .. r.key)
                     seen[c.item] = r.key
                 end
@@ -404,7 +404,7 @@ test("RankedBoost por especialización: qué filas de rol salen", function()
     eq(keys("PALADIN", 3, "MELEE"), "ATTACKPOWER STRENGTH", "retri")
     eq(keys("SHAMAN", 2, "MELEE"), "ATTACKPOWER STRENGTH", "mejora")
     eq(keys("DRUID", 2, "MELEE"), "ATTACKPOWER STRENGTH", "feral gato")
-    eq(keys("ROGUE", 1, "MELEE"), "AGILITY ATTACKPOWER POISON", "pícaro")
+    eq(keys("ROGUE", 1, "MELEE"), "AGILITY ATTACKPOWER", "pícaro")
     eq(keys("HUNTER", 2, "RANGED"), "AGILITY", "cazador")
     eq(keys("WARRIOR", 3, "TANK"), "ARTHAS HEALTHREGEN MAXHEALTH STRENGTH", "tanque (Phalanx en Salud)")
     eq(keys("MAGE", 1, "CASTER"), "CRIT SPELLPOWER", "mago arcano")
@@ -428,8 +428,38 @@ test("mago fuego: elixires de fuego, nada de otra escuela", function()
     eq(Row(rows, "POTION").cells[1].item, I.MAJOR_SPELLBLAST)
 end)
 
+test("una fila por mano: la izquierda solo con arma ahí; venenos primero en la izquierda", function()
+    local war = EB.Spec("WARRIOR", 2)
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, war)
+    assert(not Row(rows, "POISON"), "sin arma en la izquierda: sin fila")
+    eq(Row(rows, "WEAPON").label, nil)
+    war.offHand = true
+    rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, war)
+    local off, main = Row(rows, "POISON"), Row(rows, "WEAPON")
+    eq(off.label, "OFFHAND"); eq(main.label, "MAINHAND")
+    eq(off.cells[1].item, I.ELEMENTAL_STONE); eq(main.cells[1].item, I.ELEMENTAL_STONE)
+    assert(not Cell(off, I.INSTANT_POISON), "venenos solo para pícaro")
+    assert(not Cell(off, I.BRILLIANT_WIZARD) and not Cell(off, I.SHADOW_OIL), "aceites nunca en la izquierda")
+    -- cada mano por su lado: la derecha encantada no marca la izquierda
+    local st = State(); st.weapon = { main = 600 }
+    rows = EB.BuildBoard(st, EB.ROLE_GROUPS.MELEE, war)
+    eq(Row(rows, "WEAPON").status, "active"); assert(Row(rows, "POISON").status ~= "active")
+    eq(#Cell(Row(rows, "POISON"), I.ELEMENTAL_STONE).clashes, 0, "la otra mano no choca")
+    -- pícaro: piedra primero en la derecha (RankedBoost), veneno primero en la izquierda
+    local rog = EB.Spec("ROGUE", 1); rog.offHand = true
+    rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rog)
+    eq(Row(rows, "WEAPON").cells[1].item, I.ELEMENTAL_STONE); assert(Cell(Row(rows, "WEAPON"), I.INSTANT_POISON))
+    eq(Row(rows, "POISON").cells[1].item, I.INSTANT_POISON)
+    -- piedras de la izquierda según el arma de la izquierda
+    rog.weaponKind, rog.offKind = "blade", "blunt"
+    rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rog)
+    assert(Cell(Row(rows, "POISON"), I.DENSE_WEIGHT) and not Cell(Row(rows, "POISON"), I.DENSE_SHARPENING))
+    assert(Cell(Row(rows, "WEAPON"), I.DENSE_SHARPENING) and not Cell(Row(rows, "WEAPON"), I.DENSE_WEIGHT))
+end)
+
 test("pícaro: venenos y piedras, sin pociones de maná", function()
-    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("ROGUE", 1))
+    local spec = EB.Spec("ROGUE", 1); spec.offHand = true
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, spec)
     assert(Row(rows, "POISON")); assert(Cell(Row(rows, "WEAPON"), I.ELEMENTAL_STONE))
     local pot = Row(rows, "POTION")
     eq(pot.cells[1].item, I.MAJOR_FRENZY); assert(not Cell(pot, I.MAJOR_MANA)); assert(not Cell(pot, I.MIGHTY_RAGE))

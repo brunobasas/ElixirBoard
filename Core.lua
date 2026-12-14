@@ -359,6 +359,7 @@ end
 
 function EB.GroupFits(g, spec)
     if not spec then return true end
+    if g.needsOffHand and not spec.offHand then return false end
     if g.classes and not g.classes[spec.class] then return false end
     if g.noClasses and g.noClasses[spec.class] then return false end
     return true
@@ -370,6 +371,9 @@ end
 -- Cada celda: { item, count, active = aura|nil, clashes = { textos } }
 -- `hideMissing`: sin los objetos que no llevas (salvo el activo); la fila sigue saliendo.
 -- Las celdas van de mejor a peor: las `best` de tu rol delante y luego el orden de Data.lua.
+local WEAPON_GROUPS = {}
+for _, g in ipairs(EB.GROUPS) do if g.weapon then WEAPON_GROUPS[g.key] = true end end
+
 function EB.BuildBoard(state, visible, spec, hideMissing)
     local occ = EB.Occupants(state)
     local rows = {}
@@ -380,7 +384,14 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
     for _, g in ipairs(EB.GROUPS) do byKey[g.key] = g end
     for _, g in ipairs(EB.GROUPS) do
         if (not visible or visible[g.key]) and EB.GroupFits(g, spec) and not mergedAway[g.key] then
-            local row = { key = g.key, group = g, cells = {}, status = "missing" }
+            local row = { key = g.key, group = g, cells = {}, status = "missing", label = g.label }
+            -- Con arma en la izquierda, la fila Arma pasa a llamarse «Mano derecha»
+            if g.weapon == "main" and spec and spec.offHand and (not visible or visible.POISON) then row.label = "MAINHAND" end
+            -- Mano izquierda: las piedras según el arma de esa mano
+            local fitSpec = spec
+            if spec and g.weapon == "off" then
+                fitSpec = setmetatable({ weaponKind = spec.offKind }, { __index = spec })
+            end
             -- Fila combinada (`merge`): suma los objetos de otra fila que sale a la vez
             local mg = g.merge and spec and g.merge.classes[spec.class] and byKey[g.merge.key]
             if mg and visible and not visible[mg.key] then mg = nil end
@@ -399,7 +410,7 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
             end
             -- Orden: lo de la lista de RankedBoost de tu clase y rol (en su orden), luego
             -- las `best` de tu rol y luego el orden de Data.lua
-            local kit = spec and EB.KitOf(spec)
+            local kit = spec and g.weapon ~= "off" and EB.KitOf(spec)
             if spec then
                 local inKit, front, back = {}, {}, {}
                 if kit then
@@ -420,9 +431,10 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
             local anyFits = false
             local mine, dupFits = {}, false
             for _, item in ipairs(ordered) do
-                local fits = EB.ItemFits(item, spec)
-                if fits and shownIn[item] then dupFits = true end
-                if fits and not shownIn[item] then
+                local fits = EB.ItemFits(item, fitSpec)
+                local dup = shownIn[item] and not g.weapon   -- (cada mano es un hueco aparte)
+                if fits and dup then dupFits = true end
+                if fits and not dup then
                     anyFits = true
                     mine[#mine + 1] = item
                     local cell = { item = item, count = ItemCount(item, state), clashes = {} }
@@ -431,7 +443,7 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
                         local other = occ[key]
                         if other and other.item == item then
                             cell.active = other.aura
-                        elseif other and not g.stock and not (g.weapon and key == g.key) then
+                        elseif other and not g.stock and not (g.weapon and WEAPON_GROUPS[key]) then
                             local label = OccupantLabel(other, state)
                             if not seen[label] then
                                 seen[label] = true
@@ -545,17 +557,22 @@ function EB.IsEngineer()
     return false
 end
 
--- Arma de la mano derecha: "blade" (afilar) o "blunt" (peso); nil si no se sabe
+-- Arma de una mano (16 derecha, 17 izquierda): "blade" (afilar), "blunt" (peso) o
+-- "other"; nil si no hay arma (en la izquierda: escudo, sostenido o nada)
 local BLADE = { [0] = true, [1] = true, [6] = true, [7] = true, [8] = true, [13] = true, [15] = true }
 local BLUNT = { [4] = true, [5] = true, [10] = true }
-function EB.MainHandKind()
-    local id = GetInventoryItemID and GetInventoryItemID("player", 16)
+function EB.HandKind(slot)
+    local id = GetInventoryItemID and GetInventoryItemID("player", slot)
     if not id then return nil end
     local info = CItem.GetItemInfoInstant
     if not info then return nil end
     local ok, _, _, _, _, _, classID, subID = pcall(info, id)
     if not ok or classID ~= 2 then return nil end
-    return BLADE[subID] and "blade" or BLUNT[subID] and "blunt" or nil
+    return BLADE[subID] and "blade" or BLUNT[subID] and "blunt" or "other"
+end
+function EB.MainHandKind()
+    local k = EB.HandKind(16)
+    return k ~= "other" and k or nil
 end
 
 function EB.FilterSpec()
@@ -563,6 +580,10 @@ function EB.FilterSpec()
     spec.showBoss = (ElixirBoardCharDB or {}).showBoss
     spec.engineer = EB.IsEngineer()
     spec.weaponKind = not EB.test and EB.MainHandKind() or nil   -- (en prueba: piedras de los dos tipos)
+    -- Mano izquierda: solo con un arma ahí (en prueba: los melee la ven, para las capturas)
+    local off = EB.HandKind(17)
+    spec.offHand = EB.test and spec.role == "MELEE" or (not EB.test and off ~= nil)
+    spec.offKind = not EB.test and off ~= "other" and off or nil
     return spec
 end
 

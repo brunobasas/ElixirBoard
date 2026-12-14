@@ -238,6 +238,7 @@ local function PaintSpell(b, spellId)
     b.cell, b.spellId, b.rowKey = nil, spellId, nil
     b:SetAttribute("type", nil)
     b:SetAttribute("type1", nil)
+    b:SetAttribute("macrotext1", nil)
     b.pin:Hide()
     b.icon:SetTexture(EB.API_SpellIcon(spellId) or QUESTION)
     b.icon:SetDesaturated(false)
@@ -272,12 +273,16 @@ local function OwnedID(item)
     end
 end
 
+local HAND_SLOT = { WEAPON = 16, POISON = 17 }
 local function PaintCell(b, cell, rowKey)
     b.cell, b.spellId, b.rowKey = cell, nil, rowKey
     local useId = cell.count > 0 and OwnedID(cell.item)
     b:SetAttribute("type", nil)
-    b:SetAttribute("type1", useId and "item" or nil)
-    b:SetAttribute("item", useId and ("item:" .. useId) or nil)
+    -- Piedras y venenos: se aplican directo a la mano de su fila (sin elegir el arma)
+    local slot = useId and HAND_SLOT[rowKey]
+    b:SetAttribute("type1", slot and "macro" or (useId and "item") or nil)
+    b:SetAttribute("macrotext1", slot and ("/use item:" .. useId .. "\n/use " .. slot) or nil)
+    b:SetAttribute("item", useId and not slot and ("item:" .. useId) or nil)
     local texture = EB.API_ItemIcon(cell.item.id) or QUESTION
     b.icon:SetTexture(texture)
     local have = cell.count > 0

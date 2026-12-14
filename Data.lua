@@ -85,11 +85,12 @@ EB.ITEM = {
     SOLID_WEIGHT      = { id = 7965, roles = { MELEE = true, TANK = true }, edge = "blunt" },
 
     -- Venenos de pícaro (mano izquierda)
-    INSTANT_POISON    = { id = 8928, alt = { 8927, 8926 } },
-    DEADLY_POISON     = { id = 20844, alt = { 8985, 8984 } },
-    WOUND_POISON      = { id = 10922, alt = { 10921 } },
-    CRIPPLING_POISON  = { id = 3776, alt = { 3775 } },
-    MINDNUMBING       = { id = 9186, alt = { 9185, 5237 } },
+    -- (en cualquiera de las dos manos; en la izquierda van primero)
+    INSTANT_POISON    = { id = 8928, alt = { 8927, 8926 }, classes = { ROGUE = true }, best = { MELEE = true } },
+    DEADLY_POISON     = { id = 20844, alt = { 8985, 8984 }, classes = { ROGUE = true }, best = { MELEE = true } },
+    WOUND_POISON      = { id = 10922, alt = { 10921 }, classes = { ROGUE = true }, best = { MELEE = true } },
+    CRIPPLING_POISON  = { id = 3776, alt = { 3775 }, classes = { ROGUE = true }, best = { MELEE = true } },
+    MINDNUMBING       = { id = 9186, alt = { 9185, 5237 }, classes = { ROGUE = true }, best = { MELEE = true } },
 
     -- Comida: la lista de Bruno para Forever (el buff se llama como el plato).
     -- Fuerza: guerrero, paladín, chamán. Agilidad (no estaba en su lista, de las guías):
@@ -220,12 +221,17 @@ EB.GROUPS = {
     { key = "FLASK",       items = { I.FLASK_TITANS, I.FLASK_SUPREME, I.FLASK_WISDOM, I.FLASK_N_ACCURACY,
                                      I.FLASK_N_AGGRESSION, I.FLASK_N_PRECISION, I.FLASK_N_SWIFTNESS,
                                      I.FLASK_CHROMATIC, I.FLASK_PETRIFICATION } },
-    -- `weapon`: no es un aura, es un encantamiento temporal del arma (GetWeaponEnchantInfo)
+    -- `weapon`: no es un aura, es un encantamiento temporal del arma (GetWeaponEnchantInfo).
+    -- Una fila por mano: la de la izquierda (clave POISON, de cuando solo era del pícaro) solo
+    -- sale si llevas un arma en la izquierda. Los aceites no van en la izquierda.
+    -- Las dos manos son huecos distintos: un objeto puede salir en las dos (excepción a la regla).
     { key = "WEAPON",      weapon = "main", note = true,
       items = { I.BRILLIANT_WIZARD, I.WIZARD_OIL, I.BRILLIANT_MANA, I.LESSER_MANA_OIL,
-                I.SHADOW_OIL, I.FROST_OIL, I.ELEMENTAL_STONE, I.DENSE_SHARPENING, I.DENSE_WEIGHT } },
-    { key = "POISON",      weapon = "off", classes = { ROGUE = true }, note = true, noKit = true,
-      items = { I.INSTANT_POISON, I.DEADLY_POISON, I.WOUND_POISON, I.CRIPPLING_POISON, I.MINDNUMBING } },
+                I.SHADOW_OIL, I.FROST_OIL, I.ELEMENTAL_STONE, I.DENSE_SHARPENING, I.DENSE_WEIGHT,
+                I.INSTANT_POISON, I.DEADLY_POISON, I.WOUND_POISON, I.CRIPPLING_POISON, I.MINDNUMBING } },
+    { key = "POISON",      weapon = "off", label = "OFFHAND", needsOffHand = true, note = true,
+      items = { I.INSTANT_POISON, I.DEADLY_POISON, I.WOUND_POISON, I.CRIPPLING_POISON, I.MINDNUMBING,
+                I.ELEMENTAL_STONE, I.DENSE_SHARPENING, I.DENSE_WEIGHT } },
     -- La comida da «Bien alimentado» (u otro nombre), no el hechizo del objeto: se mira por los buffs
     { key = "FOOD",        food = true,
       items = { I.CLAM_LINGUINE, I.TURTLE_STEW, I.BEAR_BRUSCITTI, I.STAG_STEAK, I.DUMPLINGS, I.SWIFTSTRIKE_STEAK,
@@ -292,12 +298,12 @@ EB.KITS = {
 -- solo salen los objetos de su rol y clase; una fila sin ninguno no sale).
 EB.ROLE_GROUPS = {
     TANK   = { MAXHEALTH = true, ARMOR = true, STRENGTH = true, AGILITY = true, ATTACKPOWER = true, HEALTHREGEN = true, ARTHAS = true },
-    MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true, POISON = true },
+    MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true },
     RANGED = { AGILITY = true, CRIT = true, ATTACKPOWER = true, INTELLECT = true, MANAREGEN = true },
     CASTER = { SPELLPOWER = true, SCHOOLPOWER = true, CRIT = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true },
     HEALER = { HEALING = true, SCHOOLPOWER = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true, CRIT = true },
 }
-EB.COMMON_GROUPS = { CHILI = true, BLASTED = true, ALCOHOL = true, POTION = true, EXPLOSIVE = true, STONES = true, FLASK = true, WEAPON = true, FOOD = true, ZANZA = true, }
+EB.COMMON_GROUPS = { POISON = true, CHILI = true, BLASTED = true, ALCOHOL = true, POTION = true, EXPLOSIVE = true, STONES = true, FLASK = true, WEAPON = true, FOOD = true, ZANZA = true, }
 for _, set in pairs(EB.ROLE_GROUPS) do
     for k in pairs(EB.COMMON_GROUPS) do set[k] = true end
 end

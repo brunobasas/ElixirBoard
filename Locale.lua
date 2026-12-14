@@ -89,7 +89,9 @@ local en = {
     G_SCHOOLPOWER = "School Power",
     G_FLASK = "Flask",
     G_WEAPON = "Weapon",
-    G_POISON = "Poisons",
+    G_POISON = "Off Hand",
+    G_OFFHAND = "Off Hand",
+    G_MAINHAND = "Main Hand",
     G_FOOD = "Food",
     G_ZANZA = "Zanza",
     G_ALCOHOL = "Alcohol",
@@ -108,7 +110,7 @@ local en = {
 
     N_SCHOOLPOWER = "Only the schools your spec deals damage with. They stack with Greater Arcane Elixir.",
     N_WEAPON = "Oils and stones go on the main hand (oils never on the off-hand). They stack with class imbues and Windfury Totem. Shadow/Frost Oil scale with spell power: good for Ret/Prot Paladins and Enhancement Shamans.",
-    N_POISON = "Off-hand poison.",
+    N_POISON = "Stone or poison on the off-hand weapon. Only shows with a weapon in your off hand. Click an item to apply it straight to this hand.",
 }
 
 local es = {
@@ -197,7 +199,9 @@ local es = {
     G_SCHOOLPOWER = "Poder de escuela",
     G_FLASK = "Frasco",
     G_WEAPON = "Arma",
-    G_POISON = "Venenos",
+    G_POISON = "Mano izquierda",
+    G_OFFHAND = "Mano izquierda",
+    G_MAINHAND = "Mano derecha",
     G_FOOD = "Comida",
     G_ZANZA = "Zanza",
     G_ALCOHOL = "Alcohol",
@@ -216,7 +220,7 @@ local es = {
 
     N_SCHOOLPOWER = "Solo las escuelas con las que pega tu especialización. Se suman al Greater Arcane Elixir.",
     N_WEAPON = "Aceites y piedras van en el arma derecha (los aceites nunca en la izquierda). Se suman a los imbuidos de clase y al Tótem Viento Furioso. Shadow/Frost Oil escalan con el poder con hechizos: buenos para paladín ret/prot y chamán mejora.",
-    N_POISON = "Veneno del arma izquierda.",
+    N_POISON = "Piedra o veneno del arma izquierda. Solo sale si llevas un arma en la izquierda. Al hacer clic en un objeto se aplica directo a esta mano.",
 }
 
 local locale = GetLocale and GetLocale() or "enUS"
