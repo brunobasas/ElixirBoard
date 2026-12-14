@@ -297,6 +297,9 @@ test("RankedBoost por especialización: lo primero de cada fila", function()
     -- cazador
     eq(first("HUNTER", 2, "RANGED", "FLASK"), I.FLASK_TITANS)
     eq(first("HUNTER", 2, "RANGED", "AGILITY"), I.MONGOOSE)
+    eq(first("HUNTER", 2, "RANGED", "MANAREGEN"), I.GREATER_MAGEBLOOD)
+    eq(first("HUNTER", 2, "RANGED", "WEAPON"), I.BRILLIANT_MANA)
+    assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.RANGED, EB.Spec("HUNTER", 2)), "POTION"), I.MAJOR_MANA))
     -- tanque
     eq(first("WARRIOR", 3, "TANK", "STRENGTH"), I.BRUTE_FORCE)
     local tankVis = {}
@@ -506,7 +509,7 @@ test("RankedBoost por especialización: qué filas de rol salen", function()
     eq(keys("SHAMAN", 2, "MELEE"), "ATTACKPOWER STRENGTH", "mejora")
     eq(keys("DRUID", 2, "MELEE"), "ATTACKPOWER STRENGTH", "feral gato")
     eq(keys("ROGUE", 1, "MELEE"), "AGILITY ATTACKPOWER", "pícaro")
-    eq(keys("HUNTER", 2, "RANGED"), "AGILITY", "cazador")
+    eq(keys("HUNTER", 2, "RANGED"), "AGILITY MANAREGEN", "cazador (maná: opcional en VisibleGroups)")
     eq(keys("WARRIOR", 3, "TANK"), "AGILITY ARTHAS HEALTHREGEN MAXHEALTH STRENGTH", "tanque (Phalanx en Salud)")
     eq(keys("MAGE", 1, "CASTER"), "CRIT MANAREGEN SPELLPOWER", "mago arcano")
     eq(keys("MAGE", 3, "CASTER"), "CRIT MANAREGEN SCHOOLPOWER SPELLPOWER", "mago escarcha")
@@ -619,6 +622,10 @@ test("agilidad de los tanques: opcional (apagada salvo que la actives); para el 
     ElixirBoardCharDB = {}
     EB.SetRole("MELEE")
     assert(EB.VisibleGroups().AGILITY, "melee: agilidad normal")
+    ElixirBoardCharDB = {}
+    EB.SetRole("RANGED")
+    local v = EB.VisibleGroups()
+    assert(not v.MANAREGEN and not v.WEAPON, "cazador: maná y aceite opcionales")
     ElixirBoardCharDB = nil
 end)
 

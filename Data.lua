@@ -72,8 +72,8 @@ EB.ITEM = {
     BRILLIANT_WIZARD  = { id = 20749, roles = { CASTER = true }, notYet = true },
     WIZARD_OIL        = { id = 20750, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "TANK" } } },
     LESSER_WIZARD     = { id = 20746, roles = { CASTER = true } },
-    BRILLIANT_MANA    = { id = 20748, roles = { HEALER = true } },
-    LESSER_MANA_OIL   = { id = 20747, roles = { HEALER = true } },
+    BRILLIANT_MANA    = { id = 20748, roles = { HEALER = true }, alsoFor = { { class = "HUNTER", role = "RANGED" } } },
+    LESSER_MANA_OIL   = { id = 20747, roles = { HEALER = true }, alsoFor = { { class = "HUNTER", role = "RANGED" } } },
     -- Shadow/Frost Oil escalan con el poder con hechizos: para paladín (ret/prot) y chamán mejora
     SHADOW_OIL        = { id = 3824, roles = { MELEE = true, TANK = true }, classes = { PALADIN = true, SHAMAN = true } },
     FROST_OIL         = { id = 3829, roles = { MELEE = true, TANK = true }, classes = { PALADIN = true, SHAMAN = true } },
@@ -219,7 +219,7 @@ EB.GROUPS = {
     { key = "MAXHEALTH",   optIn = true, items = { I.PHALANX, I.GREATER_FORT }, note = true,
       classBuff = true, ext = { 1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564 } },   -- Palabra de poder/Rezo de entereza
     { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
-    { key = "MANAREGEN",   raidOptionalFor = { CASTER = true }, items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.WICKED_REGEN }, note = true },
+    { key = "MANAREGEN",   raidOptionalFor = { CASTER = true }, optInFor = { RANGED = true }, items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.WICKED_REGEN }, note = true },
     { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
     { key = "ARTHAS",      optIn = true, items = { I.GIFT_OF_ARTHAS }, noKit = true },   -- (de la tabla de Bruno, no de RankedBoost)
     -- (Sin fila de daño físico: solo había Minor Force y Bogling Root, nada de nivel de banda)
@@ -231,7 +231,7 @@ EB.GROUPS = {
     -- Una fila por mano: la de la izquierda (clave POISON, de cuando solo era del pícaro) solo
     -- sale si llevas un arma en la izquierda. Los aceites no van en la izquierda.
     -- Las dos manos son huecos distintos: un objeto puede salir en las dos (excepción a la regla).
-    { key = "WEAPON",      weapon = "main", note = true,
+    { key = "WEAPON",      weapon = "main", note = true, optInFor = { RANGED = true },   -- (cazador: aceite de maná, opcional)
       items = { I.BRILLIANT_WIZARD, I.WIZARD_OIL, I.BRILLIANT_MANA, I.LESSER_MANA_OIL,
                 I.SHADOW_OIL, I.FROST_OIL, I.ELEMENTAL_STONE, I.DENSE_SHARPENING, I.DENSE_WEIGHT,
                 I.INSTANT_POISON, I.DEADLY_POISON, I.WOUND_POISON, I.CRIPPLING_POISON, I.MINDNUMBING } },
@@ -300,7 +300,9 @@ EB.KITS = {
     SHAMAN  = { MELEE = STR_MELEE, CASTER = CasterKit(I.NATURE_POWER), HEALER = HEAL_KIT },
     ROGUE   = { MELEE = { I.FLASK_TITANS, I.MONGOOSE, I.DISTILLED_FW, I.SWIFTSTRIKE_STEAK,
                           I.ELEMENTAL_STONE, I.MAJOR_FRENZY } },
-    HUNTER  = { RANGED = { I.FLASK_TITANS, I.MONGOOSE, I.SWIFTSTRIKE_STEAK, I.MAJOR_FRENZY, I.MAJOR_MANA } },
+    -- (cazador: Mageblood y aceite de maná a petición de los usuarios; filas opcionales, `optInFor`)
+    HUNTER  = { RANGED = { I.FLASK_TITANS, I.MONGOOSE, I.SWIFTSTRIKE_STEAK, I.MAJOR_FRENZY, I.MAJOR_MANA,
+                           I.GREATER_MAGEBLOOD, I.BRILLIANT_MANA } },
     PRIEST  = { HEALER = HEAL_KIT, CASTER = CasterKit(I.SHADOW_POWER) },
     MAGE    = { CASTER = CasterKit(I.FIRE_POWER, I.FROST_POWER) },
     WARLOCK = { CASTER = CasterKit(I.SHADOW_POWER) },
