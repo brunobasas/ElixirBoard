@@ -104,6 +104,7 @@ local function StatusText(r)
     if r.status == "active" then return "|cff33ff33" .. L.RAID_ST_ACTIVE .. "|r" end
     if r.status == "ready" then return "|cffffd100" .. L.RAID_ST_READY .. "|r" end
     if r.status == "missing" then return "|cffff4444" .. L.RAID_ST_MISSING .. "|r" end
+    if r.status == "optional" then return "|cff999999" .. L.RAID_ST_OPTIONAL .. "|r" end
     return "|cff999999" .. L.RAID_ST_UNKNOWN .. "|r"
 end
 
@@ -140,19 +141,23 @@ local function IconOnEnter(self)
         GameTooltip:Show()
         return
     end
+    -- Cabecera: jugador, y la columna con cuántas lleva («Elixires 2/3»)
     GameTooltip:AddLine(self.player and self.player.name or "")
-    -- Una línea por fila: qué es, con el objeto que lleva (o el recomendado para su spec) y su estado
+    local catLabel
+    for _, cat in ipairs(EB.RAID_CATEGORIES) do if cat.key == c.cat then catLabel = L[cat.label] end end
+    local ok, total = EB.CountOk(c.rows)
+    GameTooltip:AddDoubleLine(catLabel or "", total > 0 and (ok .. "/" .. total) or "", 1, 0.82, 0, 1, 0.82, 0)
+    -- Una línea por fila: «icono Fila: Objeto» y a la derecha su estado
     for _, r in ipairs(c.rows) do
-        GameTooltip:AddLine(L["G_" .. (r.label or r.key)], 0.6, 0.6, 0.6)
-        local what
+        local icon, name
         if r.buffSpell then
-            what = "|T" .. (EB.API_SpellIcon(r.buffSpell) or QUESTION) .. ":14|t " .. (EB.API_SpellName(r.buffSpell) or "")
+            icon, name = EB.API_SpellIcon(r.buffSpell), EB.API_SpellName(r.buffSpell)
         elseif r.icon then
-            what = "|T" .. (EB.API_ItemIcon(r.icon) or QUESTION) .. ":14|t " .. (EB.API_ItemName(r.icon) or ("item:" .. r.icon))
-        else
-            what = L["G_" .. (r.label or r.key)]
+            icon, name = EB.API_ItemIcon(r.icon), EB.API_ItemName(r.icon) or ("item:" .. r.icon)
         end
-        GameTooltip:AddDoubleLine("  " .. what, StatusText(r), 1, 1, 1)
+        local rowLabel = L["G_" .. (r.label or r.key)]
+        local left = "|T" .. (icon or QUESTION) .. ":14|t " .. rowLabel .. (name and (": |cffffffff" .. name .. "|r") or "")
+        GameTooltip:AddDoubleLine(left, StatusText(r), 0.75, 0.75, 0.75)
     end
     if c.stock and self.player then AddBag(self.player) end
     if c.icon then GameTooltip:AddLine(L.RAID_SHIFT_TIP, 0.5, 0.5, 0.5) end

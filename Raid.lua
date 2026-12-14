@@ -320,7 +320,7 @@ function EB.RaidCells(p)
     for _, r in ipairs(p.rows) do
         local cat = EB.RaidCategory(r.key)
         local c = cells[cat]
-        if not c then c = { rows = {} }; cells[cat] = c end
+        if not c then c = { rows = {}, cat = cat }; cells[cat] = c end
         c.rows[#c.rows + 1] = r
         if not c.status or WORST[r.status] > WORST[c.status] then
             c.status, c.icon, c.buffSpell = r.status, r.icon, r.buffSpell
