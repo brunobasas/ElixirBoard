@@ -2,6 +2,7 @@
 
 ## 1.0.2
 
+- **Each class and spec follows its RankedBoost raid list.** The items on that list come first in their row, and a stat row with nothing from the list is hidden (no Agility for warriors, no Strength for rogues, no Intellect, Spirit or Mana Regen rows for casters, and so on). Feral cat uses Elixir of the Grizzly and Swiftstrike Steak; each caster's school elixir (Nature, Shadow, Fire, Frost) comes first.
 - **Max Health row hidden by default.** Turn it on in Options > Rows if you want it.
 - **Checked against the RankedBoost consumables guide.** Hunters now see Flask of the Titans, tanks get Elixir of Brute Force (Strength row), and rogues and feral druids get Elixir of Ferocity (Crit row: it replaces Mongoose or Grizzly). Magic Resistance Potion added to the situational potions for tanks.
 - **Physical Damage row removed.** It only had low-level items (Elixir of Minor Force, Bogling Root); rows without a raid-level consumable are not shown.

@@ -335,6 +335,19 @@ local function OccupantLabel(o, state)
     return o.ext or EB.ItemLabel(o.item, state)
 end
 
+-- Lista de RankedBoost de la clase y el rol (Data.lua EB.KITS), con `set` para buscar
+local kitCache = {}
+function EB.KitOf(spec)
+    local list = spec.class and EB.KITS[spec.class] and EB.KITS[spec.class][spec.role]
+    if not list then return nil end
+    if not kitCache[list] then
+        local kit = { set = {} }
+        for i, item in ipairs(list) do kit[i] = item; kit.set[item] = true end
+        kitCache[list] = kit
+    end
+    return kitCache[list]
+end
+
 -- ¿Sale este objeto para esta especialización? (sin `spec`: todos)
 function EB.ItemFits(item, spec)
     if not spec then return true end
@@ -399,14 +412,25 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
                     if not inRow[item] then inRow[item] = true; ordered[#ordered + 1] = item end
                 end
             end
+            -- Orden: lo de la lista de RankedBoost de tu clase y rol (en su orden), luego
+            -- las `best` de tu rol y luego el orden de Data.lua
+            local kit = spec and EB.KitOf(spec)
             if spec then
-                local front, back = {}, {}
-                for _, item in ipairs(ordered) do
-                    local list = (item.best and item.best[spec.role]) and front or back
-                    list[#list + 1] = item
+                local inKit, front, back = {}, {}, {}
+                if kit then
+                    for _, item in ipairs(kit) do
+                        if inRow[item] then inKit[#inKit + 1] = item end
+                    end
                 end
-                for _, item in ipairs(back) do front[#front + 1] = item end
-                ordered = front
+                for _, item in ipairs(ordered) do
+                    if not (kit and kit.set[item]) then
+                        local list = (item.best and item.best[spec.role]) and front or back
+                        list[#list + 1] = item
+                    end
+                end
+                for _, item in ipairs(front) do inKit[#inKit + 1] = item end
+                for _, item in ipairs(back) do inKit[#inKit + 1] = item end
+                ordered = inKit
             end
             local anyFits = false
             local mine, dupFits = {}, false
@@ -446,7 +470,16 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
             if g.stock and row.status == "ready" then row.status = "active" end
             -- Lo ocupa un buff de clase (Intelecto Arcano, Espíritu Divino): ✓ con su icono
             if o and o.ext and o.aura and o.aura.spellId and g.classBuff then row.buffSpell = o.aura.spellId end
-            if anyFits or (dupFits and row.status == "active") then
+            -- Fila de rol sin nada de la lista de RankedBoost: no sale (la Agilidad del
+            -- guerrero, la Fuerza del pícaro, el Intelecto del lanzador...)
+            local kitOk = true
+            if kit and not EB.COMMON_GROUPS[g.key] and not g.noKit then
+                kitOk = false
+                for _, item in ipairs(mine) do
+                    if kit.set[item] then kitOk = true end
+                end
+            end
+            if kitOk and (anyFits or (dupFits and row.status == "active")) then
                 rows[#rows + 1] = row
                 for _, item in ipairs(mine) do shownIn[item] = g.key end
             end

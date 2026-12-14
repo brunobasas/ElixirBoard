@@ -214,7 +214,7 @@ EB.GROUPS = {
     { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
     { key = "MANAREGEN",   items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.WICKED_REGEN }, note = true },
     { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
-    { key = "ARTHAS",      items = { I.GIFT_OF_ARTHAS } },
+    { key = "ARTHAS",      items = { I.GIFT_OF_ARTHAS }, noKit = true },   -- (de la tabla de Bruno, no de RankedBoost)
     -- (Sin fila de daño físico: solo había Minor Force y Bogling Root, nada de nivel de banda)
     { key = "SCHOOLPOWER", items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
     { key = "FLASK",       items = { I.FLASK_TITANS, I.FLASK_SUPREME, I.FLASK_WISDOM, I.FLASK_N_ACCURACY,
@@ -224,7 +224,7 @@ EB.GROUPS = {
     { key = "WEAPON",      weapon = "main", note = true,
       items = { I.BRILLIANT_WIZARD, I.WIZARD_OIL, I.BRILLIANT_MANA, I.LESSER_MANA_OIL,
                 I.SHADOW_OIL, I.FROST_OIL, I.ELEMENTAL_STONE, I.DENSE_SHARPENING, I.DENSE_WEIGHT } },
-    { key = "POISON",      weapon = "off", classes = { ROGUE = true }, note = true,
+    { key = "POISON",      weapon = "off", classes = { ROGUE = true }, note = true, noKit = true,
       items = { I.INSTANT_POISON, I.DEADLY_POISON, I.WOUND_POISON, I.CRIPPLING_POISON, I.MINDNUMBING } },
     -- La comida da «Bien alimentado» (u otro nombre), no el hechizo del objeto: se mira por los buffs
     { key = "FOOD",        food = true,
@@ -254,6 +254,38 @@ EB.GROUPS = {
                 I.DENSE_DYNAMITE, I.SAFT_DYNAMITE, I.ARCANE_BOMB, I.EZ_MANA_BOMB, I.EZ_DYNAMITE_II, I.HOLY_WATER } },
     { key = "STONES",      stock = true, note = true,
       items = { I.MAJOR_HEALTHSTONE, I.THISTLE_TEA, I.MANA_RUBY, I.DEMONIC_RUNE, I.DARK_RUNE } },
+}
+
+-- Lista de RankedBoost por clase y rol (kit de banda y «Carry»), en su orden.
+-- Lo de la lista va primero en su fila, y una fila de rol (no las comunes: frasco, arma,
+-- comida, pociones...) sin nada de la lista no sale. `noKit` en una fila: sale igual.
+local STR_MELEE = { I.FLASK_TITANS, I.GRIZZLY, I.DISTILLED_FW, I.DUMPLINGS, I.ELEMENTAL_STONE,
+                    I.MAJOR_FRENZY, I.MIGHTY_RAGE }
+local TANK_KIT  = { I.FLASK_TITANS, I.PHALANX, I.TROLLS_BLOOD, I.BRUTE_FORCE, I.TURTLE_STEW,
+                    I.STONESHIELD, I.GREATER_FIRE_PROT }
+local HEAL_KIT  = { I.FLASK_WISDOM, I.GREATER_CLERIC, I.GREATER_MAGEBLOOD, I.OWL, I.SAGES_TEA,
+                    I.BRILLIANT_MANA, I.MAJOR_MENDERS, I.MAJOR_MANA, I.DARK_RUNE }
+-- Lanzador: el de mago arcano; cada uno añade su elixir de escuela (sale según el árbol)
+local function CasterKit(...)
+    local kit = { I.FLASK_SUPREME, I.GREATER_ARCANE }
+    for _, item in ipairs({ ... }) do kit[#kit + 1] = item end
+    for _, item in ipairs({ I.OWL, I.LOBSTER_STEW, I.BRILLIANT_WIZARD, I.MAJOR_SPELLBLAST,
+                            I.DEMONIC_RUNE, I.MAJOR_MANA }) do kit[#kit + 1] = item end
+    return kit
+end
+EB.KITS = {
+    WARRIOR = { MELEE = STR_MELEE, TANK = TANK_KIT },
+    PALADIN = { MELEE = STR_MELEE, TANK = TANK_KIT, HEALER = HEAL_KIT },
+    SHAMAN  = { MELEE = STR_MELEE, CASTER = CasterKit(I.NATURE_POWER), HEALER = HEAL_KIT },
+    ROGUE   = { MELEE = { I.FLASK_TITANS, I.MONGOOSE, I.DISTILLED_FW, I.SWIFTSTRIKE_STEAK,
+                          I.ELEMENTAL_STONE, I.MAJOR_FRENZY } },
+    HUNTER  = { RANGED = { I.FLASK_TITANS, I.MONGOOSE, I.SWIFTSTRIKE_STEAK, I.MAJOR_FRENZY, I.MAJOR_MANA } },
+    PRIEST  = { HEALER = HEAL_KIT, CASTER = CasterKit(I.SHADOW_POWER) },
+    MAGE    = { CASTER = CasterKit(I.FIRE_POWER, I.FROST_POWER) },
+    WARLOCK = { CASTER = CasterKit(I.SHADOW_POWER) },
+    DRUID   = { CASTER = CasterKit(I.NATURE_POWER), HEALER = HEAL_KIT, TANK = TANK_KIT,
+                MELEE = { I.FLASK_TITANS, I.GRIZZLY, I.DISTILLED_FW, I.SWIFTSTRIKE_STEAK,
+                          I.ELEMENTAL_STONE, I.MAJOR_FRENZY } },
 }
 
 -- Filas que ve cada rol. Además, todos ven las de COMMON_GROUPS (dentro de cada fila

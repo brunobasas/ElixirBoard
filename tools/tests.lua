@@ -194,11 +194,13 @@ test("ningún objeto sale en dos filas", function()
     end
 end)
 
-test("Mongoose puesto: sale en Agilidad y Crítico queda con ✓ sin repetirlo", function()
-    local rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), nil, EB.Spec("WARRIOR", 1))
-    assert(Cell(Row(rows, "AGILITY"), I.MONGOOSE))
-    local crit = Row(rows, "CRIT")
-    eq(crit.status, "active"); assert(not Cell(crit, I.MONGOOSE))
+test("Mongoose puesto: sale en una sola fila con ✓", function()
+    local rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), nil, EB.Spec("ROGUE", 1))
+    local agi = Row(rows, "AGILITY")
+    eq(agi.status, "active"); assert(Cell(agi, I.MONGOOSE).active); assert(not Row(rows, "CRIT"))
+    -- lanzador: sin fila de Agilidad (no está en su lista); Crítico con ✓
+    rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), nil, EB.Spec("MAGE", 1))
+    assert(not Row(rows, "AGILITY")); eq(Row(rows, "CRIT").status, "active")
 end)
 
 test("caster: el Mongoose sale en Crítico y no hay fila de Agilidad", function()
@@ -211,7 +213,7 @@ test("RankedBoost: Titans para cazador, Brute Force para tanque, Ferocity para p
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.RANGED, EB.Spec("HUNTER", 2)), "FLASK"), I.FLASK_TITANS))
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("WARRIOR", 3)), "STRENGTH"), I.BRUTE_FORCE))
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("ROGUE", 1)), "AGILITY"), I.FEROCITY))
-    assert(not Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("WARRIOR", 1)), "CRIT"), I.FEROCITY))
+    assert(not Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("WARRIOR", 1)), "CRIT"))
 end)
 
 test("healer: fila de Sanación con Greater Cleric", function()
@@ -258,7 +260,7 @@ test("/eb demo: con el Mongoose puesto no finge otro de crítico", function()
 end)
 
 test("pícaro, cazador y druida: Agilidad y Crítico en una sola fila", function()
-    for _, c in ipairs({ { "ROGUE", 1, "MELEE" }, { "HUNTER", 2, "RANGED" }, { "DRUID", 2, "MELEE" } }) do
+    for _, c in ipairs({ { "ROGUE", 1, "MELEE" }, { "HUNTER", 2, "RANGED" } }) do
         local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS[c[3]], EB.Spec(c[1], c[2]))
         local r = Row(rows, "AGILITY")
         eq(r.label, "AGICRIT", c[1]); assert(not Row(rows, "CRIT"), c[1] .. ": sin fila Crítico")
@@ -266,8 +268,12 @@ test("pícaro, cazador y druida: Agilidad y Crítico en una sola fila", function
     end
     -- con el Mongoose puesto, la fila combinada tiene ✓
     eq(Row(EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), EB.ROLE_GROUPS.MELEE, EB.Spec("ROGUE", 1)), "AGILITY").status, "active")
-    -- guerrero: siguen separadas
-    assert(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("WARRIOR", 1)), "CRIT"))
+    -- guerrero y druida feral (RankedBoost: Grizzly): ni Agilidad ni Crítico, Grizzly en Fuerza
+    for _, c in ipairs({ "WARRIOR", "DRUID" }) do
+        local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec(c, c == "DRUID" and 2 or 1))
+        assert(not Row(rows, "AGILITY") and not Row(rows, "CRIT"), c)
+        eq(Row(rows, "STRENGTH").cells[1].item, I.GRIZZLY, c)
+    end
 end)
 
 test("RankedBoost por especialización: lo primero de cada fila", function()
@@ -383,9 +389,38 @@ test("priest sombra: Shadow Power sí, Frost/Holy/Nature no; nada de piedras ni 
     assert(not Cell(Row(EB.BuildBoard(State(), nil, EB.Spec("WARRIOR", 1)), "FLASK"), I.FLASK_SUPREME))
 end)
 
+test("RankedBoost por especialización: qué filas de rol salen", function()
+    local function keys(cls, tab, role)
+        local set = {}
+        for _, r in ipairs(EB.BuildBoard(State(), EB.ROLE_GROUPS[role], EB.Spec(cls, tab))) do
+            if not EB.COMMON_GROUPS[r.key] then set[#set + 1] = r.key end
+        end
+        table.sort(set); return table.concat(set, " ")
+    end
+    eq(keys("WARRIOR", 1, "MELEE"), "ATTACKPOWER STRENGTH", "guerrero")
+    eq(keys("PALADIN", 3, "MELEE"), "ATTACKPOWER STRENGTH", "retri")
+    eq(keys("SHAMAN", 2, "MELEE"), "ATTACKPOWER STRENGTH", "mejora")
+    eq(keys("DRUID", 2, "MELEE"), "ATTACKPOWER STRENGTH", "feral gato")
+    eq(keys("ROGUE", 1, "MELEE"), "AGILITY ATTACKPOWER POISON", "pícaro")
+    eq(keys("HUNTER", 2, "RANGED"), "AGILITY", "cazador")
+    eq(keys("WARRIOR", 3, "TANK"), "ARTHAS HEALTHREGEN MAXHEALTH STRENGTH", "tanque (Phalanx en Salud)")
+    eq(keys("MAGE", 1, "CASTER"), "CRIT SPELLPOWER", "mago arcano")
+    eq(keys("MAGE", 3, "CASTER"), "CRIT SCHOOLPOWER SPELLPOWER", "mago escarcha")
+    eq(keys("PRIEST", 3, "CASTER"), "CRIT SCHOOLPOWER SPELLPOWER", "sombra")
+    eq(keys("PRIEST", 2, "HEALER"), "CRIT HEALING MANAREGEN", "sacerdote sagrado")
+    -- elixir de escuela de RankedBoost primero
+    local function school(cls, tab)
+        return Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, EB.Spec(cls, tab)), "SCHOOLPOWER").cells[1].item
+    end
+    eq(school("SHAMAN", 1), I.NATURE_POWER); eq(school("DRUID", 1), I.NATURE_POWER)
+    eq(school("WARLOCK", 3), I.SHADOW_POWER); eq(school("MAGE", 3), I.FROST_POWER)
+    -- druida feral: Swiftstrike Steak primero
+    eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("DRUID", 2)), "FOOD").cells[1].item, I.SWIFTSTRIKE_STEAK)
+end)
+
 test("mago fuego: elixires de fuego, nada de otra escuela", function()
     local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, EB.Spec("MAGE", 2))
-    local sp = Row(rows, "SCHOOLPOWER"); eq(#sp.cells, 2); eq(sp.cells[1].item, I.HOLY_POWER); eq(sp.cells[2].item, I.FIRE_POWER)
+    local sp = Row(rows, "SCHOOLPOWER"); eq(#sp.cells, 2); eq(sp.cells[1].item, I.FIRE_POWER); eq(sp.cells[2].item, I.HOLY_POWER)
     assert(Cell(Row(rows, "STONES"), I.MANA_RUBY), "gema de maná para el mago")
     eq(Row(rows, "POTION").cells[1].item, I.MAJOR_SPELLBLAST)
 end)
