@@ -12,7 +12,7 @@
 --   minimap  = { hide, minimapPos }: el botón del minimapa (LibDBIcon)
 --   showTimers = true: cuenta atrás de los buffs activos, a la derecha de su fila
 --   locked   = true: el panel no se mueve · scale: tamaño del panel
---   buttonLeft = true: botón de plegar a la izquierda (el panel queda anclado por la derecha)
+--   collapseSide = nil (Auto) | "left" | "right": lado del botón de plegar (el panel se ancla por el otro)
 local _, EB = ...
 local L = EB.L
 
@@ -77,11 +77,11 @@ local function BuildOptions(cat)
     if cat == "general" then
         -- Plegar: lado del botón (el panel encoge hacia el lado contrario, que no se mueve)
         list[#list + 1] = { kind = "segmented", label = L.OPT_COLLAPSE, desc = L.OPT_COLLAPSE_DESC,
-            choices = { { true, L.OPT_LEFT }, { false, L.OPT_RIGHT } },
-            get = function() return DB().buttonLeft or false end,
+            choices = { { "auto", L.OPT_AUTO }, { "left", L.OPT_LEFT }, { "right", L.OPT_RIGHT } },
+            get = function() return DB().collapseSide or "auto" end,
             set = function(v)
-                DB().buttonLeft = v or nil
-                if EB.Reanchor then EB.Reanchor() end
+                DB().collapseSide = v ~= "auto" and v or nil
+                if EB.Reanchor then EB.Reanchor(true) end
                 if EB.Refresh then EB.Refresh() end
             end }
         list[#list + 1] = { label = L.OPT_LOCK, desc = L.OPT_LOCK_DESC,

@@ -2,7 +2,7 @@
 
 ## 1.0.5 (in progress)
 
-- **The panel collapses towards its anchor.** With the collapse button on the right (default), the left edge stays put; set Options > General > Collapse to "Left" and the right edge stays put instead, so the panel doesn't jump when it sits against the edge of the screen.
+- **The panel collapses towards its anchor.** Options > General > Collapse: Auto (default) puts the collapse button on the outer side, depending on which half of the screen the panel is in, and the inner edge stays put when you collapse it; Left or Right fix the button's side. The panel no longer jumps when it sits against the edge of the screen.
 
 ## 1.0.4
 

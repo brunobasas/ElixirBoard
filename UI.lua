@@ -39,19 +39,38 @@ frame:SetScript("OnDragStart", function(self)
 end)
 -- Ancla: la esquina de arriba del lado contrario al botón de plegar. Con el botón a la
 -- derecha (por defecto) el borde izquierdo no se mueve al plegar ni al cambiar de ancho;
--- con el botón a la izquierda (ElixirBoardCharDB.buttonLeft), el derecho.
-function EB.Reanchor()
+-- con el botón a la izquierda, el derecho. ElixirBoardCharDB.collapseSide: nil (Auto: el
+-- botón va al lado de fuera según la mitad de la pantalla donde sueltas el panel),
+-- "left" o "right".
+local autoLeft = false
+function EB.ButtonLeft()
+    local side = ElixirBoardCharDB and ElixirBoardCharDB.collapseSide
+    if side then return side == "left" end
+    return autoLeft
+end
+-- `recompute`: en Auto, mira de nuevo en qué mitad está (al soltarlo, al cargar, al elegir
+-- Auto); al plegar no, para que el botón no cambie de lado
+function EB.Reanchor(recompute)
     local left, right, top = frame:GetLeft(), frame:GetRight(), frame:GetTop()
     if not (left and right and top) then return end
-    local point = ElixirBoardCharDB.buttonLeft and "TOPRIGHT" or "TOPLEFT"
-    local x = ElixirBoardCharDB.buttonLeft and right or left
+    if recompute then
+        local cx = (left + right) / 2 * frame:GetEffectiveScale()
+        local screen = UIParent:GetWidth() * UIParent:GetEffectiveScale()
+        autoLeft = cx > screen / 2
+    end
+    local buttonLeft = EB.ButtonLeft()
+    local point = buttonLeft and "TOPRIGHT" or "TOPLEFT"
+    local x = buttonLeft and right or left
     frame:ClearAllPoints()
     frame:SetPoint(point, UIParent, "BOTTOMLEFT", x, top)
     ElixirBoardCharDB.point = { point, "BOTTOMLEFT", x, top }
+    return true
 end
+local anchored = false   -- (al entrar el panel puede no tener medidas aún: se ancla al primer refresco)
 frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
-    EB.Reanchor()
+    EB.Reanchor(true)
+    if EB.Refresh then EB.Refresh() end
 end)
 -- (sin ✕ ni Esc: se abre y se cierra con el botón del minimapa o /eb)
 
@@ -67,8 +86,9 @@ local function SizeArrows()
     -- El botón va en la esquina contraria al ancla. Flecha hacia el ancla para hacerlo
     -- pequeño, hacia fuera para hacerlo grande (con el botón a la izquierda, al revés)
     sizeBtn:ClearAllPoints()
-    if db.buttonLeft then sizeBtn:SetPoint("TOPLEFT", 6, -6) else sizeBtn:SetPoint("TOPRIGHT", -6, -6) end
-    local outward = (db.compact and true or false) ~= (db.buttonLeft and true or false)
+    local buttonLeft = EB.ButtonLeft()
+    if buttonLeft then sizeBtn:SetPoint("TOPLEFT", 6, -6) else sizeBtn:SetPoint("TOPRIGHT", -6, -6) end
+    local outward = (db.compact and true or false) ~= buttonLeft
     local base = outward and "Interface\\Buttons\\UI-SpellbookIcon-NextPage-" or "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-"
     sizeBtn:SetNormalTexture(base .. "Up")
     sizeBtn:SetPushedTexture(base .. "Down")
@@ -325,6 +345,7 @@ local function Refresh()
     local compact = ElixirBoardCharDB.compact
     local timers = ElixirBoardCharDB.showTimers
     frame:SetScale(ElixirBoardCharDB.scale or 1)
+    if not anchored then anchored = EB.Reanchor(true) or false end
     SizeArrows()
 
     local rows = EB.BuildBoard(state, EB.VisibleGroups(), EB.FilterSpec(), EB.HideMissing())
@@ -531,6 +552,10 @@ loader:SetScript("OnEvent", function()
         frame:ClearAllPoints()
         frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
     end
+    -- (de la 1.0.5 en pruebas: buttonLeft → collapseSide)
+    if ElixirBoardCharDB.buttonLeft then ElixirBoardCharDB.collapseSide = "left" end
+    ElixirBoardCharDB.buttonLeft = nil
+    anchored = EB.Reanchor(true) or false
     SizeArrows()
     pcall(CreateMinimapButton)
     if ElixirBoardCharDB.shown ~= false then EB.Toggle(true) end
