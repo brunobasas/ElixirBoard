@@ -222,6 +222,25 @@ test("healer: fila de Sanación con Greater Cleric", function()
     end
 end)
 
+test("/eb demo: healer ve algún objeto en gris", function()
+    EB.fake = true
+    local oldT = EB.test
+    EB.test = { role = "HEALER", class = "PRIEST" }
+    local ok, err = pcall(function()
+        local st = EB.DefaultState()
+        local grey, lit = 0, 0
+        for _, r in ipairs(EB.BuildBoard(st, EB.VisibleGroups(), EB.TestSpec(EB.test, "PRIEST"))) do
+            for i, c in ipairs(r.cells) do
+                if c.count > 0 then lit = lit + 1 else grey = grey + 1 end
+                if i == 1 then assert(c.count > 0, r.key .. ": el primero lo llevas") end
+            end
+        end
+        assert(grey >= 3, "grises: " .. grey .. " de " .. (grey + lit))
+    end)
+    EB.fake, EB.test = nil, oldT
+    if not ok then error(err, 0) end
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")

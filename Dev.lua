@@ -70,7 +70,7 @@ function EB.DefaultState()
         end
     end
     state.count = function(id)
-        if first[id] or id % 5 >= 2 then return FakeCount(id) end
+        if first[id] or id % 3 == 0 then return FakeCount(id) end
         return 0
     end
     for i, row in ipairs(rows) do
