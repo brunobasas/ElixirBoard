@@ -812,6 +812,12 @@ function EB.Debug()
     if EB.lastError then p("|cffff4444error|r", EB.lastError) end
 end
 
+-- Opacidad del fondo de los paneles (Opciones > General; 1 = como siempre)
+function EB.BgAlpha()
+    local a = ElixirBoardCharDB and ElixirBoardCharDB.bgAlpha
+    return a or 1
+end
+
 -- Objeto fijado (clic derecho) para el modo pequeño, por fila y por personaje
 function EB.PinOf(rowKey)
     local pins = ElixirBoardCharDB and ElixirBoardCharDB.pins

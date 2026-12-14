@@ -69,6 +69,7 @@ end
 -- { kind = "slider", steps, get(), set(v), text(v) }
 ---------------------------------------------------------------------------
 local SCALE_STEPS = { 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5 }
+local ALPHA_STEPS = { 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1 }
 
 local function GroupLabel(key)
     -- (poder de escuela: con el nombre del elixir de tu especialización, como en el panel)
@@ -136,6 +137,14 @@ local function BuildOptions(cat)
         list[#list + 1] = { kind = "slider", label = L.OPT_SCALE, desc = L.OPT_SCALE_DESC, steps = SCALE_STEPS,
             get = function() return DB().scale or 1 end,
             set = function(v) DB().scale = (v ~= 1) and v or nil if EB.Refresh then EB.Refresh() end end,
+            text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
+        list[#list + 1] = { kind = "slider", label = L.OPT_BGALPHA, desc = L.OPT_BGALPHA_DESC, steps = ALPHA_STEPS,
+            get = function() return DB().bgAlpha or 1 end,
+            set = function(v)
+                DB().bgAlpha = (v ~= 1) and v or nil
+                if EB.Refresh then EB.Refresh() end
+                if EB.RefreshRaid then EB.RefreshRaid() end
+            end,
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
     elseif cat == "role" then
         local _, classFile = UnitClass("player")

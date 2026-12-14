@@ -463,6 +463,7 @@ end
 
 function EB.RefreshRaid()
     if not frame:IsShown() then return end
+    if frame.SetBackdropColor then frame:SetBackdropColor(1, 1, 1, EB.BgAlpha()) end
     if InCombatLockdown and InCombatLockdown() then return end   -- (congelado: se pone al día al salir)
     local ok, list = pcall(EB.RaidRoster)
     if ok then roster = list else EB.lastError = tostring(list) end

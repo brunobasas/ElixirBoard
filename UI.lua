@@ -725,6 +725,7 @@ local dirty = false   -- (algo cambió en combate: se pone al día al salir)
 local warned = false
 function EB.Refresh()
     if not frame:IsShown() then return end
+    if frame.SetBackdropColor then frame:SetBackdropColor(1, 1, 1, EB.BgAlpha()) end   -- (Opciones > General)
     if InCombatLockdown and InCombatLockdown() then dirty = true return end
     local ok, err = pcall(Refresh)
     if not ok then
