@@ -265,6 +265,8 @@ for _, set in pairs(EB.ROLE_GROUPS) do
     for k in pairs(EB.COMMON_GROUPS) do set[k] = true end
 end
 EB.ROLES = { "TANK", "MELEE", "RANGED", "CASTER", "HEALER" }
+-- Roles que se pueden elegir en Opciones además de los de sus árboles (el druida feral tanquea)
+EB.CLASS_EXTRA_ROLES = { DRUID = { "TANK" } }
 
 -- Rol por clase y árbol de talentos (1, 2, 3 en el orden del juego).
 EB.CLASS_TREES = {

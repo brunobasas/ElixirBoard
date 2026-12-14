@@ -6,6 +6,7 @@
 - **Checked against the RankedBoost consumables guide.** Hunters now see Flask of the Titans, tanks get Elixir of Brute Force (Strength row), and rogues and feral druids get Elixir of Ferocity (Crit row: it replaces Mongoose or Grizzly). Magic Resistance Potion added to the situational potions for tanks.
 - **Physical Damage row removed.** It only had low-level items (Elixir of Minor Force, Bogling Root); rows without a raid-level consumable are not shown.
 - **Raid-level only.** Lower ranks removed: Arcane/Lesser/Minor Arcane Elixir, Elixir of Intellect and Lesser Intellect, Fortitude/Lesser/Minor Fortitude, Lesser/Minor Mageblood, Lesser Wizard Oil, Solid Sharpening and Weight Stones, Great Rage Potion, Greater Healthstone and the low Troll's Blood ranks.
+- **Druids can pick Tank** in Options > Role (feral tanks).
 - **No item in two rows.** Items that fill two stacking slots (Elixir of the Mongoose: Agility and Crit) show only in the first row; the other row still gets its ✓ when the buff is on.
 
 ## 1.0.1

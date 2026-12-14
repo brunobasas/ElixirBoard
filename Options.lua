@@ -100,7 +100,10 @@ local function BuildOptions(cat)
         list[#list + 1] = { radio = true, label = L.ROLE_AUTO, desc = L.DETECTED:format(L["ROLE_" .. detected.role]),
             get = function() return DB().role == nil end, set = function() EB.SetRole(nil) end }
         local seen = {}
-        for _, role in ipairs(EB.CLASS_TREES[classFile] or EB.ROLES) do
+        local roles = {}
+        for _, r in ipairs(EB.CLASS_TREES[classFile] or EB.ROLES) do roles[#roles + 1] = r end
+        for _, r in ipairs((EB.CLASS_EXTRA_ROLES or {})[classFile] or {}) do roles[#roles + 1] = r end
+        for _, role in ipairs(roles) do
             if not seen[role] then
                 seen[role] = true
                 list[#list + 1] = { radio = true, label = L["ROLE_" .. role],
