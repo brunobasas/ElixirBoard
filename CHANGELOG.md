@@ -3,7 +3,7 @@
 ## 1.0.5
 
 - **Zanza row hidden by default.** Zanza drinks come from Zul'Gurub, which isn't in WoW Forever yet; turn the row on in Options > Rows when it is.
-- **Auctionator shopping list.** With the auction house open and Auctionator loaded, a small coin button shows next to the collapse button: it creates the "ElixirBoard" shopping list with the recommended item of each row (whether you carry it or not; nothing that isn't sold at the auction house) and searches it. Also `/eb shop` (`/eb compra`) anytime. Outside the auction house the panel doesn't change.
+- **Auctionator shopping list.** With the auction house open and Auctionator loaded, a small coin button shows next to the collapse button: it creates the "ElixirBoard" shopping list with the recommended item of each row (whether you carry it or not; nothing that isn't sold at the auction house; all your role's potions and runes, not just the first) and searches it. Also `/eb shop` (`/eb compra`) anytime. Outside the auction house the panel doesn't change.
 - **Brilliant Wizard Oil can't be crafted in WoW Forever yet:** it stays in the Weapon row, but last, never as the recommended item and never in the shopping list. Wizard Oil comes first for casters.
 - **The school elixir row is named after your spec's elixir:** Shadow Power, Firepower, Frost Power or Nature Power (it used to say "School Power").
 - **Auctionator:** a single "ElixirBoard" list (no extra temporary list); the chat line names the items in it.

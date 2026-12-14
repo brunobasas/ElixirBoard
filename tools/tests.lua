@@ -365,6 +365,15 @@ test("lista de la compra: el recomendado de cada fila (lo lleves o no), sin pied
     assert(not set["Item" .. I.MAJOR_HEALTHSTONE.id], "las piedras de salud no se venden")
 end)
 
+test("lista de la compra: pociones y runas, todas las de tu rol", function()
+    local set = {}
+    for _, n in ipairs(EB.ShoppingNames(State(), EB.ROLE_GROUPS.CASTER, EB.Spec("MAGE", 1))) do set[n] = true end
+    for _, it in ipairs({ I.MAJOR_SPELLBLAST, I.MAJOR_MANA, I.MAJOR_HEALING, I.DEMONIC_RUNE }) do
+        assert(set["Item" .. it.id], "falta " .. it.id)
+    end
+    assert(not set["Item" .. I.MANA_RUBY.id] and not set["Item" .. I.GREATER_FIRE_PROT.id])
+end)
+
 test("lo que aún no existe (Brilliant Wizard Oil): al final de su fila y fuera de la compra", function()
     local spec = EB.Spec("MAGE", 1)
     local w = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, spec), "WEAPON")

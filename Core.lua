@@ -656,6 +656,8 @@ local SHOP_CALLER, SHOP_LIST = "ElixirBoard", "ElixirBoard"
 -- El recomendado de cada fila a la vista, lo lleves o no (Bruno: la lista entera): el
 -- primero que se vende en la subasta (sin piedras de salud ni gemas de maná, sin lo que
 -- aún no existe ni situacionales) y sin repetir (la misma piedra en las dos manos).
+-- En las filas de llevar (pociones, runas: `stock`) entran todos los de tu rol, no solo
+-- el primero: en banda se lleva de vida, de maná y de daño a la vez.
 function EB.ShoppingNames(state, visible, spec)
     local names, seen = {}, {}
     for _, row in ipairs(EB.BuildBoard(state, visible, spec)) do
@@ -667,7 +669,7 @@ function EB.ShoppingNames(state, visible, spec)
                     local name = state.itemName(item.id)
                     if name then names[#names + 1] = name end
                 end
-                break
+                if not row.group.stock then break end
             end
         end
     end
