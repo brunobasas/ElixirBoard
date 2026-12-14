@@ -134,11 +134,28 @@ local function IconOnEnter(self)
     end
     if not c then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    -- Con Mayús: el tooltip del juego del objeto (el que lleva o el recomendado)
+    if IsShiftKeyDown and IsShiftKeyDown() and c.icon and GameTooltip.SetItemByID then
+        GameTooltip:SetItemByID(c.icon)
+        GameTooltip:Show()
+        return
+    end
     GameTooltip:AddLine(self.player and self.player.name or "")
+    -- Una línea por fila: qué es, con el objeto que lleva (o el recomendado para su spec) y su estado
     for _, r in ipairs(c.rows) do
-        GameTooltip:AddDoubleLine(L["G_" .. (r.label or r.key)], StatusText(r), 1, 1, 1)
+        GameTooltip:AddLine(L["G_" .. (r.label or r.key)], 0.6, 0.6, 0.6)
+        local what
+        if r.buffSpell then
+            what = "|T" .. (EB.API_SpellIcon(r.buffSpell) or QUESTION) .. ":14|t " .. (EB.API_SpellName(r.buffSpell) or "")
+        elseif r.icon then
+            what = "|T" .. (EB.API_ItemIcon(r.icon) or QUESTION) .. ":14|t " .. (EB.API_ItemName(r.icon) or ("item:" .. r.icon))
+        else
+            what = L["G_" .. (r.label or r.key)]
+        end
+        GameTooltip:AddDoubleLine("  " .. what, StatusText(r), 1, 1, 1)
     end
     if c.stock and self.player then AddBag(self.player) end
+    if c.icon then GameTooltip:AddLine(L.RAID_SHIFT_TIP, 0.5, 0.5, 0.5) end
     GameTooltip:Show()
 end
 
