@@ -398,8 +398,11 @@ function EB.IsRaidLead()
 end
 -- ¿Sale la corona del panel de banda? Opción activada (apagada por defecto) y estar en un
 -- grupo o banda; no hace falta ser líder (/eb raid funciona siempre)
+-- La corona sale sola al líder y a los asistentes de una banda; con la opción, a todos en grupo
 function EB.RaidPanelAllowed()
-    return (ElixirBoardCharDB or {}).raidPanel and (IsInGroup and IsInGroup()) or false
+    if not (IsInGroup and IsInGroup()) then return false end
+    if (ElixirBoardCharDB or {}).raidPanel then return true end
+    return (IsInRaid and IsInRaid() and (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player"))) and true or false
 end
 
 local function Send(msg, channel)

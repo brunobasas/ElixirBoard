@@ -150,8 +150,8 @@ local en = {
     N_POISON = "Stone or poison on the off-hand weapon. Only shows with a weapon in your off hand. Click an item to apply it straight to this hand.",
 
     OPT_CAT_RAID = "Raid",
-    OPT_RAID = "Raid panel",
-    OPT_RAID_DESC = "While you are in a group or raid, a crown button on the panel opens a list of everyone with the essentials of their spec (also /eb raid). You don't need to be leader.",
+    OPT_RAID = "Raid panel for everyone",
+    OPT_RAID_DESC = "Raid leaders and assistants always get a crown button on the panel that opens a list of everyone with the essentials of their spec (also /eb raid). Tick this to have it in any group or raid, without being leader.",
     OPT_RAID_READY = "Open it on ready check",
     OPT_RAID_READY_DESC = "Only with the raid panel on.",
     OPT_RAID_CLASSBG = "Class colour behind each player",
@@ -345,8 +345,8 @@ local es = {
     N_POISON = "Piedra o veneno del arma izquierda. Solo sale si llevas un arma en la izquierda. Al hacer clic en un objeto se aplica directo a esta mano.",
 
     OPT_CAT_RAID = "Banda",
-    OPT_RAID = "Panel de banda",
-    OPT_RAID_DESC = "Mientras estés en un grupo o banda, un botón de corona en el panel abre la lista de todos con los esenciales de su especialización (también /eb raid). No hace falta ser líder.",
+    OPT_RAID = "Panel de banda sin ser líder",
+    OPT_RAID_DESC = "El líder y los asistentes de la banda tienen siempre un botón de corona en el panel que abre la lista de todos con los esenciales de su especialización (también /eb raid). Márcalo para tenerlo en cualquier grupo o banda, sin ser líder.",
     OPT_RAID_READY = "Abrirlo al hacer ready check",
     OPT_RAID_READY_DESC = "Solo con el panel de banda activado.",
     OPT_RAID_CLASSBG = "Color de clase de fondo",
