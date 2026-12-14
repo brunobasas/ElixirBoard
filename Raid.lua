@@ -250,16 +250,6 @@ function EB.SortRaid(list)
     return list
 end
 
--- Iconos a la vista de un jugador: solo lo que falta (✗, amarillo, ?) salvo con «ver todo»
-function EB.RaidIcons(p, showAll)
-    if showAll then return p.rows end
-    local out = {}
-    for _, r in ipairs(p.rows) do
-        if r.status ~= "active" then out[#out + 1] = r end
-    end
-    return out
-end
-
 ---------------------------------------------------------------------------
 -- En el juego
 ---------------------------------------------------------------------------

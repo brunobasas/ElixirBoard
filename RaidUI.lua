@@ -68,14 +68,6 @@ refreshBtn:SetPoint("RIGHT", close, "LEFT", -2, 0)
 local announceBtn = HeaderButton("Interface\\Icons\\Ability_Warrior_RallyingCry", L.RAID_ANNOUNCE, L.RAID_ANNOUNCE_TIP,
     function() EB.AnnounceRaid() end)
 announceBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -4, 0)
--- Ver todo / solo lo que falta (por defecto, solo lo que falta: ElixirBoardCharDB.raidShowAll)
-local allBtn
-allBtn = HeaderButton("Interface\\Icons\\INV_Misc_Spyglass_03", L.RAID_SHOWALL, L.RAID_SHOWALL_TIP,
-    function()
-        ElixirBoardCharDB.raidShowAll = not ElixirBoardCharDB.raidShowAll or nil
-        EB.RefreshRaid()
-    end)
-allBtn:SetPoint("RIGHT", announceBtn, "LEFT", -4, 0)
 
 frame.footer = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 frame.footer:SetPoint("BOTTOMLEFT", PAD, 7)
@@ -219,20 +211,20 @@ local function PaintIcon(b, r)
     b.rowData = r
     local tex = r.buffSpell and EB.API_SpellIcon(r.buffSpell) or (r.icon and EB.API_ItemIcon(r.icon)) or QUESTION
     b.icon:SetTexture(tex)
-    b.icon:SetDesaturated(r.status ~= "active")
-    b.icon:SetAlpha(r.status == "unknown" and 0.35 or 1)
+    -- Lo puesto, apagado con su ✓; lo que falta (✗ o amarillo), a todo color para que destaque;
+    -- lo que no se sabe, gris
+    b.icon:SetDesaturated(r.status == "unknown")
+    b.icon:SetAlpha(r.status == "active" and 0.4 or r.status == "unknown" and 0.35 or 1)
     b.mark:SetTexture(STATUS_TEX[r.status])
     b.mark:SetShown(STATUS_TEX[r.status] ~= nil)
 end
 
 local function Paint()
     frame:SetScale(ElixirBoardCharDB.scale or 1)
-    local showAll = ElixirBoardCharDB.raidShowAll
-    allBtn:GetNormalTexture():SetDesaturated(not showAll)
     local icons = {}
     local maxIcons = 1
     for i, p in ipairs(roster) do
-        icons[i] = EB.RaidIcons(p, showAll)
+        icons[i] = p.rows
         maxIcons = math.max(maxIcons, #icons[i])
     end
     local colW = NAME_W + SPEC_W + COUNT_W + maxIcons * (ICON + GAP)
@@ -248,9 +240,7 @@ local function Paint()
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP), -30 - line * ROW_H)
         r:SetWidth(colW)
-        -- (con todo lo esencial puesto: fondo verde suave)
-        if p.total > 0 and p.ok == p.total then r.bg:SetColorTexture(0.2, 0.8, 0.2, 0.18)
-        else r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0) end
+        r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0)
         local color = (RAID_CLASS_COLORS or {})[p.class]
         local name = p.name
         if p.offline then name = name .. " |cff999999(" .. L.RAID_OFFLINE .. ")|r"
