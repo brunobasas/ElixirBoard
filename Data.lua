@@ -220,7 +220,7 @@ EB.GROUPS = {
     { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
     { key = "MANAREGEN",   items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.WICKED_REGEN }, note = true },
     { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
-    { key = "ARTHAS",      items = { I.GIFT_OF_ARTHAS }, noKit = true },   -- (de la tabla de Bruno, no de RankedBoost)
+    { key = "ARTHAS",      optIn = true, items = { I.GIFT_OF_ARTHAS }, noKit = true },   -- (de la tabla de Bruno, no de RankedBoost)
     -- (Sin fila de daño físico: solo había Minor Force y Bogling Root, nada de nivel de banda)
     { key = "SCHOOLPOWER", items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
     { key = "FLASK",       items = { I.FLASK_TITANS, I.FLASK_SUPREME, I.FLASK_WISDOM, I.FLASK_N_ACCURACY,
@@ -244,7 +244,7 @@ EB.GROUPS = {
                 I.WICKED_SMOOTHIE },
       ext = { 19705, 19706, 19708, 19709, 19710, 19711, 24799, 18192, 18194, 22730, 25661, 18141, 18125 } },
     -- (`food`: el buff se busca también por el nombre del objeto)
-    { key = "ALCOHOL",     food = true, note = true, items = { I.KREEGS_STOUT, I.RUMSEY_RUM } },
+    { key = "ALCOHOL",     optIn = true, food = true, note = true, items = { I.KREEGS_STOUT, I.RUMSEY_RUM } },
     { key = "CHILI",       optIn = true, food = true, note = true, items = { I.DRAGONBREATH_CHILI } },
     { key = "BLASTED",     optIn = true, note = true,
       items = { I.ROIDS, I.SCORPOK, I.LUNG_JUICE, I.CEREBRAL_CORTEX, I.GIZZARD_GUM } },
