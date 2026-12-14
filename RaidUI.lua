@@ -109,18 +109,30 @@ local function StatusText(r)
 end
 
 -- Lo que lleva en las bolsas (pociones, piedras, runas), que manda su ElixirBoard
-local function AddBag(p)
+-- (`shown`: objetos que ya salen arriba en el tooltip, para no repetirlos)
+local function AddBag(p, shown)
     if not p.bag then
         GameTooltip:AddLine(L.RAID_BAG_NONE, 0.6, 0.6, 0.6, true)
         return
     end
-    if #p.bag == 0 then GameTooltip:AddLine(L.RAID_BAG_EMPTY, 1, 0.3, 0.3) return end
-    GameTooltip:AddLine(L.RAID_BAG)
+    if #p.bag == 0 then
+        if not shown then GameTooltip:AddLine(L.RAID_BAG_EMPTY, 1, 0.3, 0.3) end
+        return
+    end
+    local header = false
     for _, b in ipairs(p.bag) do
+      if not (shown and shown[b.id]) then
+        if not header then GameTooltip:AddLine(shown and L.RAID_BAG_MORE or L.RAID_BAG) header = true end
         local icon = EB.API_ItemIcon(b.id)
         local name = EB.API_ItemName(b.id) or ("item:" .. b.id)
         GameTooltip:AddDoubleLine((icon and ("|T" .. icon .. ":14|t ") or "") .. name, "x" .. b.n, 1, 1, 1, 1, 1, 1)
+      end
     end
+end
+
+-- Cuántos lleva de un objeto (según su ElixirBoard)
+local function BagCount(p, id)
+    for _, b in ipairs(p and p.bag or {}) do if b.id == id then return b.n end end
 end
 
 -- Detalle de una celda: cada fila de ese tipo con su estado
@@ -148,6 +160,7 @@ local function IconOnEnter(self)
     local ok, total = EB.CountOk(c.rows)
     GameTooltip:AddDoubleLine(catLabel or "", total > 0 and (ok .. "/" .. total) or "", 1, 0.82, 0, 1, 0.82, 0)
     -- Una línea por fila: «icono Fila: Objeto» y a la derecha su estado
+    local shown = {}
     for _, r in ipairs(c.rows) do
         local icon, name
         if r.buffSpell then
@@ -157,9 +170,13 @@ local function IconOnEnter(self)
         end
         local rowLabel = L["G_" .. (r.label or r.key)]
         local left = "|T" .. (icon or QUESTION) .. ":14|t " .. rowLabel .. (name and (": |cffffffff" .. name .. "|r") or "")
-        GameTooltip:AddDoubleLine(left, StatusText(r), 0.75, 0.75, 0.75)
+        -- Pociones y piedras no se «ponen»: si las lleva, «En bolsas ×N»
+        local status = StatusText(r)
+        local n = r.stock and r.status == "active" and r.icon and BagCount(self.player, r.icon)
+        if n then status = "|cff33ff33" .. L.RAID_ST_READY .. " x" .. n .. "|r" shown[r.icon] = true end
+        GameTooltip:AddDoubleLine(left, status, 0.75, 0.75, 0.75)
     end
-    if c.stock and self.player then AddBag(self.player) end
+    if c.stock and self.player then AddBag(self.player, shown) end
     if c.icon then GameTooltip:AddLine(L.RAID_SHIFT_TIP, 0.5, 0.5, 0.5) end
     GameTooltip:Show()
 end
