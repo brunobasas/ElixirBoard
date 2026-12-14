@@ -1,5 +1,10 @@
 # ElixirBoard
 
+## 1.0.1
+
+- **Role no longer changes when you die.** If the game doesn't give talent points, the role now comes from the talents you know (Mind Flay, Shadowform, Mortal Strike...) and the last tree detected. Before, a Shadow priest who died (and lost Shadowform) was shown the Healer rows.
+- **Compact mode: no green glow.** The ✓ already says the buff is active; the glow stays in the full panel, where it shows which item of the row is the active one.
+
 ## 1.0.0
 
 First public release.
