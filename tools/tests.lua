@@ -807,12 +807,17 @@ test("banda: lo que lleva viaja en el mensaje y sin addon no salen armas ni bols
     eq(#vis, 1); eq(vis[1].key, "FLASK")
 end)
 
-test("banda: columnas fijas, frasco primero y comida, pociones y piedra al final", function()
+test("banda: columnas por tipo y cada celda enseña la peor", function()
     local cols = EB.RaidColumns(EB.DemoRaidRoster())
-    eq(cols[1], "FLASK")
-    eq(cols[#cols], "STONES"); eq(cols[#cols - 1], "POTION"); eq(cols[#cols - 2], "FOOD")
-    local seen = {}
-    for _, k in ipairs(cols) do assert(not seen[k], k); seen[k] = true end
+    eq(cols[1].key, "FLASK"); eq(cols[2].key, "ELIXIRS")
+    assert(#cols <= 7)
+    local cells = EB.RaidCells({ rows = {
+        { key = "SPELLPOWER", status = "active", icon = 1 }, { key = "INTELLECT", status = "missing", icon = 2 },
+        { key = "SPIRIT", status = "ready", icon = 3 }, { key = "FLASK", status = "active", icon = 4 },
+        { key = "POISON", status = "unknown", icon = 5 }, { key = "WEAPON", status = "active", icon = 6 } } })
+    eq(cells.ELIXIRS.status, "missing"); eq(cells.ELIXIRS.icon, 2); eq(#cells.ELIXIRS.rows, 3)
+    eq(cells.FLASK.status, "active")
+    eq(cells.WEAPON.status, "unknown"); eq(#cells.WEAPON.rows, 2)
 end)
 
 return results

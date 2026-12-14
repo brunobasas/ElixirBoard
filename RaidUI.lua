@@ -102,13 +102,16 @@ local function AddBag(p)
     end
 end
 
+-- Detalle de una celda: cada fila de ese tipo con su estado
 local function IconOnEnter(self)
-    local r = self.rowData
-    if not r then return end
+    local c = self.cellData
+    if not c then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L["G_" .. (r.label or r.key)])
-    GameTooltip:AddLine(StatusText(r))
-    if r.stock and self.player then AddBag(self.player) end
+    GameTooltip:AddLine(self.player and self.player.name or "")
+    for _, r in ipairs(c.rows) do
+        GameTooltip:AddDoubleLine(L["G_" .. (r.label or r.key)], StatusText(r), 1, 1, 1)
+    end
+    if c.stock and self.player then AddBag(self.player) end
     GameTooltip:Show()
 end
 
@@ -212,24 +215,25 @@ local function GetIcon(r, j)
     return b
 end
 
-local function PaintIcon(b, r)
-    b.rowData = r
+local function PaintIcon(b, r, dim)
+    b.cellData = r
     local tex = r.buffSpell and EB.API_SpellIcon(r.buffSpell) or (r.icon and EB.API_ItemIcon(r.icon)) or QUESTION
     b.icon:SetTexture(tex)
     -- Lo puesto, apagado con su ✓; lo que falta (✗ o amarillo), a todo color para que destaque;
     -- lo que no se sabe, gris
-    b.icon:SetDesaturated(r.status == "active" or r.status == "unknown")
+    -- (lo puesto, apagado y sin marca: ya se entiende que está bien)
+    b.icon:SetDesaturated(dim or r.status == "active" or r.status == "unknown")
     b.icon:SetAlpha(r.status == "active" and 0.3 or r.status == "unknown" and 0.25 or 1)
-    b.mark:SetAlpha(r.status == "active" and 0.6 or 1)
     b.mark:SetTexture(STATUS_TEX[r.status])
-    b.mark:SetShown(STATUS_TEX[r.status] ~= nil)
+    b.mark:SetShown(r.status ~= "active" and STATUS_TEX[r.status] ~= nil)
+    b.mark:SetDesaturated(dim and true or false)
 end
 
 -- Cabecera de cada columna: icono del grupo (el primer objeto) y su nombre al pasar el ratón
 local headers = {}
 local function HeaderOnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine(L["G_" .. self.key])
+    GameTooltip:AddLine(L[self.cat.label])
     GameTooltip:Show()
 end
 local GROUP_BY_KEY = {}
@@ -253,7 +257,7 @@ local function Paint()
     frame:SetScale(ElixirBoardCharDB.scale or 1)
     local columns = EB.RaidColumns(roster)
     local colOf = {}
-    for j, k in ipairs(columns) do colOf[k] = j end
+    for j, c in ipairs(columns) do colOf[c.key] = j end
     local maxIcons = math.max(1, #columns)
     local colW = NAME_W + SPEC_W + COUNT_W + maxIcons * (ICON + GAP)
     local cols = #roster > PER_COL and 2 or 1
@@ -292,28 +296,28 @@ local function Paint()
         r.note:SetText(note or "")
         r.note:SetShown(note ~= nil)
         if not note then
-            for _, row in ipairs(p.rows) do
-                local j = colOf[row.key]
+            for cat, cell in pairs(EB.RaidCells(p)) do
+                local j = colOf[cat]
                 if j then
                     local b = GetIcon(r, j)
                     b.player = p
-                    PaintIcon(b, row)
+                    PaintIcon(b, cell, p.dead)
                     b:Show()
                 end
             end
         end
-        r:SetAlpha((p.offline or p.dead) and 0.45 or 1)   -- (al final y apagados)
+        r:SetAlpha((p.offline or p.dead) and 0.4 or 1)   -- (al final y apagados, iconos en gris)
         r:Show()
     end
     for i = shown + 1, #rowFrames do rowFrames[i]:Hide() end
     -- Cabeceras (una tira por columna de jugadores)
     local nh = 0
     for col = 0, cols - 1 do
-        for j, key in ipairs(columns) do
+        for j, cat in ipairs(columns) do
             nh = nh + 1
             local h = GetHeader(nh)
-            h.key = key
-            local g = GROUP_BY_KEY[key]
+            h.cat = cat
+            local g = GROUP_BY_KEY[cat.iconGroup]
             local first = g and g.items[1]
             h.icon:SetTexture(first and EB.API_ItemIcon(first.id) or QUESTION)
             h:ClearAllPoints()

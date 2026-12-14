@@ -237,23 +237,53 @@ function EB.VisibleOnly(rows)
     return out
 end
 
--- Columnas del panel, iguales para todos (la misma columna es siempre lo mismo): frasco,
--- elixires de atributo (orden de Data.lua), arma, mano izquierda, comida, pociones y piedra.
--- Solo las que tiene alguien de la banda.
-local TAIL = { "WEAPON", "POISON", "FOOD", "POTION", "STONES" }
+-- Columnas del panel por tipo, iguales para todos: frasco, elixires (todos los de atributo),
+-- arma (y mano izquierda), comida, pociones, piedra/runas y extras. Cada celda junta las
+-- filas de ese tipo y enseña la peor (el detalle, al pasar el ratón).
+EB.RAID_CATEGORIES = {
+    { key = "FLASK",   label = "G_FLASK",   iconGroup = "FLASK" },
+    { key = "ELIXIRS", label = "RAID_COL_ELIXIRS", iconGroup = "SPELLPOWER" },
+    { key = "WEAPON",  label = "G_WEAPON",  iconGroup = "WEAPON" },
+    { key = "FOOD",    label = "G_FOOD",    iconGroup = "FOOD" },
+    { key = "POTION",  label = "G_POTION",  iconGroup = "POTION" },
+    { key = "STONES",  label = "G_STONES",  iconGroup = "STONES" },
+    { key = "EXTRAS",  label = "RAID_COL_EXTRAS", iconGroup = "ZANZA" },
+}
+local CATEGORY_OF = { FLASK = "FLASK", WEAPON = "WEAPON", POISON = "WEAPON", FOOD = "FOOD", POTION = "POTION", STONES = "STONES" }
+for _, g in ipairs(EB.GROUPS) do
+    if not CATEGORY_OF[g.key] then CATEGORY_OF[g.key] = g.optIn and "EXTRAS" or "ELIXIRS" end
+end
+function EB.RaidCategory(rowKey) return CATEGORY_OF[rowKey] or "ELIXIRS" end
+
+-- Peor estado primero: falta, lo lleva sin usar, no se sabe, puesto
+local WORST = { missing = 4, ready = 3, unknown = 2, active = 1 }
+
+-- Celdas de un jugador: { [categoría] = { status, icon, buffSpell, rows = { filas } } }
+function EB.RaidCells(p)
+    local cells = {}
+    for _, r in ipairs(p.rows) do
+        local cat = EB.RaidCategory(r.key)
+        local c = cells[cat]
+        if not c then c = { rows = {} }; cells[cat] = c end
+        c.rows[#c.rows + 1] = r
+        if not c.status or WORST[r.status] > WORST[c.status] then
+            c.status, c.icon, c.buffSpell = r.status, r.icon, r.buffSpell
+        end
+        if r.stock then c.stock = true end
+    end
+    return cells
+end
+
+-- Las categorías que tiene alguien de la banda, en su orden
 function EB.RaidColumns(roster)
     local present = {}
     for _, p in ipairs(roster) do
-        for _, r in ipairs(p.rows) do present[r.key] = true end
+        for _, r in ipairs(p.rows) do present[EB.RaidCategory(r.key)] = true end
     end
-    local tail = {}
-    for _, k in ipairs(TAIL) do tail[k] = true end
     local cols = {}
-    if present.FLASK then cols[1] = "FLASK" end
-    for _, g in ipairs(EB.GROUPS) do
-        if present[g.key] and g.key ~= "FLASK" and not tail[g.key] then cols[#cols + 1] = g.key end
+    for _, c in ipairs(EB.RAID_CATEGORIES) do
+        if present[c.key] then cols[#cols + 1] = c end
     end
-    for _, k in ipairs(TAIL) do if present[k] then cols[#cols + 1] = k end end
     return cols
 end
 
