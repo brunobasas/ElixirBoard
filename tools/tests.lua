@@ -207,6 +207,13 @@ test("caster: el Mongoose sale en Crítico y no hay fila de Agilidad", function(
     assert(Cell(Row(rows, "CRIT"), I.MONGOOSE), "Mongoose en Crítico")
 end)
 
+test("RankedBoost: Titans para cazador, Brute Force para tanque, Ferocity para pícaro", function()
+    assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.RANGED, EB.Spec("HUNTER", 2)), "FLASK"), I.FLASK_TITANS))
+    assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("WARRIOR", 3)), "STRENGTH"), I.BRUTE_FORCE))
+    assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("ROGUE", 1)), "CRIT"), I.FEROCITY))
+    assert(not Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("WARRIOR", 1)), "CRIT"), I.FEROCITY))
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")

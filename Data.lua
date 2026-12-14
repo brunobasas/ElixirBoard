@@ -13,6 +13,10 @@ EB.ITEM = {
     MONGOOSE          = { id = 13452, best = { MELEE = true, RANGED = true } },
     GREATER_AGILITY   = { id = 9187 },
     CUNNING           = { id = 250328 },
+    -- RankedBoost: Ferocity para pícaros y ferales, sustituye a Mongoose o Grizzly (va en Crítico,
+    -- donde chocan los dos); Brute Force para tanques (Fuerza, choca con Grizzly)
+    FEROCITY          = { id = 250350, roles = { MELEE = true }, classes = { ROGUE = true, DRUID = true } },
+    BRUTE_FORCE       = { id = 13453, roles = { TANK = true, MELEE = true }, best = { TANK = true } },
     OWL               = { id = 250337, best = { CASTER = true, HEALER = true } },
     SAGES             = { id = 250338, best = { CASTER = true, HEALER = true } },
     WHALE             = { id = 250348, best = { TANK = true } },
@@ -47,7 +51,7 @@ EB.ITEM = {
     -- Orden en cada fila: de mejor a peor; `best`: va delante para esos roles.
     -- `alsoFor`: además para esa clase y rol (Supreme Power para el paladín reprensión).
     -- Los «Natural» son de Forever: por el nombre, para físicos (sin comprobar su efecto).
-    FLASK_TITANS      = { id = 13510, roles = { TANK = true, MELEE = true }, best = { TANK = true } },
+    FLASK_TITANS      = { id = 13510, roles = { TANK = true, MELEE = true, RANGED = true }, best = { TANK = true } },
     FLASK_SUPREME     = { id = 13512, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "MELEE" } }, best = { CASTER = true } },
     FLASK_WISDOM      = { id = 13511, roles = { HEALER = true }, best = { HEALER = true } },
     -- «Natural» de Forever: +30 aguante y, en bandas, golpe / 2% crítico / pericia / 2% celeridad
@@ -189,9 +193,9 @@ local I = EB.ITEM
 -- Orden de las filas = orden de la tabla. `ext`: buffs de clase que ocupan el grupo.
 -- `classBuff`: con ese buff puesto, la fila sale con ✓ y el icono del hechizo.
 EB.GROUPS = {
-    { key = "STRENGTH",    items = { I.JUJU_POWER, I.GREATER_STRENGTH, I.GRIZZLY }, note = true },
+    { key = "STRENGTH",    items = { I.JUJU_POWER, I.GREATER_STRENGTH, I.GRIZZLY, I.BRUTE_FORCE }, note = true },
     { key = "AGILITY",     items = { I.MONGOOSE, I.GREATER_AGILITY, I.CUNNING } },
-    { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.OWL, I.SAGES, I.WHALE }, note = true },
+    { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.FEROCITY, I.OWL, I.SAGES, I.WHALE }, note = true },
     { key = "ATTACKPOWER", items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
     { key = "SPELLPOWER",  items = { I.GREATER_ARCANE, I.ARCANE, I.LESSER_ARCANE, I.MINOR_ARCANE } },
     { key = "HEALING",     items = { I.GREATER_CLERIC }, note = true },
