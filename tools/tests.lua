@@ -395,6 +395,39 @@ test("lo que aún no existe (Brilliant Wizard Oil): al final de su fila y fuera 
     end
 end)
 
+test("lista de la compra: el fijado manda en su fila", function()
+    local old = ElixirBoardCharDB
+    ElixirBoardCharDB = { pins = { CRIT = I.MONGOOSE.id } }
+    local ok, err = pcall(function()
+        local set = {}
+        for _, n in ipairs(EB.ShoppingNames(State(), EB.ROLE_GROUPS.HEALER, EB.Spec("PALADIN", 1))) do set[n] = true end
+        assert(set["Item" .. I.MONGOOSE.id] and not set["Item" .. I.OWL.id])
+    end)
+    ElixirBoardCharDB = old
+    if not ok then error(err, 0) end
+end)
+
+test("selector de especialización: opciones de la clase y la elegida manda", function()
+    local ch = EB.SpecChoices("DRUID")
+    eq(#ch, 4, "druida: tres árboles y oso")
+    eq(ch[4].key, "2:TANK"); eq(ch[4].role, "TANK")
+    local sp = EB.SpecFromChoice("DRUID", "2:TANK"); eq(sp.role, "TANK"); eq(sp.tab, 2)
+    eq(EB.SpecFromChoice("PRIEST", "3").role, "CASTER")
+    eq(EB.SpecFromChoice("PRIEST", "9"), nil)
+    local old = ElixirBoardCharDB
+    ElixirBoardCharDB = { specChoice = "1" }
+    UnitClass = function() return "Paladin", "PALADIN" end
+    local ok, err = pcall(function()
+        local spec, auto = EB.CurrentSpec()
+        eq(spec.role, "HEALER"); eq(auto, false)
+        ElixirBoardCharDB.specChoice = nil
+        local _, auto2 = EB.CurrentSpec(); eq(auto2, true)
+    end)
+    ElixirBoardCharDB = old
+    UnitClass = function() return "Mage", "MAGE" end
+    if not ok then error(err, 0) end
+end)
+
 test("formato de tiempo", function()
     eq(EB.FormatTime(3725), "1h 2m"); eq(EB.FormatTime(125), "2m"); eq(EB.FormatTime(9), "9s")
 end)

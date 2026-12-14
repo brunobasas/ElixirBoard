@@ -110,6 +110,62 @@ sizeBtn:SetScript("OnEnter", function(self)
 end)
 sizeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+-- Selector de especialización (en la cabecera, en el lado contrario al botón de plegar):
+-- icono y nombre de la que se usa; en el modo pequeño, solo el icono. Al pulsarlo, menú con
+-- Auto (por talentos) y las de tu clase. Así se ve enseguida si se detectó mal.
+local specBtn = CreateFrame("Button", nil, frame)
+specBtn:SetHeight(18)
+specBtn.icon = specBtn:CreateTexture(nil, "ARTWORK")
+specBtn.icon:SetSize(16, 16)
+specBtn.icon:SetPoint("LEFT", 1, 0)
+specBtn.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+specBtn.text = specBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+specBtn.text:SetPoint("LEFT", specBtn.icon, "RIGHT", 4, 0)
+specBtn.arrow = specBtn:CreateTexture(nil, "ARTWORK")
+specBtn.arrow:SetSize(12, 12)
+specBtn.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+specBtn.arrow:SetRotation(-math.pi / 2)
+specBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+local function PaintSpecButton()
+    local c, auto = EB.CurrentChoice()
+    local compact = ElixirBoardCharDB.compact
+    specBtn.icon:SetTexture(c and EB.ChoiceIcon(c) or QUESTION)
+    specBtn.text:SetText(c and ((auto and (L.ROLE_AUTO .. ": ") or "") .. EB.ChoiceName(c)) or L.ROLE_AUTO)
+    specBtn.text:SetShown(not compact)
+    specBtn.arrow:ClearAllPoints()
+    specBtn.arrow:SetPoint("LEFT", compact and specBtn.icon or specBtn.text, "RIGHT", 2, 0)
+    specBtn:SetWidth(compact and 30 or math.min(150, 16 + 4 + (specBtn.text:GetStringWidth() or 0) + 16))
+    specBtn:ClearAllPoints()
+    if EB.ButtonLeft() then specBtn:SetPoint("TOPRIGHT", -6, -6) else specBtn:SetPoint("TOPLEFT", 6, -6) end
+end
+specBtn:SetScript("OnClick", function(self)
+    GameTooltip:Hide()
+    local _, classFile = UnitClass("player")
+    local choices = EB.SpecChoices(classFile)
+    local MU = rawget(_G, "MenuUtil")
+    if not (MU and MU.CreateContextMenu) then EB.OpenOptions("role") return end
+    local detected = EB.DetectSpec(classFile)
+    local detName
+    for _, c in ipairs(choices) do
+        if c.tree == detected.tab and c.role == detected.role then detName = EB.ChoiceName(c) end
+    end
+    MU.CreateContextMenu(self, function(_, root)
+        root:CreateRadio(L.ROLE_AUTO .. (detName and (" (" .. detName .. ")") or ""),
+            function() return ElixirBoardCharDB.specChoice == nil end, function() EB.SetSpecChoice(nil) end)
+        for _, c in ipairs(choices) do
+            root:CreateRadio("|T" .. (EB.ChoiceIcon(c) or QUESTION) .. ":16|t " .. EB.ChoiceName(c),
+                function() return ElixirBoardCharDB.specChoice == c.key end, function() EB.SetSpecChoice(c.key) end)
+        end
+    end)
+end)
+specBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L.OPT_CAT_ROLE)
+    GameTooltip:AddLine(L.SPEC_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+specBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
 -- Lista de la compra (Auctionator): solo con la subasta abierta y Auctionator cargado,
 -- junto al botón de plegar. Fuera de la subasta el panel no cambia.
 local shopBtn = CreateFrame("Button", nil, frame)
@@ -408,6 +464,7 @@ local function Refresh()
     if not anchored then anchored = EB.Reanchor(true) or false end
     SizeArrows()
     PlaceShop()
+    PaintSpecButton()
 
     local rows = EB.BuildBoard(state, EB.VisibleGroups(), EB.FilterSpec(), EB.HideMissing())
     -- Modo prueba (Dev.lua, solo en la copia de desarrollo): un aviso naranja encima del panel
@@ -606,6 +663,15 @@ loader:SetScript("OnEvent", function()
     ElixirBoardCharDB.spec, ElixirBoardCharDB.showAll, ElixirBoardCharDB.covered = nil, nil, nil   -- (de versiones anteriores)
     -- (el rol que guardaba el botón de la 0.1 no es una elección de las opciones: vuelve a Auto una vez)
     if not ElixirBoardCharDB.roleFromOptions then ElixirBoardCharDB.role = nil ElixirBoardCharDB.roleFromOptions = true end
+    -- (de la 1.0.5: el rol elegido a mano pasa a ser una especialización de ese rol)
+    local oldRole = ElixirBoardCharDB.role
+    if oldRole and not ElixirBoardCharDB.specChoice then
+        local _, classFile = UnitClass("player")
+        for _, c in ipairs(EB.SpecChoices(classFile)) do
+            if c.role == oldRole then ElixirBoardCharDB.specChoice = c.key break end
+        end
+    end
+    ElixirBoardCharDB.role = nil
     -- Por defecto: cuenta atrás y esconder en combate activados (false = apagado a mano)
     if ElixirBoardCharDB.showTimers == nil then ElixirBoardCharDB.showTimers = true end
     if ElixirBoardCharDB.hideInCombat == nil then ElixirBoardCharDB.hideInCombat = true end

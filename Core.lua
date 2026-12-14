@@ -19,6 +19,14 @@ local function TabInfo(tab)
     end
 end
 EB.TabInfo = TabInfo
+-- Icono de un árbol del juego (nil si no se puede leer)
+function EB.TabIcon(tab)
+    local CSI = C_SpecializationInfo
+    if CSI and CSI.GetSpecializationInfo then
+        local ok, _, _, _, icon = pcall(CSI.GetSpecializationInfo, tab)
+        if ok and icon then return icon end
+    end
+end
 
 -- Rango de un talento (nil = no existe)
 local function TalentRank(tab, i)
@@ -519,6 +527,74 @@ end
 -- Ajustes, eventos y /eb
 ---------------------------------------------------------------------------
 
+-- Especialización elegida a mano (selector del panel u Opciones > Rol):
+-- ElixirBoardCharDB.specChoice = nil (Auto, por talentos) o "<árbol>" / "<árbol>:<rol>"
+-- (árbol en el orden de EB.CLASS_TREES; el rol solo si no es el del árbol: druida oso).
+-- Opciones: { key, tree, role, gameTab } por cada árbol del juego, más los roles extra.
+function EB.SpecChoices(classFile)
+    local trees = EB.CLASS_TREES[classFile] or {}
+    local list, byTree = {}, {}
+    for gameTab = 1, #trees do
+        local tree = EB.TreeOf(classFile, gameTab)
+        if trees[tree] and not byTree[tree] then
+            byTree[tree] = gameTab
+            list[#list + 1] = { key = tostring(tree), tree = tree, role = trees[tree], gameTab = gameTab }
+        end
+    end
+    table.sort(list, function(a, b) return a.gameTab < b.gameTab end)
+    for _, role in ipairs((EB.CLASS_EXTRA_ROLES or {})[classFile] or {}) do
+        -- (el druida oso: el árbol feral con rol de tanque)
+        for tree, r in ipairs(trees) do
+            if r == "MELEE" and byTree[tree] then
+                list[#list + 1] = { key = tree .. ":" .. role, tree = tree, role = role, gameTab = byTree[tree], extra = true }
+                break
+            end
+        end
+    end
+    return list
+end
+function EB.SpecFromChoice(classFile, key)
+    if not key then return nil end
+    local tree, role = tostring(key):match("^(%d+):?(%u*)$")
+    tree = tonumber(tree)
+    local trees = EB.CLASS_TREES[classFile]
+    if not (tree and trees and trees[tree]) then return nil end
+    local spec = EB.Spec(classFile, tree)
+    if role and role ~= "" and EB.ROLE_GROUPS[role] then spec.role = role end
+    return spec
+end
+-- Nombre e icono de una opción: los del árbol en el juego (ya traducidos)
+local ROLE_ICON = {
+    TANK = "Interface\\Icons\\Ability_Warrior_DefensiveStance", MELEE = "Interface\\Icons\\Ability_MeleeDamage",
+    RANGED = "Interface\\Icons\\Ability_Marksmanship", CASTER = "Interface\\Icons\\Spell_Fire_FlameBolt",
+    HEALER = "Interface\\Icons\\Spell_Holy_HolyBolt",
+}
+function EB.ChoiceName(c)
+    local _, _, name = TabInfo(c.gameTab)
+    name = (name and name ~= "") and name or L["ROLE_" .. c.role]
+    if c.extra then name = name .. " (" .. L["ROLE_" .. c.role] .. ")" end
+    return name
+end
+function EB.ChoiceIcon(c)
+    if c.extra and c.role == "TANK" then return "Interface\\Icons\\Ability_Racial_BearForm" end
+    return EB.TabIcon(c.gameTab) or ROLE_ICON[c.role]
+end
+-- La opción que se está usando (la elegida o la detectada) y si es Auto
+function EB.CurrentChoice()
+    local _, classFile = UnitClass("player")
+    local spec, auto = EB.CurrentSpec()
+    for _, c in ipairs(EB.SpecChoices(classFile)) do
+        if c.tree == spec.tab and c.role == spec.role then return c, auto end
+    end
+    return nil, auto
+end
+function EB.SetSpecChoice(key)
+    ElixirBoardCharDB.specChoice = key
+    ElixirBoardCharDB.role = nil
+    if EB.Refresh then EB.Refresh() end
+    if EB.RefreshOptions then EB.RefreshOptions() end
+end
+
 -- Rol elegido en las opciones (ElixirBoardCharDB.role) o, en Auto (nil), el de tus
 -- talentos. Devuelve spec, auto. Las escuelas (qué elixires de escuela salen) son las
 -- del árbol de tus talentos si es de ese rol; si no, las de todos tus árboles de ese rol.
@@ -539,7 +615,9 @@ function EB.CurrentSpec()
     local db = ElixirBoardCharDB or {}
     local _, classFile = UnitClass("player")
     if EB.test and EB.TestSpec then return EB.TestSpec(EB.test, classFile), false end   -- (Dev.lua)
-    local role = db.role and EB.ROLE_GROUPS[db.role] and db.role or nil
+    local chosen = EB.SpecFromChoice(classFile, db.specChoice)
+    if chosen then return chosen, false end
+    local role = db.role and EB.ROLE_GROUPS[db.role] and db.role or nil   -- (de versiones anteriores)
     return EB.SpecForRole(classFile, role), role == nil
 end
 
@@ -669,7 +747,14 @@ local SHOP_CALLER, SHOP_LIST = "ElixirBoard", "ElixirBoard"
 function EB.ShoppingNames(state, visible, spec)
     local names, seen = {}, {}
     for _, row in ipairs(EB.BuildBoard(state, visible, spec)) do
-        for _, cell in ipairs(row.cells) do
+        -- (el fijado con clic derecho manda: quien fija la Mongoose compra Mongoose)
+        local cells, pin = row.cells, EB.PinOf and EB.PinOf(row.key)
+        if pin and not row.group.stock then
+            for _, cell in ipairs(row.cells) do
+                if cell.item.id == pin then cells = { cell } end
+            end
+        end
+        for _, cell in ipairs(cells) do
             local item = cell.item
             if not item.noAH and not item.notYet and not item.boss then
                 if not seen[item] then
@@ -738,10 +823,6 @@ function EB.Debug()
     if EB.lastError then p("|cffff4444error|r", EB.lastError) end
 end
 
-if not CreateFrame then return end   -- fuera del juego (pruebas) no hay eventos
-
-local events = CreateFrame("Frame")
-local pending = false
 -- Objeto fijado (clic derecho) para el modo pequeño, por fila y por personaje
 function EB.PinOf(rowKey)
     local pins = ElixirBoardCharDB and ElixirBoardCharDB.pins
@@ -755,6 +836,10 @@ function EB.TogglePin(rowKey, itemId)
     EB.RequestRefresh()   -- en combate se aplica al salir
 end
 
+if not CreateFrame then return end   -- fuera del juego (pruebas) no hay eventos
+
+local events = CreateFrame("Frame")
+local pending = false
 function EB.RequestRefresh()
     if pending then return end
     pending = true

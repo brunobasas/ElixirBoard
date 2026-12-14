@@ -3,7 +3,7 @@
 -- el nombre de la elegida y sus casillas. La abren el clic derecho en el botón del
 -- minimapa y /eb options (o /eb opciones).
 -- Todo se guarda por personaje en ElixirBoardCharDB:
---   role     = rol elegido a mano: TANK, MELEE, RANGED, CASTER, HEALER (nil: Auto, por talentos)
+--   specChoice = especialización elegida a mano (nil: Auto, por talentos); ver EB.SpecChoices
 --   compact  = true: modo pequeño (botón junto a la ✕ del panel)
 --   showBoss = true: salen las filas situacionales para jefes (protecciones, Spellblasting)
 --   hidden   = { [grupo] = true }: filas escondidas
@@ -119,19 +119,19 @@ local function BuildOptions(cat)
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
     elseif cat == "role" then
         local _, classFile = UnitClass("player")
+        -- Lo mismo que el selector del panel: Auto (por talentos) o una especialización
+        local choices = EB.SpecChoices(classFile)
         local detected = EB.DetectSpec(classFile)
-        list[#list + 1] = { radio = true, label = L.ROLE_AUTO, desc = L.DETECTED:format(L["ROLE_" .. detected.role]),
-            get = function() return DB().role == nil end, set = function() EB.SetRole(nil) end }
-        local seen = {}
-        local roles = {}
-        for _, r in ipairs(EB.CLASS_TREES[classFile] or EB.ROLES) do roles[#roles + 1] = r end
-        for _, r in ipairs((EB.CLASS_EXTRA_ROLES or {})[classFile] or {}) do roles[#roles + 1] = r end
-        for _, role in ipairs(roles) do
-            if not seen[role] then
-                seen[role] = true
-                list[#list + 1] = { radio = true, label = L["ROLE_" .. role],
-                    get = function() return DB().role == role end, set = function() EB.SetRole(role) end }
-            end
+        local detName = L["ROLE_" .. detected.role]
+        for _, c in ipairs(choices) do
+            if c.tree == detected.tab and c.role == detected.role then detName = EB.ChoiceName(c) end
+        end
+        list[#list + 1] = { radio = true, label = L.ROLE_AUTO, desc = L.DETECTED:format(detName),
+            get = function() return DB().specChoice == nil end, set = function() EB.SetSpecChoice(nil) end }
+        for _, c in ipairs(choices) do
+            list[#list + 1] = { radio = true, label = "|T" .. (EB.ChoiceIcon(c) or "") .. ":16|t " .. EB.ChoiceName(c),
+                desc = L["ROLE_" .. c.role],
+                get = function() return DB().specChoice == c.key end, set = function() EB.SetSpecChoice(c.key) end }
         end
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,

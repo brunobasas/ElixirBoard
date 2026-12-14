@@ -2,6 +2,8 @@
 
 ## 1.0.5
 
+- **Spec selector on the panel.** The panel header shows your spec's icon and name ("Auto: Holy" when it comes from your talents); click it to pick Auto or any spec of your class (feral druids also get Bear). You can see at a glance if it was detected wrong. Collapsed, only the icon shows. Options > Role is now Options > Spec, with the same choices; a role picked by hand in earlier versions carries over.
+- **Shopping list follows your pins:** if you right-click-pin an item in a row (say Elixir of the Mongoose for crit), that's the one that goes on the list.
 - **No mana items for classes without mana.** Warriors, rogues and feral druids (cat or bear) no longer see mana potions or Demonic/Dark Runes, in the panel or in the shopping list.
 - **Zanza row hidden by default.** Zanza drinks come from Zul'Gurub, which isn't in WoW Forever yet; turn the row on in Options > Rows when it is.
 - **Auctionator shopping list.** With the auction house open and Auctionator loaded, a small coin button shows next to the collapse button: it creates the "ElixirBoard" shopping list with the recommended item of each row (whether you carry it or not; nothing that isn't sold at the auction house; all your role's potions and runes, not just the first) and searches it. Also `/eb shop` (`/eb compra`) anytime. Outside the auction house the panel doesn't change.
