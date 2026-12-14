@@ -6,6 +6,9 @@
 -- /eb demo: para capturas. Finge que llevas de todo y que tienes puesto el mejor de cada fila
 --   (✓, borde verde y cuenta atrás), sin aviso naranja. /eb demo off lo quita. Se puede juntar
 --   con /eb test. Solo cambia lo que se pinta: no toca tus bolsas, buffs ni opciones.
+-- /eb raid demo: el panel del líder con una banda falsa (varias clases y specs, con y sin
+--   addon, con todo, a medias, en bolsas, desconocido, muerto, desconectado), con la corona y
+--   el anuncio sin ser líder (el anuncio sale solo en tu chat). /eb raid demo off lo quita.
 local _, EB = ...
 local L = EB.L
 
@@ -94,11 +97,82 @@ function EB.DefaultState()
     return state
 end
 
+-- Banda falsa para /eb raid demo: nombre, clase, especialización, de dónde sale la spec
+-- ("addon", "guess") y cómo va ("all", "most", "bags", "half", "none", "dead", "offline", "far")
+local DEMO_RAID = {
+    { "Ana",    "WARRIOR", "3",      "addon", "all" },
+    { "Leo",    "WARRIOR", "2",      "addon", "bags" },
+    { "Iria",   "ROGUE",   "2",      "addon", "most" },
+    { "Bruma",  "MAGE",    "3",      "addon", "half" },
+    { "Teo",    "WARLOCK", "3",      "guess", "half" },
+    { "Nora",   "PRIEST",  "3",      "guess", "all" },
+    { "Sol",    "PRIEST",  "2",      "addon", "none" },
+    { "Max",    "DRUID",   "2:TANK", "addon", "dead" },
+    { "Lara",   "HUNTER",  "2",      "guess", "far" },
+    { "Gael",   "PALADIN", "1",      "guess", "offline" },
+    { "Vera",   "SHAMAN",  "3",      "addon", "bags" },
+    { "Hugo",   "DRUID",   "3",      "guess", "most" },
+}
+EB.DEMO_RAID = DEMO_RAID
+
+function EB.DemoRaidRoster()
+    local overrides = (ElixirBoardCharDB or {}).raidSpecs or {}
+    local none = function() return nil end
+    local list = {}
+    for _, d in ipairs(DEMO_RAID) do
+        local name, classFile, choice, source, how = d[1], d[2], d[3], d[4], d[5]
+        if overrides[name] then choice, source = overrides[name], "manual" end
+        local spec = EB.SpecFromChoice(classFile, choice) or EB.Spec(classFile, 1)
+        local state = { count = function() return 0 end, itemSpell = none, spellName = none, itemName = none,
+            auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
+        local hasAddon = d[4] == "addon"
+        local rows = EB.Summarize(state, spec, not hasAddon)
+        local known = 0
+        for _, r in ipairs(rows) do
+            if r.status ~= "unknown" then
+                known = known + 1
+                local st = "active"
+                if how == "none" or how == "dead" then st = "missing"
+                elseif how == "half" then st = (known % 2 == 0) and "missing" or "active"
+                elseif how == "bags" then st = (known % 3 == 0) and "ready" or "active"
+                elseif how == "offline" or how == "far" then st = "unknown" end
+                r.status = st
+            end
+        end
+        if how == "most" then
+            for j = #rows, 1, -1 do
+                if rows[j].status == "active" then rows[j].status = "missing" break end
+            end
+        end
+        local p = { name = name, class = classFile, choice = choice, source = source, spec = spec, rows = rows,
+            hasAddon = hasAddon, dead = how == "dead", offline = how == "offline", far = how == "far" }
+        p.ok, p.total = EB.CountOk(rows)
+        list[#list + 1] = p
+    end
+    table.sort(list, function(a, b)
+        local ma, mb = a.total - a.ok, b.total - b.ok
+        if ma ~= mb then return ma > mb end
+        return a.name < b.name
+    end)
+    return list
+end
+
 local original = EB.Slash
 if not original then return end   -- (pruebas fuera del juego)
 function EB.Slash(msg)
     local lower = (msg or ""):lower()
     local p = function(text) print("|cff66ccffElixirBoard|r " .. text) end
+    local raidDemo = lower:match("^%s*raid%s+demo%s*(.-)%s*$") or lower:match("^%s*banda%s+demo%s*(.-)%s*$")
+    if raidDemo then
+        EB.raidDemo = (raidDemo ~= "off") or nil
+        if not EB.raidDemo and ElixirBoardCharDB.raidSpecs then
+            for _, d in ipairs(DEMO_RAID) do ElixirBoardCharDB.raidSpecs[d[1]] = nil end
+        end
+        p(EB.raidDemo and "raid demo on: fake raid in the leader panel. /eb raid demo off to go back" or "raid demo off")
+        if EB.PaintRaidButton then EB.PaintRaidButton() end
+        if EB.ShowRaid then EB.ShowRaid(EB.raidDemo and true or false) end
+        return
+    end
     local demo = lower:match("^%s*demo%s*(.-)%s*$")
     if demo then
         EB.fake = (demo ~= "off") or nil
@@ -116,4 +190,14 @@ function EB.Slash(msg)
     EB.test = test
     p(test and ("TEST: " .. (L["ROLE_" .. test.role] or test.role) .. " (/eb test off)") or "test off")
     if test and EB.Toggle then EB.Toggle(true) elseif EB.Refresh then EB.Refresh() end
+end
+
+-- En /eb raid demo: la banda falsa, la corona sin ser líder y el anuncio solo en tu chat
+local realRoster, realAllowed, realAnnounce = EB.RaidRoster, EB.RaidPanelAllowed, EB.AnnounceRaid
+function EB.RaidRoster() if EB.raidDemo then return EB.DemoRaidRoster() end return realRoster() end
+function EB.RaidPanelAllowed() if EB.raidDemo then return true end return realAllowed() end
+function EB.AnnounceRaid()
+    if not EB.raidDemo then return realAnnounce() end
+    local lines = EB.AnnounceLines(EB.DemoRaidRoster())
+    for _, line in ipairs(lines) do print("|cffff7f00[RAID demo]|r " .. line) end
 end

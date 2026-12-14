@@ -755,4 +755,17 @@ test("banda: anuncio, una línea por buff con quién falta", function()
     assert(not lines[1]:find("Max", 1, true))
 end)
 
+test("banda: demo con de todo (para probar sin banda)", function()
+    local list = EB.DemoRaidRoster()
+    eq(#list, #EB.DEMO_RAID)
+    local seen = {}
+    for _, p in ipairs(list) do
+        assert(#p.rows > 0, p.name)
+        for _, r in ipairs(p.rows) do seen[r.status] = true end
+    end
+    assert(seen.active and seen.missing and seen.ready and seen.unknown)
+    assert(list[1].total - list[1].ok >= list[#list].total - list[#list].ok)
+    assert(#EB.AnnounceLines(list) > 0)
+end)
+
 return results
