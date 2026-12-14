@@ -119,19 +119,15 @@ local function BuildOptions(cat)
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
     elseif cat == "role" then
         local _, classFile = UnitClass("player")
-        -- Lo mismo que el selector del panel: Auto (por talentos) o una especialización
-        local choices = EB.SpecChoices(classFile)
+        -- Lo mismo que el selector del panel: las especializaciones de tu clase, con la
+        -- detectada por tus talentos marcada mientras no elijas otra
         local detected = EB.DetectSpec(classFile)
-        local detName = L["ROLE_" .. detected.role]
-        for _, c in ipairs(choices) do
-            if c.tree == detected.tab and c.role == detected.role then detName = EB.ChoiceName(c) end
-        end
-        list[#list + 1] = { radio = true, label = L.ROLE_AUTO, desc = L.DETECTED:format(detName),
-            get = function() return DB().specChoice == nil end, set = function() EB.SetSpecChoice(nil) end }
-        for _, c in ipairs(choices) do
-            list[#list + 1] = { radio = true, label = "|T" .. (EB.ChoiceIcon(c) or "") .. ":16|t " .. EB.ChoiceName(c),
-                desc = L["ROLE_" .. c.role],
-                get = function() return DB().specChoice == c.key end, set = function() EB.SetSpecChoice(c.key) end }
+        for _, c in ipairs(EB.SpecChoices(classFile)) do
+            local isDetected = c.tree == detected.tab and c.role == detected.role
+            list[#list + 1] = { radio = true, label = "|T" .. EB.ChoiceIcon(c) .. ":16|t " .. EB.ChoiceName(c),
+                desc = isDetected and L.SPEC_DETECTED or nil,
+                get = function() local cur = EB.CurrentChoice() return cur and cur.key == c.key end,
+                set = function() EB.SetSpecChoice(c.key) end }
         end
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,

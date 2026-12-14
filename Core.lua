@@ -19,14 +19,6 @@ local function TabInfo(tab)
     end
 end
 EB.TabInfo = TabInfo
--- Icono de un árbol del juego (nil si no se puede leer)
-function EB.TabIcon(tab)
-    local CSI = C_SpecializationInfo
-    if CSI and CSI.GetSpecializationInfo then
-        local ok, _, _, _, icon = pcall(CSI.GetSpecializationInfo, tab)
-        if ok and icon then return icon end
-    end
-end
 
 -- Rango de un talento (nil = no existe)
 local function TalentRank(tab, i)
@@ -530,23 +522,20 @@ end
 -- Especialización elegida a mano (selector del panel u Opciones > Rol):
 -- ElixirBoardCharDB.specChoice = nil (Auto, por talentos) o "<árbol>" / "<árbol>:<rol>"
 -- (árbol en el orden de EB.CLASS_TREES; el rol solo si no es el del árbol: druida oso).
--- Opciones: { key, tree, role, gameTab } por cada árbol del juego, más los roles extra.
+-- Opciones: { key, tree, role, class } por cada árbol, más los roles extra (druida oso).
+-- No hay opción «Auto»: los talentos solo preseleccionan; una elección a mano se queda hasta
+-- que eliges otra.
 function EB.SpecChoices(classFile)
     local trees = EB.CLASS_TREES[classFile] or {}
-    local list, byTree = {}, {}
-    for gameTab = 1, #trees do
-        local tree = EB.TreeOf(classFile, gameTab)
-        if trees[tree] and not byTree[tree] then
-            byTree[tree] = gameTab
-            list[#list + 1] = { key = tostring(tree), tree = tree, role = trees[tree], gameTab = gameTab }
-        end
+    local list = {}
+    for tree, role in ipairs(trees) do
+        list[#list + 1] = { key = tostring(tree), tree = tree, role = role, class = classFile }
     end
-    table.sort(list, function(a, b) return a.gameTab < b.gameTab end)
     for _, role in ipairs((EB.CLASS_EXTRA_ROLES or {})[classFile] or {}) do
         -- (el druida oso: el árbol feral con rol de tanque)
         for tree, r in ipairs(trees) do
-            if r == "MELEE" and byTree[tree] then
-                list[#list + 1] = { key = tree .. ":" .. role, tree = tree, role = role, gameTab = byTree[tree], extra = true }
+            if r == "MELEE" then
+                list[#list + 1] = { key = tree .. ":" .. role, tree = tree, role = role, class = classFile, extra = true }
                 break
             end
         end
@@ -563,21 +552,20 @@ function EB.SpecFromChoice(classFile, key)
     if role and role ~= "" and EB.ROLE_GROUPS[role] then spec.role = role end
     return spec
 end
--- Nombre e icono de una opción: los del árbol en el juego (ya traducidos)
-local ROLE_ICON = {
-    TANK = "Interface\\Icons\\Ability_Warrior_DefensiveStance", MELEE = "Interface\\Icons\\Ability_MeleeDamage",
-    RANGED = "Interface\\Icons\\Ability_Marksmanship", CASTER = "Interface\\Icons\\Spell_Fire_FlameBolt",
-    HEALER = "Interface\\Icons\\Spell_Holy_HolyBolt",
-}
+-- Nombre e icono de una opción: los de la especialización (Disciplina, Sombra...), no el rol
 function EB.ChoiceName(c)
-    local _, _, name = TabInfo(c.gameTab)
-    name = (name and name ~= "") and name or L["ROLE_" .. c.role]
-    if c.extra then name = name .. " (" .. L["ROLE_" .. c.role] .. ")" end
-    return name
+    local key = "SPEC_" .. c.class .. c.tree .. (c.extra and ("_" .. c.role) or "")
+    local v = L[key]
+    if v ~= key then return v end
+    local base = "SPEC_" .. c.class .. c.tree
+    v = L[base]
+    if v ~= base then return v end
+    return L["ROLE_" .. c.role]
 end
 function EB.ChoiceIcon(c)
-    if c.extra and c.role == "TANK" then return "Interface\\Icons\\Ability_Racial_BearForm" end
-    return EB.TabIcon(c.gameTab) or ROLE_ICON[c.role]
+    local extra = c.extra and (EB.EXTRA_ICONS[c.class] or {})[c.role]
+    local icon = extra or (EB.SPEC_ICONS[c.class] or {})[c.tree]
+    return icon and ("Interface\\Icons\\" .. icon) or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 -- La opción que se está usando (la elegida o la detectada) y si es Auto
 function EB.CurrentChoice()

@@ -127,10 +127,10 @@ specBtn.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
 specBtn.arrow:SetRotation(-math.pi / 2)
 specBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
 local function PaintSpecButton()
-    local c, auto = EB.CurrentChoice()
+    local c = EB.CurrentChoice()
     local compact = ElixirBoardCharDB.compact
     specBtn.icon:SetTexture(c and EB.ChoiceIcon(c) or QUESTION)
-    specBtn.text:SetText(c and ((auto and (L.ROLE_AUTO .. ": ") or "") .. EB.ChoiceName(c)) or L.ROLE_AUTO)
+    specBtn.text:SetText(c and EB.ChoiceName(c) or "")
     specBtn.text:SetShown(not compact)
     specBtn.arrow:ClearAllPoints()
     specBtn.arrow:SetPoint("LEFT", compact and specBtn.icon or specBtn.text, "RIGHT", 2, 0)
@@ -144,17 +144,12 @@ specBtn:SetScript("OnClick", function(self)
     local choices = EB.SpecChoices(classFile)
     local MU = rawget(_G, "MenuUtil")
     if not (MU and MU.CreateContextMenu) then EB.OpenOptions("role") return end
-    local detected = EB.DetectSpec(classFile)
-    local detName
-    for _, c in ipairs(choices) do
-        if c.tree == detected.tab and c.role == detected.role then detName = EB.ChoiceName(c) end
-    end
+    local current = EB.CurrentChoice()
     MU.CreateContextMenu(self, function(_, root)
-        root:CreateRadio(L.ROLE_AUTO .. (detName and (" (" .. detName .. ")") or ""),
-            function() return ElixirBoardCharDB.specChoice == nil end, function() EB.SetSpecChoice(nil) end)
         for _, c in ipairs(choices) do
-            root:CreateRadio("|T" .. (EB.ChoiceIcon(c) or QUESTION) .. ":16|t " .. EB.ChoiceName(c),
-                function() return ElixirBoardCharDB.specChoice == c.key end, function() EB.SetSpecChoice(c.key) end)
+            root:CreateRadio("|T" .. EB.ChoiceIcon(c) .. ":16|t " .. EB.ChoiceName(c),
+                function() return current and current.key == c.key end,
+                function() EB.SetSpecChoice(c.key) end)
         end
     end)
 end)

@@ -330,6 +330,22 @@ EB.CLASS_TREES = {
     DRUID   = { "CASTER", "MELEE", "HEALER" },
 }
 
+-- Icono de cada especialización (en el orden de EB.CLASS_TREES; los nombres en Locale.lua,
+-- SPEC_<CLASE><n>). La API del juego no da nombres ni iconos fiables en Forever.
+EB.SPEC_ICONS = {
+    WARRIOR = { "Ability_Rogue_Eviscerate", "Ability_Warrior_InnerRage", "INV_Shield_06" },
+    PALADIN = { "Spell_Holy_HolyBolt", "Spell_Holy_DevotionAura", "Spell_Holy_AuraOfLight" },
+    HUNTER  = { "Ability_Hunter_BeastTaming", "Ability_Marksmanship", "Ability_Hunter_SwiftStrike" },
+    ROGUE   = { "Ability_Rogue_Eviscerate", "Ability_BackStab", "Ability_Stealth" },
+    PRIEST  = { "Spell_Holy_PowerWordShield", "Spell_Holy_GuardianSpirit", "Spell_Shadow_ShadowWordPain" },
+    SHAMAN  = { "Spell_Nature_Lightning", "Spell_Nature_LightningShield", "Spell_Nature_MagicImmunity" },
+    MAGE    = { "Spell_Holy_MagicalSentry", "Spell_Fire_FireBolt02", "Spell_Frost_FrostBolt02" },
+    WARLOCK = { "Spell_Shadow_DeathCoil", "Spell_Shadow_Metamorphosis", "Spell_Shadow_RainOfFire" },
+    DRUID   = { "Spell_Nature_StarFall", "Ability_Druid_CatForm", "Spell_Nature_HealingTouch" },
+}
+-- Roles extra (druida oso): su icono
+EB.EXTRA_ICONS = { DRUID = { TANK = "Ability_Racial_BearForm" } }
+
 -- Escuelas de cada especialización: deciden qué elixires de poder de escuela salen
 -- (un objeto con `schools` solo sale si la especialización tiene alguna de ellas).
 EB.CLASS_SCHOOLS = {
