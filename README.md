@@ -2,7 +2,7 @@
 
 Addon para WoW Forever. Un panel con los elixires de banda por grupos (tabla de Wowhead «Stat / Pick One / Notes»):
 
-- Una fila por grupo; solo las de tu rol (lanzador, melee, tanque, sanador, distancia), que sale solo del árbol de talentos con más puntos; se puede fijar a mano en las opciones. Dentro de cada fila, solo los objetos que te sirven (p. ej. Shadow Power para un sacerdote sombra, nunca Frost Power), de mejor a peor.
+- Una fila por grupo; solo las de tu rol (lanzador, melee, tanque, sanador, distancia), según tu especialización, que se preselecciona por el árbol de talentos con más puntos y se puede cambiar en el selector del panel (Disciplina, Sagrado, Sombra...). Dentro de cada fila, solo los objetos que te sirven (p. ej. Shadow Power para un sacerdote sombra, nunca Frost Power), de mejor a peor.
 - Botón arriba a la derecha: modo pequeño, una columna con el estado y un icono por fila. Clic derecho en un icono lo fija como el que se ve en el modo pequeño.
 - Intelecto Arcano o Espíritu Divino puestos: la fila sale con ✓ y el icono del hechizo.
 - Además de elixires: frascos, aceites y piedras, venenos (pícaro), comida, alcohol, Zanza, una fila de pociones (comparten reutilización) y otra de piedras de salud, runas y gemas. Las situacionales (protecciones, Acción Libre, Spellblasting) se activan en las opciones.

@@ -30,7 +30,7 @@ ElixirBoard is a small raid buff checklist for **WoW Forever**. It shows the eli
 
 **🧪 One row per stacking group.** Elixirs are grouped the way the game stacks them, so you never drink two that overwrite each other. The tooltip warns you when an item would replace a buff you already have.
 
-**🎯 Only what's useful to you.** Your role (tank, melee, ranged, caster or healer) comes from your talents, and you can change it in the options. Items are filtered by class, weapon and damage school: a Shadow priest gets Shadow Power, never Frost Power. Each row is sorted best to worst for you.
+**🎯 Only what's useful to you.** Your spec is detected from your talents (pick another in the panel), and it decides your role: tank, melee, ranged, caster or healer. Items are filtered by class, weapon and damage school: a Shadow priest gets Shadow Power, never Frost Power. Each row is sorted best to worst for you.
 
 **🖱️ One click to buff.** Left-click drinks, eats or uses the item, just like from your bags. Oils and stones open the weapon cursor.
 
@@ -71,5 +71,5 @@ Missing a consumable, or something shows for the wrong spec? Tell me on **[Disco
 
 1. Panel grande en una banda o delante de la entrada de una raid, con buffs activos (bordes verdes).
 2. Modo pequeño junto a los marcos de grupo.
-3. Opciones (pestaña Rol o Filas).
+3. Opciones (pestaña Especialización o Filas).
 4. Tooltip de un objeto con "Click: use it." y el aviso de que choca.
