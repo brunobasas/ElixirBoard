@@ -68,6 +68,14 @@ refreshBtn:SetPoint("RIGHT", close, "LEFT", -2, 0)
 local announceBtn = HeaderButton("Interface\\Icons\\Ability_Warrior_RallyingCry", L.RAID_ANNOUNCE, L.RAID_ANNOUNCE_TIP,
     function() EB.AnnounceRaid() end)
 announceBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -4, 0)
+-- Ver todo / solo lo que falta (por defecto, solo lo que falta: ElixirBoardCharDB.raidShowAll)
+local allBtn
+allBtn = HeaderButton("Interface\\Icons\\INV_Misc_Spyglass_03", L.RAID_SHOWALL, L.RAID_SHOWALL_TIP,
+    function()
+        ElixirBoardCharDB.raidShowAll = not ElixirBoardCharDB.raidShowAll or nil
+        EB.RefreshRaid()
+    end)
+allBtn:SetPoint("RIGHT", announceBtn, "LEFT", -4, 0)
 
 frame.footer = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 frame.footer:SetPoint("BOTTOMLEFT", PAD, 7)
@@ -187,8 +195,14 @@ end
 
 local function Paint()
     frame:SetScale(ElixirBoardCharDB.scale or 1)
-    local maxIcons = 0
-    for _, p in ipairs(roster) do maxIcons = math.max(maxIcons, #p.rows) end
+    local showAll = ElixirBoardCharDB.raidShowAll
+    allBtn:GetNormalTexture():SetDesaturated(not showAll)
+    local icons = {}
+    local maxIcons = 1
+    for i, p in ipairs(roster) do
+        icons[i] = EB.RaidIcons(p, showAll)
+        maxIcons = math.max(maxIcons, #icons[i])
+    end
     local colW = NAME_W + SPEC_W + COUNT_W + maxIcons * (ICON + GAP)
     local cols = #roster > PER_COL and 2 or 1
     local perCol = cols == 2 and math.ceil(#roster / 2) or #roster
@@ -220,12 +234,13 @@ local function Paint()
         local missing = p.total - p.ok
         local hex = p.total == 0 and "999999" or missing == 0 and "33ff33" or missing <= 2 and "ffd100" or "ff4444"
         r.count:SetText("|cff" .. hex .. p.ok .. "/" .. p.total .. "|r")
-        for j, row in ipairs(p.rows) do
+        for j, row in ipairs(icons[i]) do
             local b = GetIcon(r, j)
             PaintIcon(b, row)
             b:Show()
         end
-        for j = #p.rows + 1, #r.icons do r.icons[j]:Hide() end
+        for j = #icons[i] + 1, #r.icons do r.icons[j]:Hide() end
+        r:SetAlpha((p.offline or p.dead) and 0.45 or 1)   -- (al final y apagados)
         r:Show()
     end
     for i = shown + 1, #rowFrames do rowFrames[i]:Hide() end

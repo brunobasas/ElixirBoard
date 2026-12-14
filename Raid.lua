@@ -208,6 +208,29 @@ function EB.AnnounceLines(players)
     return lines
 end
 
+-- Orden del panel: primero los que tienen más fallos; muertos y desconectados al final
+-- (con 0/8 parecerían los peores); luego por nombre
+function EB.SortRaid(list)
+    table.sort(list, function(a, b)
+        local oa, ob = (a.offline or a.dead) and 1 or 0, (b.offline or b.dead) and 1 or 0
+        if oa ~= ob then return oa < ob end
+        local ma, mb = a.total - a.ok, b.total - b.ok
+        if ma ~= mb then return ma > mb end
+        return a.name < b.name
+    end)
+    return list
+end
+
+-- Iconos a la vista de un jugador: solo lo que falta (✗, amarillo, ?) salvo con «ver todo»
+function EB.RaidIcons(p, showAll)
+    if showAll then return p.rows end
+    local out = {}
+    for _, r in ipairs(p.rows) do
+        if r.status ~= "active" then out[#out + 1] = r end
+    end
+    return out
+end
+
 ---------------------------------------------------------------------------
 -- En el juego
 ---------------------------------------------------------------------------
@@ -320,13 +343,7 @@ function EB.RaidRoster()
             list[#list + 1] = p
         end
     end
-    -- Primero los que tienen más fallos; luego por nombre
-    table.sort(list, function(a, b)
-        local ma, mb = a.total - a.ok, b.total - b.ok
-        if ma ~= mb then return ma > mb end
-        return a.name < b.name
-    end)
-    return list
+    return EB.SortRaid(list)
 end
 
 function EB.AnnounceRaid()

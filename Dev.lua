@@ -160,12 +160,7 @@ function EB.DemoRaidRoster()
         p.ok, p.total = EB.CountOk(rows)
         list[#list + 1] = p
     end
-    table.sort(list, function(a, b)
-        local ma, mb = a.total - a.ok, b.total - b.ok
-        if ma ~= mb then return ma > mb end
-        return a.name < b.name
-    end)
-    return list
+    return EB.SortRaid(list)
 end
 
 local original = EB.Slash

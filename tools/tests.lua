@@ -784,4 +784,16 @@ end)
 
 test("banda: la demo es de 40", function() eq(#EB.DEMO_RAID, 40) end)
 
+test("banda: muertos y desconectados al final; solo lo que falta", function()
+    local list = EB.SortRaid({
+        { name = "A", ok = 0, total = 8, dead = true },
+        { name = "B", ok = 7, total = 8 },
+        { name = "C", ok = 3, total = 8 },
+        { name = "D", ok = 0, total = 0, offline = true },
+    })
+    eq(list[1].name, "C"); eq(list[2].name, "B")
+    local p = { rows = { { status = "active" }, { status = "missing" }, { status = "unknown" }, { status = "ready" } } }
+    eq(#EB.RaidIcons(p, false), 3); eq(#EB.RaidIcons(p, true), 4)
+end)
+
 return results
