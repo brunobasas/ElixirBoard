@@ -353,12 +353,13 @@ test("puntos por C_SpecializationInfo (orden de árboles por el fondo)", functio
     if not ok then error(err, 0) end
 end)
 
-test("lista de la compra: el recomendado de cada fila que no llevas, sin piedras de salud ni repetidos", function()
+test("lista de la compra: el recomendado de cada fila (lo lleves o no), sin piedras de salud ni repetidos", function()
     local spec = EB.Spec("ROGUE", 1); spec.offHand = true
     local names = EB.ShoppingNames(State({ [I.MONGOOSE.id] = 2 }), nil, spec)
     local set = {}
     for _, n in ipairs(names) do assert(not set[n], "repetido " .. n); set[n] = true end
-    assert(not set["Item" .. I.MONGOOSE.id], "Mongoose: ya lo llevas")
+    assert(set["Item" .. I.MONGOOSE.id], "Mongoose aunque lo lleves")
+    assert(set["Item" .. I.THISTLE_TEA.id], "fila de piedras: el primero que se vende")
     assert(set["Item" .. I.FLASK_TITANS.id], "Titans en la lista")
     assert(set["Item" .. I.INSTANT_POISON.id] and set["Item" .. I.DEADLY_POISON.id], "un veneno por mano")
     assert(not set["Item" .. I.MAJOR_HEALTHSTONE.id], "las piedras de salud no se venden")

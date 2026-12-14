@@ -653,18 +653,22 @@ end
 ---------------------------------------------------------------------------
 local SHOP_CALLER, SHOP_LIST = "ElixirBoard", "ElixirBoard"
 
--- Lo que te falta: el recomendado (el primero) de cada fila a la vista del que no llevas
--- ninguno. Sin lo que no se vende en la subasta (piedras de salud, gemas de maná), sin
--- situacionales y sin repetir (la misma piedra en las dos manos). Devuelve nombres.
+-- El recomendado de cada fila a la vista, lo lleves o no (Bruno: la lista entera): el
+-- primero que se vende en la subasta (sin piedras de salud ni gemas de maná, sin lo que
+-- aún no existe ni situacionales) y sin repetir (la misma piedra en las dos manos).
 function EB.ShoppingNames(state, visible, spec)
     local names, seen = {}, {}
     for _, row in ipairs(EB.BuildBoard(state, visible, spec)) do
-        local cell = row.cells[1]
-        local item = cell and cell.item
-        if item and not item.noAH and not item.notYet and not item.boss and cell.count == 0 and not seen[item] then
-            seen[item] = true
-            local name = state.itemName(item.id)
-            if name then names[#names + 1] = name end
+        for _, cell in ipairs(row.cells) do
+            local item = cell.item
+            if not item.noAH and not item.notYet and not item.boss then
+                if not seen[item] then
+                    seen[item] = true
+                    local name = state.itemName(item.id)
+                    if name then names[#names + 1] = name end
+                end
+                break
+            end
         end
     end
     return names
