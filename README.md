@@ -14,6 +14,8 @@ Addon para WoW Forever. Un panel con los elixires de banda por grupos (tabla de 
 
 `/eb` muestra u oculta el panel. Solo en la copia local (Dev.lua, no se publica): `/eb test <rol> [clase]` enseña el panel de otro rol o clase, `/eb test off` vuelve.  `/eb demo` finge que llevas y tienes puesto de todo (para capturas), `/eb demo off` vuelve. `/eb opciones` abre las opciones. `/eb scan` lista los consumibles de tus bolsas que el panel no conoce (con su ID). `/eb reset` lo vuelve a poner en el centro.
 
+*ElixirBoard was developed with AI assistance (Claude by Anthropic); every change is reviewed and tested in game by the author.*
+
 ## Probarlo en el juego
 
 Enlaza la carpeta en Interface\AddOns (cmd como administrador):
