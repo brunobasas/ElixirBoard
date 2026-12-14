@@ -1,4 +1,4 @@
--- Panel del líder de banda: una fila por jugador con su especialización, N/M filas bien
+-- Panel de banda: una fila por jugador con su especialización, N/M filas bien
 -- y un icono por fila esencial (✓ puesto, amarillo lo lleva sin poner, ✗ falta, ? no se sabe).
 local _, EB = ...
 local L = EB.L

@@ -1,4 +1,4 @@
--- Panel del líder de banda: lógica (se prueba fuera del juego), mensajes entre addons y eventos.
+-- Panel de banda: lógica (se prueba fuera del juego), mensajes entre addons y eventos.
 -- Quien lleva ElixirBoard manda su especialización y el estado de sus filas (armas y bolsas
 -- incluidas); a los demás se les leen los buffs visibles y se deduce la especialización.
 local _, EB = ...
@@ -222,9 +222,10 @@ function EB.IsRaidLead()
     if UnitIsGroupLeader and UnitIsGroupLeader("player") then return true end
     return IsInRaid and IsInRaid() and UnitIsGroupAssistant and UnitIsGroupAssistant("player") or false
 end
--- ¿Sale el panel de banda? Opción activada (apagada por defecto) y ser líder o asistente
+-- ¿Sale la corona del panel de banda? Opción activada (apagada por defecto) y estar en un
+-- grupo o banda; no hace falta ser líder (/eb raid funciona siempre)
 function EB.RaidPanelAllowed()
-    return (ElixirBoardCharDB or {}).raidPanel and EB.IsRaidLead() or false
+    return (ElixirBoardCharDB or {}).raidPanel and (IsInGroup and IsInGroup()) or false
 end
 
 local function Send(msg, channel)
@@ -352,7 +353,7 @@ comm:SetScript("OnEvent", function(_, event, prefix, msg, _, sender)
             end
         end
     elseif event == "READY_CHECK" then
-        -- Todos mandan su estado; el líder, si lo tiene activado, abre el panel
+        -- Todos mandan su estado; quien tenga el panel activado lo ve abrirse
         C_Timer.After(math.random() * 1.5, function() EB.ShareStatus(true) end)
         local db = ElixirBoardCharDB or {}
         if EB.RaidPanelAllowed() and not db.raidNoReadyCheck and EB.ShowRaid then EB.ShowRaid(true) end

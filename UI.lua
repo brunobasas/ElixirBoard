@@ -250,7 +250,7 @@ local function PlaceShop()
     if shopBtn:IsShown() then ShowShopTip() else HideShopTip() end
 end
 -- Panel de banda (Opciones > Banda, apagado por defecto): botón de corona junto al de
--- plegar (o al de la compra), solo si eres líder o asistente. En el modo pequeño vertical no
+-- plegar (o al de la compra), estando en grupo (sin hacer falta ser líder). En el modo pequeño vertical no
 -- cabe: queda /eb raid y el ready check.
 local raidBtn = CreateFrame("Button", nil, frame)
 raidBtn:SetSize(16, 16)

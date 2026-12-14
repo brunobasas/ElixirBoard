@@ -147,7 +147,7 @@ local function BuildOptions(cat)
                 set = function() EB.SetSpecChoice(c.key) end }
         end
     elseif cat == "raid" then
-        -- Panel del líder: apagado por defecto. Compartir mi estado: activado (lo pide el líder)
+        -- Panel de banda: apagado por defecto. Compartir mi estado: activado (lo pide quien abre el panel)
         list[#list + 1] = { label = L.OPT_RAID, desc = L.OPT_RAID_DESC,
             get = function() return DB().raidPanel end,
             set = function(on) SetFlag("raidPanel", on) if EB.PaintRaidButton then EB.PaintRaidButton() end end }
