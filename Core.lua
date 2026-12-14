@@ -830,6 +830,11 @@ if not CreateFrame then return end   -- fuera del juego (pruebas) no hay eventos
 local events = CreateFrame("Frame")
 local pending = false
 function EB.RequestRefresh()
+    -- En combate el panel no se repinta (se pone al día al salir): ni siquiera se programa
+    if InCombatLockdown and InCombatLockdown() then
+        if EB.Refresh then EB.Refresh() end   -- (solo lo marca como pendiente)
+        return
+    end
     if pending then return end
     pending = true
     C_Timer.After(0.2, function()

@@ -392,6 +392,21 @@ end
 
 -- Lista de jugadores para el panel: { name, unit, class, choice, source, rows, ok, total, offline, dead, far }
 -- source: "addon" (lo mandó su ElixirBoard), "manual" (elegida por el líder), "guess"
+-- Rendimiento: cada jugador se recalcula solo si cambió algo (sus buffs, lo que mandó, su
+-- spec, si murió...); si no, se reutiliza. Mi propio estado, como mucho cada 5 s.
+local rosterCache = {}
+local myCache, myCacheAt = nil, -100
+local function MyStatusCached()
+    local now = GetTime()
+    if not myCache or now - myCacheAt > 5 then myCache, myCacheAt = EB.DecodeStatus(EB.MyStatus()), now end
+    return myCache
+end
+local function AuraSig(auras)
+    local n, sum = 0, 0
+    for id in pairs(auras.byId) do n = n + 1; sum = sum + id end
+    return n .. ":" .. sum
+end
+
 function EB.RaidRoster()
     local list = {}
     local overrides = (ElixirBoardCharDB or {}).raidSpecs or {}
@@ -404,27 +419,35 @@ function EB.RaidRoster()
             p.dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)
             p.far = not (UnitIsVisible and UnitIsVisible(unit))
             local sent = EB.raidData[name]
-            if UnitIsUnit and UnitIsUnit(unit, "player") then
-                sent = EB.DecodeStatus(EB.MyStatus())
-            end
+            if UnitIsUnit and UnitIsUnit(unit, "player") then sent = MyStatusCached() end
             local auras = EB.ReadAuras(unit)
             local assigned = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
-            if overrides[name] then p.choice, p.source = overrides[name], "manual"
-            elseif sent then p.choice, p.source = sent.choice, "addon"
-            else p.choice, p.source = EB.GuessChoice(classFile, auras, assigned, EB.API_SpellName), "guess" end
-            local spec = EB.SpecFromChoice(classFile, p.choice) or EB.Spec(classFile, 1)
-            spec.offHand = sent and sent.offHand or false
-            p.spec = spec
-            local state = { count = function() return 0 end, itemSpell = EB.API_ItemSpell, spellName = EB.API_SpellName,
-                itemName = EB.API_ItemName, auras = auras, weapon = {}, now = GetTime() }
-            p.rows = EB.MergeStatus(EB.Summarize(state, spec, true), sent, p.far or p.offline)
-            if p.offline then for _, r in ipairs(p.rows) do r.status = "unknown" end end
-            -- Sin el addon, armas y bolsas no se ven: esas filas no salen (no «?»)
-            if not sent then p.rows = EB.VisibleOnly(p.rows) end
-            p.bag = sent and sent.bag or nil
-            p.ok, p.total = EB.CountOk(p.rows)
-            p.hasAddon = sent ~= nil
-            list[#list + 1] = p
+            local sig = table.concat({ classFile, tostring(overrides[name]), tostring(sent), tostring(sent and sent.time),
+                tostring(p.offline), tostring(p.dead), tostring(p.far), tostring(assigned), AuraSig(auras) }, "|")
+            local cached = rosterCache[name]
+            if cached and cached.sig == sig then
+                cached.unit = unit
+                list[#list + 1] = cached
+            else
+                if overrides[name] then p.choice, p.source = overrides[name], "manual"
+                elseif sent then p.choice, p.source = sent.choice, "addon"
+                else p.choice, p.source = EB.GuessChoice(classFile, auras, assigned, EB.API_SpellName), "guess" end
+                local spec = EB.SpecFromChoice(classFile, p.choice) or EB.Spec(classFile, 1)
+                spec.offHand = sent and sent.offHand or false
+                p.spec = spec
+                local state = { count = function() return 0 end, itemSpell = EB.API_ItemSpell, spellName = EB.API_SpellName,
+                    itemName = EB.API_ItemName, auras = auras, weapon = {}, now = GetTime() }
+                p.rows = EB.MergeStatus(EB.Summarize(state, spec, true), sent, p.far or p.offline)
+                if p.offline then for _, r in ipairs(p.rows) do r.status = "unknown" end end
+                -- Sin el addon, armas y bolsas no se ven: esas filas no salen (no «?»)
+                if not sent then p.rows = EB.VisibleOnly(p.rows) end
+                p.bag = sent and sent.bag or nil
+                p.ok, p.total = EB.CountOk(p.rows)
+                p.hasAddon = sent ~= nil
+                p.sig = sig
+                rosterCache[name] = p
+                list[#list + 1] = p
+            end
         end
     end
     return EB.SortRaid(list)
@@ -443,6 +466,18 @@ function EB.AnnounceRaid()
         -- (una por medio segundo, para no saturar el chat)
         C_Timer.After((i - 1) * 0.5, function() SendChatMessage(line, channel) end)
     end
+end
+
+-- Repintar el panel de banda una vez aunque lleguen 40 mensajes seguidos (y nunca con el
+-- panel cerrado ni en combate: RefreshRaid lo mira)
+local refreshPending = false
+function EB.RequestRaidRefresh()
+    if refreshPending or not EB.RefreshRaid then return end
+    refreshPending = true
+    C_Timer.After(0.5, function()
+        refreshPending = false
+        EB.RefreshRaid()
+    end)
 end
 
 local comm = CreateFrame("Frame")
@@ -464,19 +499,23 @@ comm:SetScript("OnEvent", function(_, event, prefix, msg, _, sender)
             if data and name then
                 data.time = GetTime()
                 EB.raidData[name] = data
-                if EB.RefreshRaid then EB.RefreshRaid() end
+                EB.RequestRaidRefresh()
             end
         end
     elseif event == "READY_CHECK" then
         -- Todos mandan su estado; quien tenga el panel activado lo ve abrirse
         C_Timer.After(math.random() * 1.5, function() EB.ShareStatus(true) end)
         local db = ElixirBoardCharDB or {}
-        if EB.RaidPanelAllowed() and not db.raidNoReadyCheck and EB.ShowRaid then EB.ShowRaid(true) end
+        -- (sin pedir estado: con el ready check ya lo manda todo el mundo)
+        if EB.RaidPanelAllowed() and not db.raidNoReadyCheck and EB.ShowRaid then EB.ShowRaid(true, true) end
     elseif event == "PLAYER_REGEN_ENABLED" then
         if sharePending then sharePending = false EB.ShareStatus(true) end
-        if EB.RefreshRaid then EB.RefreshRaid() end
+        if EB.PaintRaidButton then EB.PaintRaidButton() end
+        EB.RequestRaidRefresh()
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
-        if EB.RefreshRaid then EB.RefreshRaid() end
+        -- (en combate nada: se pone al día al salir)
+        if InCombat() then return end
+        EB.RequestRaidRefresh()
         if EB.PaintRaidButton then EB.PaintRaidButton() end
     end
 end)

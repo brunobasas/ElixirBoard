@@ -377,19 +377,20 @@ function EB.RefreshRaid()
 end
 
 -- Abrir / cerrar (nil: cambiar). El ready check lo abre con true.
-function EB.ShowRaid(show)
+function EB.ShowRaid(show, noRequest)
     if show == nil then show = not frame:IsShown() end
     -- (sin grupo también se abre, solo contigo: para verlo y probarlo)
     frame:SetShown(show)
     if show then
-        EB.RequestRaidStatus()
+        if not noRequest then EB.RequestRaidStatus() end
         EB.RefreshRaid()
         -- (las respuestas llegan en 1-2 s: se repinta al llegar cada una y otra vez al final)
         C_Timer.After(3, EB.RefreshRaid)
     end
 end
 
--- Mientras se ve, se pone al día cada 3 s (buffs que se ponen o se acaban)
+-- Mientras se ve (y fuera de combate), se pone al día cada 3 s: buffs que se ponen o se
+-- acaban. Solo se recalcula quien ha cambiado. Cerrado, no corre nada.
 local tick = 0
 frame:SetScript("OnUpdate", function(_, elapsed)
     tick = tick + elapsed
