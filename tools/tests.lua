@@ -437,6 +437,9 @@ test("RankedBoost por especialización: qué filas de rol salen", function()
     end
     eq(school("SHAMAN", 1), I.NATURE_POWER); eq(school("DRUID", 1), I.NATURE_POWER)
     eq(school("WARLOCK", 3), I.SHADOW_POWER); eq(school("MAGE", 3), I.FROST_POWER)
+    -- la fila se llama como su elixir
+    local function label(cls, tab) return Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, EB.Spec(cls, tab)), "SCHOOLPOWER").label end
+    eq(label("PRIEST", 3), "SHADOWPOWER"); eq(label("MAGE", 2), "FIREPOWER"); eq(label("MAGE", 3), "FROSTPOWER"); eq(label("SHAMAN", 1), "NATUREPOWER")
     -- druida feral: Swiftstrike Steak primero
     eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("DRUID", 2)), "FOOD").cells[1].item, I.SWIFTSTRIKE_STEAK)
 end)

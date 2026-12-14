@@ -188,13 +188,14 @@ EB.ITEM = {
     ELEMENTAL_PURGING   = { id = 250954, boss = true, roles = { CASTER = true } },   -- +105 daño con hechizos contra elementales
 
     -- Poder de una escuela (se suma a Greater Arcane)
-    SHADOW_POWER        = { id = 9264, schools = { SHADOW = true } },
-    FROST_POWER         = { id = 17708, schools = { FROST = true } },
+    -- `rowLabel`: la fila se llama como la escuela de su primer elixir («Shadow Power»...)
+    SHADOW_POWER        = { id = 9264, schools = { SHADOW = true }, rowLabel = "SHADOWPOWER" },
+    FROST_POWER         = { id = 17708, schools = { FROST = true }, rowLabel = "FROSTPOWER" },
     -- (21546 se llama «Elixir of Holy Power» en los datos de Forever, pero la guía de Wowhead
     -- Forever lo pone en Fuego: es el Greater Firepower de Classic)
-    HOLY_POWER          = { id = 21546, schools = { FIRE = true } },
-    FIRE_POWER          = { id = 6373, schools = { FIRE = true } },
-    NATURE_POWER        = { id = 250343, schools = { NATURE = true } },
+    HOLY_POWER          = { id = 21546, schools = { FIRE = true }, rowLabel = "FIREPOWER" },
+    FIRE_POWER          = { id = 6373, schools = { FIRE = true }, rowLabel = "FIREPOWER" },
+    NATURE_POWER        = { id = 250343, schools = { NATURE = true }, rowLabel = "NATUREPOWER" },
 }
 
 local I = EB.ITEM

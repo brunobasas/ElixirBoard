@@ -4,6 +4,8 @@
 
 - **Auctionator shopping list.** With the auction house open and Auctionator loaded, a small coin button shows next to the collapse button: it creates the "ElixirBoard" shopping list with the recommended item of each row you don't carry and searches it. Also `/eb shop` (`/eb compra`) anytime. Outside the auction house the panel doesn't change.
 - **Brilliant Wizard Oil can't be crafted in WoW Forever yet:** it stays in the Weapon row, but last, never as the recommended item and never in the shopping list. Wizard Oil comes first for casters.
+- **The school elixir row is named after your spec's elixir:** Shadow Power, Firepower, Frost Power or Nature Power (it used to say "School Power").
+- **Auctionator:** a single "ElixirBoard" list (no extra temporary list); the chat line names the items in it.
 - **The panel collapses towards its anchor.** Options > General > Collapse: Auto (default) puts the collapse button on the outer side, depending on which half of the screen the panel is in, and the inner edge stays put when you collapse it; Left or Right fix the button's side. The panel no longer jumps when it sits against the edge of the screen.
 
 ## 1.0.4

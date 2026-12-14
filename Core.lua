@@ -476,6 +476,8 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
                     end
                 end
             end
+            -- Poder de escuela: la fila se llama como su elixir («Shadow Power», «Firepower»...)
+            if mine[1] and mine[1].rowLabel then row.label = mine[1].rowLabel end
             -- Pociones y piedras (`stock`): no hay buff que mirar, basta con llevar alguna: ✓
             if g.stock and row.status == "ready" then row.status = "active" end
             -- Lo ocupa un buff de clase (Intelecto Arcano, Espíritu Divino): ✓ con su icono

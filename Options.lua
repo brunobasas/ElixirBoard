@@ -70,7 +70,20 @@ end
 ---------------------------------------------------------------------------
 local SCALE_STEPS = { 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5 }
 
-local function GroupLabel(key) return L["G_" .. key] end
+local function GroupLabel(key)
+    -- (poder de escuela: con el nombre del elixir de tu especialización, como en el panel)
+    if key == "SCHOOLPOWER" and EB.FilterSpec then
+        local spec = EB.FilterSpec()
+        for _, g in ipairs(EB.GROUPS) do
+            if g.key == key then
+                for _, item in ipairs(g.items) do
+                    if item.rowLabel and EB.ItemFits(item, spec) then return L["G_" .. item.rowLabel] end
+                end
+            end
+        end
+    end
+    return L["G_" .. key]
+end
 
 local function BuildOptions(cat)
     local list = {}
