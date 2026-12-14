@@ -167,6 +167,7 @@ EB.ITEM = {
     GREATER_NATURE_PROT = { id = 13458, boss = true },
     GREATER_SHADOW_PROT = { id = 13459, boss = true },
     GREATER_ARCANE_PROT = { id = 13461, boss = true },
+    MAGIC_RES_POTION    = { id = 9036, boss = true, roles = { TANK = true } },   -- RankedBoost: tanques
     GREATER_HOLY_PROT   = { id = 13460, boss = true },
     LIMITED_INVULN      = { id = 3387, boss = true },
     FREE_ACTION         = { id = 5634, boss = true },
@@ -240,7 +241,7 @@ EB.GROUPS = {
       items = { I.MAJOR_SPELLBLAST, I.MAJOR_FRENZY, I.MIGHTY_RAGE, I.GREAT_RAGE, I.STONESHIELD, I.MAJOR_MANA,
                 I.MAJOR_REJUV, I.MAJOR_HEALING, I.MAJOR_DISC_HEAL, I.MAJOR_MENDERS,
                 I.GREATER_FIRE_PROT, I.GREATER_FROST_PROT, I.GREATER_NATURE_PROT, I.GREATER_SHADOW_PROT,
-                I.GREATER_ARCANE_PROT, I.GREATER_HOLY_PROT, I.LIMITED_INVULN, I.FREE_ACTION, I.LIVING_ACTION,
+                I.GREATER_ARCANE_PROT, I.GREATER_HOLY_PROT, I.MAGIC_RES_POTION, I.LIMITED_INVULN, I.FREE_ACTION, I.LIVING_ACTION,
                 I.SWIFTNESS, I.CAUSTIC_SMOG, I.VENOMOUS_BLOOD, I.DRAGONFIRE, I.DEMON_SLAYING, I.BEAST_SLAYING,
                 I.ELEMENTAL_PURGING } },
     { key = "EXPLOSIVE",   optIn = true, stock = true, note = true,
