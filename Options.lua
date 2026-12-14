@@ -154,6 +154,9 @@ local function BuildOptions(cat)
         list[#list + 1] = { label = L.OPT_RAID_READY, desc = L.OPT_RAID_READY_DESC, small = true,
             get = function() return not DB().raidNoReadyCheck end,
             set = function(on) DB().raidNoReadyCheck = (not on) or nil end }
+        list[#list + 1] = { label = L.OPT_RAID_CLASSBG, desc = L.OPT_RAID_CLASSBG_DESC, small = true,
+            get = function() return not DB().raidNoClassBg end,
+            set = function(on) DB().raidNoClassBg = (not on) or nil if EB.RefreshRaid then EB.RefreshRaid() end end }
         list[#list + 1] = { label = L.OPT_RAID_SHARE, desc = L.OPT_RAID_SHARE_DESC,
             get = function() return not DB().noShare end,
             set = function(on) DB().noShare = (not on) or nil end }

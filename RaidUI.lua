@@ -283,7 +283,7 @@ local function Paint()
         r:SetWidth(colW)
         -- Fondo con el color de su clase, suave (como MRT); alternando un poco para seguir la fila
         local color = (RAID_CLASS_COLORS or {})[p.class]
-        if color then r.bg:SetColorTexture(color.r, color.g, color.b, line % 2 == 1 and 0.16 or 0.11)
+        if color and not ElixirBoardCharDB.raidNoClassBg then r.bg:SetColorTexture(color.r, color.g, color.b, line % 2 == 1 and 0.16 or 0.11)
         else r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0) end
         local name = p.name
         if p.offline then name = name .. " |cff999999(" .. L.RAID_OFFLINE .. ")|r"
