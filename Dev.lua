@@ -53,7 +53,6 @@ local realState = EB.DefaultState
 function EB.DefaultState()
     local state = realState()
     if not EB.fake then return state end
-    state.count = FakeCount
     state.weapon = { main = 52 * 60, off = 47 * 60 }
     -- El mejor de cada fila que deja buff, como si estuviera puesto
     local now = GetTime and GetTime() or 0
@@ -61,6 +60,19 @@ function EB.DefaultState()
     local plain = { count = FakeCount, itemSpell = state.itemSpell, spellName = state.spellName,
         itemName = state.itemName, auras = { byId = {}, byName = {} }, weapon = {}, now = now }
     local rows = EB.BuildBoard(plain, EB.VisibleGroups(), EB.FilterSpec(), nil)
+    -- Para que parezca real: el primero de cada fila lo llevas; de los demás, algunos no (en gris)
+    local first = {}
+    for _, row in ipairs(rows) do
+        local c = row.cells[1]
+        if c then
+            first[c.item.id] = true
+            for _, a in ipairs(c.item.alt or {}) do first[a] = true end
+        end
+    end
+    state.count = function(id)
+        if first[id] or id % 5 >= 2 then return FakeCount(id) end
+        return 0
+    end
     for i, row in ipairs(rows) do
         local g = row.group
         local cell = row.cells[1]
