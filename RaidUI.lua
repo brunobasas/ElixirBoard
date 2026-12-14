@@ -5,14 +5,15 @@ local L = EB.L
 
 local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
 local NAME_W, SPEC_W, COUNT_W = 150, 20, 36   -- (nombres de dos palabras: si no caben, «...» y entero al pasar el ratón)
-local CELL_W = 46   -- (ancho de cada columna: cabe su nombre encima)
+local CELL_W = 24   -- (ancho de cada columna: el icono; el nombre va encima en diagonal)
+local HEAD_TILT = math.rad(30)   -- (cabeceras inclinadas, como MRT)
 local MARK_W = 18   -- (✓ / ✗ / ? delante del nombre)
 local VERDICT_TEX = {
     ok      = "Interface\\RaidFrame\\ReadyCheck-Ready",
     missing = "Interface\\RaidFrame\\ReadyCheck-NotReady",
     unknown = "Interface\\RaidFrame\\ReadyCheck-Waiting",
 }
-local HEAD_H = 24     -- (tira de iconos de cabecera de las columnas)
+local HEAD_H = 34     -- (tira de cabeceras en diagonal)
 local PER_COL = 20    -- (más de 20: dos columnas de 20; caben los 40 sin rueda)
 local COL_GAP = 16
 local STATUS_TEX = {
@@ -249,11 +250,14 @@ local function GetHeader(i)
     if h then return h end
     -- (texto, como MRT: «Frasco», «Elixires»...)
     h = CreateFrame("Frame", nil, frame)
+    -- (la cabecera es un texto girado que sale de la esquina de abajo a la izquierda de su
+    -- columna hacia arriba a la derecha; sin giro en el cliente, recto)
     h:SetSize(CELL_W, 14)
     h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    h.text:SetAllPoints()
-    h.text:SetJustifyH("CENTER")
+    h.text:SetPoint("BOTTOMLEFT", 4, 0)
+    h.text:SetJustifyH("LEFT")
     h.text:SetWordWrap(false)
+    if h.text.SetRotation then pcall(h.text.SetRotation, h.text, HEAD_TILT) end
     headers[i] = h
     return h
 end
@@ -331,12 +335,13 @@ local function Paint()
             h.cat = cat
             h.text:SetText(L[cat.label])
             h:ClearAllPoints()
-            h:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP) + NAME_W + SPEC_W + COUNT_W + (j - 1) * CELL_W, -32)
+            h:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", PAD + col * (colW + COL_GAP) + NAME_W + SPEC_W + COUNT_W + (j - 1) * CELL_W, -30 - HEAD_H)
             h:Show()
         end
     end
     for i = nh + 1, #headers do headers[i]:Hide() end
-    frame:SetWidth(math.max(300, PAD * 2 + cols * colW + (cols - 1) * COL_GAP))
+    -- (+ sitio a la derecha para la última cabecera inclinada)
+    frame:SetWidth(math.max(300, PAD * 2 + cols * colW + (cols - 1) * COL_GAP + 30))
     local footer = string.format(L.RAID_FOOTER, withAddon, #roster)
     if #roster == 0 then footer = L.RAID_EMPTY end
     frame.footer:SetText(footer)
