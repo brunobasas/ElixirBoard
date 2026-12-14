@@ -820,6 +820,26 @@ test("banda: columnas por tipo y cada celda enseña la peor", function()
     eq(cells.WEAPON.status, "unknown"); eq(#cells.WEAPON.rows, 2)
 end)
 
+test("banda: con dos armas la columna Arma cuenta las dos manos", function()
+    local function remote(offHand, offCode)
+        local spec = EB.Spec("ROGUE", 1); spec.offHand = offHand
+        local msg = EB.EncodeStatus("1", offHand, { { key = "WEAPON", status = "active" },
+            { key = "POISON", status = offCode } }, {})
+        local state = { count = function() return 0 end, itemSpell = function() end, spellName = function() end,
+            itemName = function() end, auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
+        local rows = EB.MergeStatus(EB.Summarize(state, spec, true), EB.DecodeStatus(msg), false)
+        return EB.RaidCells({ rows = rows }).WEAPON
+    end
+    local two = remote(true, "missing")
+    eq(#two.rows, 2); eq(two.status, "missing")
+    local labels = {}
+    for _, r in ipairs(two.rows) do labels[#labels + 1] = r.label end
+    eq(labels[1], "MAINHAND"); eq(labels[2], "OFFHAND")
+    eq(remote(true, "active").status, "active")
+    local one = remote(false, "missing")
+    eq(#one.rows, 1); eq(one.status, "active")
+end)
+
 test("banda: marca junto al nombre (todo, falta, sin datos)", function()
     eq(EB.RaidVerdict({ total = 2, ok = 2, rows = { { status = "active" }, { status = "active" } } }), "ok")
     eq(EB.RaidVerdict({ total = 2, ok = 1, rows = { { status = "active" }, { status = "ready" } } }), "missing")

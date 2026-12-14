@@ -133,6 +133,8 @@ function EB.DemoRaidRoster()
         local name, classFile, choice, source, how = d[1], d[2], d[3], d[4], d[5]
         if overrides[name] then choice, source = overrides[name], "manual" end
         local spec = EB.SpecFromChoice(classFile, choice) or EB.Spec(classFile, 1)
+        -- Dos armas: pícaros y guerreros Furia (la columna Arma cuenta las dos manos)
+        spec.offHand = classFile == "ROGUE" or (classFile == "WARRIOR" and choice == "2")
         local state = { count = function() return 0 end, itemSpell = none, spellName = none, itemName = none,
             auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
         local hasAddon = d[4] == "addon"
@@ -159,6 +161,12 @@ function EB.DemoRaidRoster()
         -- (algunos sin piedra de salud: la columna es informativa, no les hace fallar)
         for _, r in ipairs(rows) do
             if r.key == "STONES" and #list % 4 == 1 and r.status == "active" then r.status = "missing" end
+        end
+        -- (a algunos de dos armas les falta solo la mano izquierda: la celda sale en ✗)
+        if spec.offHand and #list % 3 == 0 then
+            for _, r in ipairs(rows) do
+                if r.key == "POISON" and r.status == "active" then r.status = "missing" end
+            end
         end
         if how == "most" then
             for j = #rows, 1, -1 do
