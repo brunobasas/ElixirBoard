@@ -204,7 +204,8 @@ local I = EB.ITEM
 -- `classBuff`: con ese buff puesto, la fila sale con ✓ y el icono del hechizo.
 EB.GROUPS = {
     { key = "STRENGTH",    items = { I.JUJU_POWER, I.GREATER_STRENGTH, I.GRIZZLY, I.BRUTE_FORCE }, note = true },
-    { key = "AGILITY",     items = { I.MONGOOSE, I.GREATER_AGILITY, I.CUNNING },
+    -- (tanques: fila opcional, desactivada por defecto; Opciones > Filas)
+    { key = "AGILITY",     optInFor = { TANK = true }, items = { I.MONGOOSE, I.GREATER_AGILITY, I.CUNNING },
       -- Pícaro, cazador y druida: una sola fila «Agilidad + 2% crítico» (el Mongoose ocupa las dos)
       merge = { key = "CRIT", label = "AGICRIT", classes = { ROGUE = true, HUNTER = true, DRUID = true } } },
     { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.FEROCITY, I.OWL, I.SAGES, I.WHALE }, note = true },
@@ -273,11 +274,13 @@ EB.GROUPS = {
 -- comida, pociones...) sin nada de la lista no sale. `noKit` en una fila: sale igual.
 local STR_MELEE = { I.FLASK_TITANS, I.GRIZZLY, I.DISTILLED_FW, I.DUMPLINGS, I.ELEMENTAL_STONE,
                     I.MAJOR_FRENZY, I.MIGHTY_RAGE }
-local TANK_KIT  = { I.FLASK_TITANS, I.PHALANX, I.TROLLS_BLOOD, I.BRUTE_FORCE, I.TURTLE_STEW,
+-- (Mongoose: no está en la lista de RankedBoost, pero sí en la tabla de tanque de Wowhead
+-- Forever; a petición de los usuarios, fila de Agilidad para todos los tanques)
+local TANK_KIT  = { I.FLASK_TITANS, I.PHALANX, I.TROLLS_BLOOD, I.BRUTE_FORCE, I.MONGOOSE, I.TURTLE_STEW,
                     I.STONESHIELD, I.GREATER_FIRE_PROT }
 -- Paladín protección: amenaza con daño Sagrado, así que además Greater Arcane (fila de poder
 -- con hechizos). La comida de aguante sigue primero; la de poder con hechizos sale detrás.
-local PROT_PALADIN_KIT = { I.FLASK_TITANS, I.PHALANX, I.GREATER_ARCANE, I.HOLY_POWER, I.TROLLS_BLOOD, I.BRUTE_FORCE,
+local PROT_PALADIN_KIT = { I.FLASK_TITANS, I.PHALANX, I.MONGOOSE, I.GREATER_ARCANE, I.HOLY_POWER, I.TROLLS_BLOOD, I.BRUTE_FORCE,
                            I.TURTLE_STEW, I.STONESHIELD, I.GREATER_FIRE_PROT }
 local HEAL_KIT  = { I.FLASK_WISDOM, I.GREATER_CLERIC, I.GREATER_MAGEBLOOD, I.OWL, I.SAGES_TEA,
                     I.BRILLIANT_MANA, I.MAJOR_MENDERS, I.MAJOR_MANA, I.DARK_RUNE }

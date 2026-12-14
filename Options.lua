@@ -149,8 +149,9 @@ local function BuildOptions(cat)
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
+        local role = EB.CurrentRole()
         for _, g in ipairs(EB.GROUPS) do
-            if g.optIn then
+            if EB.IsOptIn(g, role) then
                 list[#list + 1] = { label = GroupLabel(g.key), small = true, desc = L.OPT_OPTIN,
                     get = function() return (DB().optIn or {})[g.key] end,
                     set = function(on) SetIn("optIn", g.key, on) end }

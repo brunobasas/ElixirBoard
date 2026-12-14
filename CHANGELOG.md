@@ -1,5 +1,9 @@
 # ElixirBoard
 
+## 1.0.8
+
+- **Agility row for tanks (optional).** Warriors, Protection paladins and bear druids can turn on an Agility row in Options > Rows, with Elixir of the Mongoose first (armor, dodge and crit), then Greater Agility and Cunning. It's off by default, so tanks who don't use it never see it as missing.
+
 ## 1.0.7
 
 - **Elixir of Holy Power is Holy, not Fire.** In WoW Forever item 21546 gives +40 Holy damage (it was Greater Firepower in Classic). It no longer shows for fire mages or destruction warlocks; Protection paladins get it in a "Holy Power" row.

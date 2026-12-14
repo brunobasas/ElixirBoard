@@ -306,6 +306,16 @@ test("RankedBoost por especialización: lo primero de cada fila", function()
     eq(first("WARRIOR", 3, "TANK", "HEALTHREGEN"), I.TROLLS_BLOOD)
     eq(first("WARRIOR", 3, "TANK", "FOOD"), I.TURTLE_STEW)
     eq(first("WARRIOR", 3, "TANK", "POTION"), I.STONESHIELD)
+    -- todos los tanques: fila de Agilidad con Mongoose primero (y Mongoose en una sola fila)
+    for _, c in ipairs({ { "WARRIOR", 3 }, { "PALADIN", 2 }, { "DRUID", "2:TANK" } }) do
+        local spec = c[1] == "DRUID" and EB.SpecFromChoice("DRUID", "2:TANK") or EB.Spec(c[1], c[2])
+        local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, spec)
+        local n, agi = 0, nil
+        for _, row in ipairs(rows) do
+            for _, cell in ipairs(row.cells) do if cell.item == I.MONGOOSE then n = n + 1 agi = row end end
+        end
+        eq(n, 1, c[1]); eq(agi.cells[1].item, I.MONGOOSE, c[1])
+    end
     -- paladín protección: además Greater Arcane y comida de poder con hechizos (detrás de la de aguante)
     eq(first("PALADIN", 2, "TANK", "SPELLPOWER"), I.GREATER_ARCANE)
     eq(first("PALADIN", 2, "TANK", "FOOD"), I.TURTLE_STEW)
@@ -491,7 +501,7 @@ test("RankedBoost por especialización: qué filas de rol salen", function()
     eq(keys("DRUID", 2, "MELEE"), "ATTACKPOWER STRENGTH", "feral gato")
     eq(keys("ROGUE", 1, "MELEE"), "AGILITY ATTACKPOWER", "pícaro")
     eq(keys("HUNTER", 2, "RANGED"), "AGILITY", "cazador")
-    eq(keys("WARRIOR", 3, "TANK"), "ARTHAS HEALTHREGEN MAXHEALTH STRENGTH", "tanque (Phalanx en Salud)")
+    eq(keys("WARRIOR", 3, "TANK"), "AGILITY ARTHAS HEALTHREGEN MAXHEALTH STRENGTH", "tanque (Phalanx en Salud)")
     eq(keys("MAGE", 1, "CASTER"), "CRIT SPELLPOWER", "mago arcano")
     eq(keys("MAGE", 3, "CASTER"), "CRIT SCHOOLPOWER SPELLPOWER", "mago escarcha")
     eq(keys("PRIEST", 3, "CASTER"), "CRIT SCHOOLPOWER SPELLPOWER", "sombra")
@@ -591,6 +601,18 @@ test("rol en las opciones: Auto por talentos; a mano, sin «Todo»", function()
     ElixirBoardCharDB.showBoss = true; ElixirBoardCharDB.hidden = { FOOD = true }
     v = EB.VisibleGroups(); assert(not v.FOOD)
     assert(Cell(Row(EB.BuildBoard(State(), v, EB.FilterSpec()), "POTION"), I.FREE_ACTION), "situacionales con la opción")
+    ElixirBoardCharDB = nil
+end)
+
+test("agilidad de los tanques: opcional (apagada salvo que la actives); para el resto, normal", function()
+    ElixirBoardCharDB = {}
+    EB.SetRole("TANK")
+    assert(not EB.VisibleGroups().AGILITY, "tanque: sin agilidad por defecto")
+    ElixirBoardCharDB.optIn = { AGILITY = true }
+    assert(EB.VisibleGroups().AGILITY, "tanque: con la opción")
+    ElixirBoardCharDB = {}
+    EB.SetRole("MELEE")
+    assert(EB.VisibleGroups().AGILITY, "melee: agilidad normal")
     ElixirBoardCharDB = nil
 end)
 

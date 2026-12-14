@@ -616,14 +616,22 @@ end
 
 -- Filas a la vista: las del rol (o todas con «Todo»), sin las escondidas en las opciones
 -- y sin las situacionales (`boss`) si no están activadas.
+-- ¿La fila es opcional (desactivada salvo que la actives) para este rol? `optInFor`: solo
+-- para esos roles (la Agilidad de los tanques: quien no la usa no la ve en ✗)
+function EB.IsOptIn(g, role)
+    return g.optIn or (g.optInFor ~= nil and g.optInFor[role] == true)
+end
+
 function EB.VisibleGroups()
     local db = ElixirBoardCharDB or {}
-    local base = EB.ROLE_GROUPS[(EB.CurrentRole())]
+    local role = EB.CurrentRole()
+    local base = EB.ROLE_GROUPS[role]
     local hidden = db.hidden or {}
     local set = {}
     for _, g in ipairs(EB.GROUPS) do
         -- (`optIn`: escondida salvo que la actives en las opciones, ElixirBoardCharDB.optIn)
-        local on = g.optIn and (db.optIn or {})[g.key] or (not g.optIn and not hidden[g.key])
+        local on
+        if EB.IsOptIn(g, role) then on = (db.optIn or {})[g.key] else on = not hidden[g.key] end
         if (not base or base[g.key]) and on then
             set[g.key] = true
         end
