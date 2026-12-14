@@ -219,7 +219,7 @@ EB.GROUPS = {
     { key = "MAXHEALTH",   optIn = true, items = { I.PHALANX, I.GREATER_FORT }, note = true,
       classBuff = true, ext = { 1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564 } },   -- Palabra de poder/Rezo de entereza
     { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
-    { key = "MANAREGEN",   items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.WICKED_REGEN }, note = true },
+    { key = "MANAREGEN",   raidOptionalFor = { CASTER = true }, items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.WICKED_REGEN }, note = true },
     { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
     { key = "ARTHAS",      optIn = true, items = { I.GIFT_OF_ARTHAS }, noKit = true },   -- (de la tabla de Bruno, no de RankedBoost)
     -- (Sin fila de daño físico: solo había Minor Force y Bogling Root, nada de nivel de banda)
@@ -288,7 +288,9 @@ local HEAL_KIT  = { I.FLASK_WISDOM, I.GREATER_CLERIC, I.GREATER_MAGEBLOOD, I.OWL
 local function CasterKit(...)
     local kit = { I.FLASK_SUPREME, I.GREATER_ARCANE }
     for _, item in ipairs({ ... }) do kit[#kit + 1] = item end
-    for _, item in ipairs({ I.OWL, I.LOBSTER_STEW, I.BRILLIANT_WIZARD, I.MAJOR_SPELLBLAST,
+    -- (Greater Mageblood: no está en la lista de RankedBoost; Bruno lo quiere para todos los
+    -- lanzadores, pero en el panel de banda no cuenta como obligatorio: `raidOptionalFor`)
+    for _, item in ipairs({ I.OWL, I.GREATER_MAGEBLOOD, I.LOBSTER_STEW, I.BRILLIANT_WIZARD, I.MAJOR_SPELLBLAST,
                             I.DEMONIC_RUNE, I.MAJOR_MANA }) do kit[#kit + 1] = item end
     return kit
 end

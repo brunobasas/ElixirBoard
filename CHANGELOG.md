@@ -2,6 +2,7 @@
 
 ## 1.0.8
 
+- **Mana regen row for all casters.** Shadow priests, mages, warlocks, elemental shamans and balance druids now see a Mana Regen row with Greater Mageblood first. It's on by default; turn it off in Options > Rows if you don't use it.
 - **Agility row for tanks (optional).** Warriors, Protection paladins and bear druids can turn on an Agility row in Options > Rows, with Elixir of the Mongoose first (armor, dodge and crit), then Greater Agility and Cunning. It's off by default, so tanks who don't use it never see it as missing.
 
 ## 1.0.7

@@ -322,6 +322,12 @@ test("RankedBoost por especialización: lo primero de cada fila", function()
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("PALADIN", 2)), "FOOD"), I.LOBSTER_STEW))
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("PALADIN", 2)), "WEAPON"), I.WIZARD_OIL))
     eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("WARRIOR", 3)), "SPELLPOWER"), nil)
+    -- lanzadores: fila de maná con Greater Mageblood primero; en el panel de banda, informativa
+    for _, c in ipairs({ { "PRIEST", 3 }, { "MAGE", 2 }, { "WARLOCK", 3 }, { "SHAMAN", 1 }, { "DRUID", 1 } }) do
+        eq(first(c[1], c[2], "CASTER", "MANAREGEN"), I.GREATER_MAGEBLOOD, c[1])
+    end
+    local mr; for _, g in ipairs(EB.GROUPS) do if g.key == "MANAREGEN" then mr = g end end
+    assert(EB.IsRaidOptional(mr, "CASTER")); assert(not EB.IsRaidOptional(mr, "HEALER"))
     local hp = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("PALADIN", 2)), "SCHOOLPOWER")
     eq(hp.cells[1].item, I.HOLY_POWER); eq(hp.label, "HOLYPOWER")
     eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("WARRIOR", 3)), "SCHOOLPOWER"), nil)
@@ -502,9 +508,9 @@ test("RankedBoost por especialización: qué filas de rol salen", function()
     eq(keys("ROGUE", 1, "MELEE"), "AGILITY ATTACKPOWER", "pícaro")
     eq(keys("HUNTER", 2, "RANGED"), "AGILITY", "cazador")
     eq(keys("WARRIOR", 3, "TANK"), "AGILITY ARTHAS HEALTHREGEN MAXHEALTH STRENGTH", "tanque (Phalanx en Salud)")
-    eq(keys("MAGE", 1, "CASTER"), "CRIT SPELLPOWER", "mago arcano")
-    eq(keys("MAGE", 3, "CASTER"), "CRIT SCHOOLPOWER SPELLPOWER", "mago escarcha")
-    eq(keys("PRIEST", 3, "CASTER"), "CRIT SCHOOLPOWER SPELLPOWER", "sombra")
+    eq(keys("MAGE", 1, "CASTER"), "CRIT MANAREGEN SPELLPOWER", "mago arcano")
+    eq(keys("MAGE", 3, "CASTER"), "CRIT MANAREGEN SCHOOLPOWER SPELLPOWER", "mago escarcha")
+    eq(keys("PRIEST", 3, "CASTER"), "CRIT MANAREGEN SCHOOLPOWER SPELLPOWER", "sombra")
     eq(keys("PRIEST", 2, "HEALER"), "CRIT HEALING MANAREGEN", "sacerdote sagrado")
     -- elixir de escuela de RankedBoost primero
     local function school(cls, tab)

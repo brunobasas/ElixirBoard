@@ -622,6 +622,12 @@ function EB.IsOptIn(g, role)
     return g.optIn or (g.optInFor ~= nil and g.optInFor[role] == true)
 end
 
+-- ¿En el panel de banda la fila es solo informativa (nunca cuenta como fallo) para este rol?
+-- Las opcionales siempre; además las de `raidOptionalFor` (el Mageblood de los lanzadores).
+function EB.IsRaidOptional(g, role)
+    return EB.IsOptIn(g, role) or (g.raidOptionalFor ~= nil and g.raidOptionalFor[role] == true)
+end
+
 function EB.VisibleGroups()
     local db = ElixirBoardCharDB or {}
     local role = EB.CurrentRole()
