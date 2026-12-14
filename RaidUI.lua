@@ -81,6 +81,18 @@ announceBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -4, 0)
 frame.footer = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 frame.footer:SetPoint("BOTTOMLEFT", PAD, 7)
 frame.footer:SetJustifyH("LEFT")
+-- (al pasar el ratón por el pie: qué se pierde sin el addon)
+local footerHit = CreateFrame("Frame", nil, frame)
+footerHit:SetPoint("TOPLEFT", frame.footer, "TOPLEFT", -2, 2)
+footerHit:SetPoint("BOTTOMRIGHT", frame.footer, "BOTTOMRIGHT", 2, -2)
+footerHit:EnableMouse(true)
+footerHit:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("ElixirBoard")
+    GameTooltip:AddLine(L.RAID_FOOTER_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+footerHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 ---------------------------------------------------------------------------
 -- Filas
@@ -348,7 +360,7 @@ local function Paint()
     for i = nh + 1, #headers do headers[i]:Hide() end
     -- (+ sitio a la derecha para la última cabecera inclinada)
     frame:SetWidth(math.max(300, PAD * 2 + cols * colW + (cols - 1) * COL_GAP + 30))
-    local footer = string.format(L.RAID_FOOTER, withAddon, #roster)
+    local footer = string.format(withAddon < #roster and L.RAID_FOOTER_SOME or L.RAID_FOOTER, withAddon, #roster)
     if #roster == 0 then footer = L.RAID_EMPTY end
     frame.footer:SetText(footer)
     -- Arriba, cuántos llevan todo (sin contar desconectados), como el «7/20» de MRT

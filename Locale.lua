@@ -190,6 +190,8 @@ local en = {
     RAID_COL_EXTRAS = "Extras",
     RAID_NODATA = "no data",
     RAID_FOOTER = "%d of %d with ElixirBoard",
+    RAID_FOOTER_SOME = "%d of %d with ElixirBoard: the rest don't show weapons or bags",
+    RAID_FOOTER_TIP = "Without ElixirBoard you only see their active buffs (flask, elixirs, food) and a guessed spec (grey icon). With it you also see their exact spec, weapon oil or stone, and the potions and healthstones they carry.",
     RAID_EMPTY = "Nobody in the group.",
 }
 
@@ -380,6 +382,8 @@ local es = {
     RAID_COL_EXTRAS = "Extras",
     RAID_NODATA = "sin datos",
     RAID_FOOTER = "%d de %d con ElixirBoard",
+    RAID_FOOTER_SOME = "%d de %d con ElixirBoard: los demás no muestran armas ni bolsas",
+    RAID_FOOTER_TIP = "Sin ElixirBoard solo se ven sus buffs puestos (frasco, elixires, comida) y una especialización deducida (icono gris). Con él se ve además su especialización exacta, el aceite o la piedra del arma y las pociones y piedras que lleva.",
     RAID_EMPTY = "No hay nadie en el grupo.",
 }
 
