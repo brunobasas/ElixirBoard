@@ -127,6 +127,7 @@ specBtn.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
 specBtn.arrow:SetRotation(-math.pi / 2)
 specBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
 local function PaintSpecButton()
+    specBtn:SetShown(not ElixirBoardCharDB.hideSpecButton)
     local c = EB.CurrentChoice()
     local compact = ElixirBoardCharDB.compact
     specBtn.icon:SetTexture(c and EB.ChoiceIcon(c) or QUESTION)
