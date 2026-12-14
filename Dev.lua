@@ -120,6 +120,9 @@ for i, name in ipairs(DEMO_NAMES) do
     local s = DEMO_SPECS[(i - 1) % #DEMO_SPECS + 1]
     DEMO_RAID[i] = { name, s[1], s[2], (i % 3 == 0) and "guess" or "addon", DEMO_HOW[(i * 7 - 1) % #DEMO_HOW + 1] }
 end
+-- Los dos Sombras caían siempre en «offline»: uno con todo y otro al que le falta algo
+DEMO_RAID[11][5], DEMO_RAID[31][5] = "all", "half"
+DEMO_RAID[17][5] = "offline"   -- (y que siga habiendo alguien desconectado)
 EB.DEMO_RAID = DEMO_RAID
 
 function EB.DemoRaidRoster()
