@@ -248,10 +248,7 @@ end
 -- Abrir / cerrar (nil: cambiar). El ready check lo abre con true.
 function EB.ShowRaid(show)
     if show == nil then show = not frame:IsShown() end
-    if show and not EB.RaidChannel() then
-        print("|cff66ccffElixirBoard|r " .. L.RAID_NOT_IN_GROUP)
-        return
-    end
+    -- (sin grupo también se abre, solo contigo: para verlo y probarlo)
     frame:SetShown(show)
     if show then
         EB.RequestRaidStatus()

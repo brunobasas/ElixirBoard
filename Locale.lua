@@ -178,7 +178,6 @@ local en = {
     RAID_FOOTER = "%d of %d with ElixirBoard",
     RAID_SCROLL = "mouse wheel for more",
     RAID_EMPTY = "Nobody in the group.",
-    RAID_NOT_IN_GROUP = "You are not in a group.",
 }
 
 local es = {
@@ -356,7 +355,6 @@ local es = {
     RAID_FOOTER = "%d de %d con ElixirBoard",
     RAID_SCROLL = "rueda del ratón para ver más",
     RAID_EMPTY = "No hay nadie en el grupo.",
-    RAID_NOT_IN_GROUP = "No estás en un grupo.",
 }
 
 local locale = GetLocale and GetLocale() or "enUS"
