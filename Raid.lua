@@ -45,7 +45,7 @@ function EB.Summarize(state, spec, remote)
         local items = {}
         for _, c in ipairs(row.cells) do items[#items + 1] = c.item.id end
         out[#out + 1] = { key = row.key, label = row.label or row.key, status = status, icon = RowIcon(row),
-            buffSpell = row.buffSpell, items = items, stock = row.group.stock }
+            buffSpell = row.buffSpell, items = items, stock = row.group.stock, weapon = row.group.weapon }
     end
     return out
 end
@@ -112,26 +112,42 @@ end
 ---------------------------------------------------------------------------
 -- Estado: "S1|<especialización>|<o si lleva arma en la izquierda>|KEY=x<id>,KEY=x..."
 -- x: a (puesto), A (puesto y lleva más), r (no puesto, lo lleva), m (no lo lleva)
--- <id>: el objeto que tiene puesto o lleva (para que el líder vea ese icono y no otro)
+-- <id>: el objeto que tiene puesto o lleva, solo si no es el primero de la fila (para que el
+-- líder vea ese icono y no otro). Al final, "|id:n,id:n": pociones y piedras que lleva y cuántas.
 local TO_CODE = { active = "a", ready = "r", missing = "m" }
+local MAX_MSG = 250
 
-function EB.EncodeStatus(choiceKey, offHand, rows, carries)
+function EB.EncodeStatus(choiceKey, offHand, rows, carries, bag)
     local parts = {}
     for _, r in ipairs(rows) do
         local c = TO_CODE[r.status]
         if c then
             if c == "a" and carries and carries[r.key] then c = "A" end
-            parts[#parts + 1] = r.key .. "=" .. c .. ((c ~= "m" and r.icon) and tostring(r.icon) or "")
+            local first = r.items and r.items[1]
+            local id = (c ~= "m" and r.icon and r.icon ~= first) and tostring(r.icon) or ""
+            parts[#parts + 1] = r.key .. "=" .. c .. id
         end
     end
-    return "S" .. PROTO .. "|" .. tostring(choiceKey) .. "|" .. (offHand and "o" or "") .. "|" .. table.concat(parts, ",")
+    local head = "S" .. PROTO .. "|" .. tostring(choiceKey) .. "|" .. (offHand and "o" or "") .. "|" .. table.concat(parts, ",") .. "|"
+    -- (lo que lleva, mientras quepa en un mensaje)
+    local items = {}
+    for _, b in ipairs(bag or {}) do
+        local piece = b.id .. ":" .. math.min(b.n, 999)
+        local len = #head + #table.concat(items, ",") + #piece + 1
+        if len > MAX_MSG then break end
+        items[#items + 1] = piece
+    end
+    return head .. table.concat(items, ",")
 end
 
--- → { choice, offHand, rows = { [KEY] = "a"|"A"|"r"|"m" } } o nil
+-- → { choice, offHand, rows = { [KEY] = "a"|"A"|"r"|"m" }, items = { [KEY] = id }, bag = { {id, n} } } o nil
 function EB.DecodeStatus(msg)
-    local proto, choice, flags, list = tostring(msg):match("^S(%d+)|([^|]*)|([^|]*)|(.*)$")
+    local proto, choice, flags, list, bagText = tostring(msg):match("^S(%d+)|([^|]*)|([^|]*)|([^|]*)|?(.*)$")
     if proto ~= PROTO or choice == "" then return nil end
-    local data = { choice = choice, offHand = flags:find("o", 1, true) ~= nil, rows = {} }
+    local data = { choice = choice, offHand = flags:find("o", 1, true) ~= nil, rows = {}, bag = {} }
+    for id, n in (bagText or ""):gmatch("(%d+):(%d+)") do
+        data.bag[#data.bag + 1] = { id = tonumber(id), n = tonumber(n) }
+    end
     data.items = {}
     for key, code, id in list:gmatch("(%u+)=(%a)(%d*)") do
         data.rows[key] = code
@@ -147,14 +163,18 @@ function EB.MyStatus()
     spec.showBoss = nil
     local rows = EB.Summarize(state, spec, false)
     -- ¿Llevo más del que tengo puesto? (para que el líder sepa si puedo renovarlo)
-    local carries = {}
+    -- y qué pociones y piedras llevo (para que el líder lo vea al pasar el ratón)
+    local carries, bag = {}, {}
     for _, row in ipairs(EB.BuildBoard(state, EB.EssentialGroups(spec.role), spec)) do
         for _, cell in ipairs(row.cells) do
-            if cell.count and cell.count > 0 then carries[row.key] = true end
+            if cell.count and cell.count > 0 then
+                carries[row.key] = true
+                if row.group.stock then bag[#bag + 1] = { id = cell.item.id, n = cell.count } end
+            end
         end
     end
     local c = EB.CurrentChoice()
-    return EB.EncodeStatus(c and c.key or tostring(spec.tab or 1), spec.offHand, rows, carries)
+    return EB.EncodeStatus(c and c.key or tostring(spec.tab or 1), spec.offHand, rows, carries, bag)
 end
 
 -- Junta lo leído desde fuera (`live`, buffs al momento) con lo que mandó su addon (`sent`):
@@ -206,6 +226,15 @@ function EB.AnnounceLines(players)
         lines[#lines + 1] = line
     end
     return lines
+end
+
+-- Sin el addon: solo las filas que se ven como buff (sin armas, pociones ni piedras)
+function EB.VisibleOnly(rows)
+    local out = {}
+    for _, r in ipairs(rows) do
+        if not (r.stock or r.weapon) then out[#out + 1] = r end
+    end
+    return out
 end
 
 -- Orden del panel: primero los que tienen más fallos; muertos y desconectados al final
@@ -338,6 +367,9 @@ function EB.RaidRoster()
                 itemName = EB.API_ItemName, auras = auras, weapon = {}, now = GetTime() }
             p.rows = EB.MergeStatus(EB.Summarize(state, spec, true), sent, p.far or p.offline)
             if p.offline then for _, r in ipairs(p.rows) do r.status = "unknown" end end
+            -- Sin el addon, armas y bolsas no se ven: esas filas no salen (no «?»)
+            if not sent then p.rows = EB.VisibleOnly(p.rows) end
+            p.bag = sent and sent.bag or nil
             p.ok, p.total = EB.CountOk(p.rows)
             p.hasAddon = sent ~= nil
             list[#list + 1] = p

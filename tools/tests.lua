@@ -796,4 +796,17 @@ test("banda: muertos y desconectados al final; solo lo que falta", function()
     eq(#EB.RaidIcons(p, false), 3); eq(#EB.RaidIcons(p, true), 4)
 end)
 
+test("banda: lo que lleva viaja en el mensaje y sin addon no salen armas ni bolsas", function()
+    local rows = { { key = "FLASK", status = "active" }, { key = "POTION", status = "active", stock = true } }
+    local d = EB.DecodeStatus(EB.EncodeStatus("2", false, rows, {}, { { id = 13444, n = 12 }, { id = 9421, n = 1 } }))
+    eq(#d.bag, 2); eq(d.bag[1].id, 13444); eq(d.bag[1].n, 12); eq(d.bag[2].id, 9421)
+    eq(d.rows.FLASK, "a")
+    -- (muchos objetos: se corta para no pasar de un mensaje)
+    local many = {}
+    for i = 1, 60 do many[i] = { id = 250000 + i, n = 20 } end
+    assert(#EB.EncodeStatus("2", false, rows, {}, many) <= 255)
+    local vis = EB.VisibleOnly({ { key = "FLASK" }, { key = "POTION", stock = true }, { key = "WEAPON", weapon = "main" } })
+    eq(#vis, 1); eq(vis[1].key, "FLASK")
+end)
+
 return results

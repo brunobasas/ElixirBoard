@@ -94,12 +94,38 @@ local function StatusText(r)
     return "|cff999999" .. L.RAID_ST_UNKNOWN .. "|r"
 end
 
+-- Lo que lleva en las bolsas (pociones, piedras, runas), que manda su ElixirBoard
+local function AddBag(p)
+    if not p.bag then
+        GameTooltip:AddLine(L.RAID_BAG_NONE, 0.6, 0.6, 0.6, true)
+        return
+    end
+    if #p.bag == 0 then GameTooltip:AddLine(L.RAID_BAG_EMPTY, 1, 0.3, 0.3) return end
+    GameTooltip:AddLine(L.RAID_BAG)
+    for _, b in ipairs(p.bag) do
+        local icon = EB.API_ItemIcon(b.id)
+        local name = EB.API_ItemName(b.id) or ("item:" .. b.id)
+        GameTooltip:AddDoubleLine((icon and ("|T" .. icon .. ":14|t ") or "") .. name, "x" .. b.n, 1, 1, 1, 1, 1, 1)
+    end
+end
+
 local function IconOnEnter(self)
     local r = self.rowData
     if not r then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(L["G_" .. (r.label or r.key)])
     GameTooltip:AddLine(StatusText(r))
+    if r.stock and self.player then AddBag(self.player) end
+    GameTooltip:Show()
+end
+
+local function NameOnEnter(self)
+    local p = self.player
+    if not p then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(p.name)
+    GameTooltip:AddLine(p.ok .. "/" .. p.total, 1, 1, 1)
+    AddBag(p)
     GameTooltip:Show()
 end
 
@@ -145,6 +171,12 @@ local function GetRow(i)
     r.name:SetPoint("LEFT", 0, 0)
     r.name:SetWidth(NAME_W)
     r.name:SetJustifyH("LEFT")
+    r.hit = CreateFrame("Frame", nil, r)   -- (ratón sobre el nombre: lo que lleva)
+    r.hit:SetPoint("TOPLEFT")
+    r.hit:SetSize(NAME_W, ROW_H)
+    r.hit:EnableMouse(true)
+    r.hit:SetScript("OnEnter", NameOnEnter)
+    r.hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
     r.spec = CreateFrame("Button", nil, r)
     r.spec:SetSize(16, 16)
     r.spec:SetPoint("LEFT", NAME_W, 0)
@@ -227,6 +259,7 @@ local function Paint()
         if color then r.name:SetTextColor(color.r, color.g, color.b) else r.name:SetTextColor(1, 1, 1) end
         r.name:SetAlpha((p.offline or p.far) and 0.5 or 1)
         r.spec.player = p
+        r.hit.player = p
         local c = { class = p.class, tree = p.spec.tab or 1, role = p.spec.role }
         c.extra = p.choice and p.choice:find(":", 1, true) ~= nil
         r.spec.icon:SetTexture(EB.ChoiceIcon(c))
@@ -236,6 +269,7 @@ local function Paint()
         r.count:SetText("|cff" .. hex .. p.ok .. "/" .. p.total .. "|r")
         for j, row in ipairs(icons[i]) do
             local b = GetIcon(r, j)
+            b.player = p
             PaintIcon(b, row)
             b:Show()
         end

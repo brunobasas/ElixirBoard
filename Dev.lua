@@ -155,7 +155,18 @@ function EB.DemoRaidRoster()
                 if rows[j].status == "active" then rows[j].status = "missing" break end
             end
         end
-        local p = { name = name, class = classFile, choice = choice, source = source, spec = spec, rows = rows,
+        if not hasAddon then rows = EB.VisibleOnly(rows) end
+        -- Lo que lleva (solo con el addon): unas cuantas de cada fila de pociones y piedras
+        local bag
+        if hasAddon and how ~= "none" then
+            bag = {}
+            for _, r in ipairs(rows) do
+                if r.stock and r.status == "active" then
+                    bag[#bag + 1] = { id = r.icon or r.items[1], n = 1 + (#list * 5 + #bag * 3) % 15 }
+                end
+            end
+        end
+        local p = { name = name, class = classFile, choice = choice, source = source, spec = spec, rows = rows, bag = bag,
             hasAddon = hasAddon, dead = how == "dead", offline = how == "offline", far = how == "far" }
         p.ok, p.total = EB.CountOk(rows)
         list[#list + 1] = p
