@@ -5,15 +5,15 @@ local L = EB.L
 
 local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
 local NAME_W, SPEC_W, COUNT_W = 150, 20, 36   -- (nombres de dos palabras: si no caben, «...» y entero al pasar el ratón)
-local CELL_W = 24   -- (ancho de cada columna: el icono; el nombre va encima en diagonal)
-local HEAD_TILT = math.rad(40)   -- (cabeceras inclinadas, como MRT; con menos se pisan)
+local CELL_W = 26   -- (ancho de cada columna: el icono; el nombre va encima en diagonal)
+local HEAD_TILT = math.rad(55)   -- (cabeceras inclinadas, como MRT; con menos se pisan)
 local MARK_W = 18   -- (✓ / ✗ / ? delante del nombre)
 local VERDICT_TEX = {
     ok      = "Interface\\RaidFrame\\ReadyCheck-Ready",
     missing = "Interface\\RaidFrame\\ReadyCheck-NotReady",
     unknown = "Interface\\RaidFrame\\ReadyCheck-Waiting",
 }
-local HEAD_H = 48     -- (tira de cabeceras en diagonal)
+local HEAD_H = 54     -- (tira de cabeceras en diagonal)
 local PER_COL = 20    -- (más de 20: dos columnas de 20; caben los 40 sin rueda)
 local COL_GAP = 16
 local STATUS_TEX = {
@@ -347,11 +347,10 @@ local function Paint()
             local h = GetHeader(nh)
             h.cat = cat
             h.text:SetText(L[cat.label])
-            -- El giro es sobre el centro del texto: se coloca el centro para que el texto
-            -- empiece en el centro de su columna y suba hacia la derecha
-            local w = h.text:GetStringWidth() or 0
+            -- (en Forever el giro es sobre el inicio del texto: se ancla su lado izquierdo justo
+            -- encima del centro del icono y sube hacia la derecha)
             h.text:ClearAllPoints()
-            h.text:SetPoint("CENTER", h, "BOTTOMLEFT", CELL_W / 2 + math.cos(HEAD_TILT) * w / 2, 3 + math.sin(HEAD_TILT) * w / 2)
+            h.text:SetPoint("LEFT", h, "BOTTOMLEFT", CELL_W / 2 - 2, 4)
             h:ClearAllPoints()
             h:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", PAD + col * (colW + COL_GAP) + NAME_W + SPEC_W + COUNT_W + (j - 1) * CELL_W, -30 - HEAD_H)
             h:Show()
