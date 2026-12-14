@@ -176,7 +176,6 @@ local en = {
     RAID_OFFLINE = "offline",
     RAID_DEAD = "dead",
     RAID_FOOTER = "%d of %d with ElixirBoard",
-    RAID_SCROLL = "mouse wheel for more",
     RAID_EMPTY = "Nobody in the group.",
 }
 
@@ -353,7 +352,6 @@ local es = {
     RAID_OFFLINE = "desconectado",
     RAID_DEAD = "muerto",
     RAID_FOOTER = "%d de %d con ElixirBoard",
-    RAID_SCROLL = "rueda del ratón para ver más",
     RAID_EMPTY = "No hay nadie en el grupo.",
 }
 

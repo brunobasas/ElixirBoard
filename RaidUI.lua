@@ -5,7 +5,8 @@ local L = EB.L
 
 local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
 local NAME_W, SPEC_W, COUNT_W = 96, 20, 36
-local MAX_ROWS = 25   -- (con más jugadores, rueda del ratón)
+local PER_COL = 20    -- (más de 20: dos columnas de 20; caben los 40 sin rueda)
+local COL_GAP = 16
 local STATUS_TEX = {
     active  = "Interface\\RaidFrame\\ReadyCheck-Ready",
     ready   = "Interface\\RaidFrame\\ReadyCheck-Waiting",
@@ -20,7 +21,6 @@ frame:SetFrameStrata("MEDIUM")
 frame:SetClampedToScreen(true)
 frame:SetMovable(true)
 frame:EnableMouse(true)
-frame:EnableMouseWheel(true)
 frame:RegisterForDrag("LeftButton")
 frame:Hide()
 if frame.SetBackdrop then
@@ -77,7 +77,6 @@ frame.footer:SetJustifyH("LEFT")
 -- Filas
 ---------------------------------------------------------------------------
 local rowFrames = {}
-local offset = 0
 local roster = {}
 
 local function StatusText(r)
@@ -190,16 +189,20 @@ local function Paint()
     frame:SetScale(ElixirBoardCharDB.scale or 1)
     local maxIcons = 0
     for _, p in ipairs(roster) do maxIcons = math.max(maxIcons, #p.rows) end
-    offset = math.max(0, math.min(offset, #roster - MAX_ROWS))
-    local shown = math.min(#roster, MAX_ROWS)
+    local colW = NAME_W + SPEC_W + COUNT_W + maxIcons * (ICON + GAP)
+    local cols = #roster > PER_COL and 2 or 1
+    local perCol = cols == 2 and math.ceil(#roster / 2) or #roster
+    local shown = #roster
     local withAddon = 0
     for _, p in ipairs(roster) do if p.hasAddon then withAddon = withAddon + 1 end end
     for i = 1, shown do
-        local p = roster[i + offset]
+        local p = roster[i]
         local r = GetRow(i)
+        local col, line = math.floor((i - 1) / math.max(1, perCol)), (i - 1) % math.max(1, perCol)
         r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", PAD, -30 - (i - 1) * ROW_H)
-        r:SetPoint("RIGHT", -PAD, 0)
+        r:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP), -30 - line * ROW_H)
+        r:SetWidth(colW)
+        r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0)
         local color = (RAID_CLASS_COLORS or {})[p.class]
         local name = p.name
         if p.offline then name = name .. " |cff999999(" .. L.RAID_OFFLINE .. ")|r"
@@ -224,18 +227,12 @@ local function Paint()
         r:Show()
     end
     for i = shown + 1, #rowFrames do rowFrames[i]:Hide() end
-    frame:SetWidth(math.max(300, PAD * 2 + NAME_W + SPEC_W + COUNT_W + maxIcons * (ICON + GAP)))
+    frame:SetWidth(math.max(300, PAD * 2 + cols * colW + (cols - 1) * COL_GAP))
     local footer = string.format(L.RAID_FOOTER, withAddon, #roster)
-    if #roster > MAX_ROWS then footer = footer .. "  ·  " .. L.RAID_SCROLL end
     if #roster == 0 then footer = L.RAID_EMPTY end
     frame.footer:SetText(footer)
-    frame:SetHeight(30 + math.max(1, shown) * ROW_H + 26)
+    frame:SetHeight(30 + math.max(1, perCol) * ROW_H + 26)
 end
-
-frame:SetScript("OnMouseWheel", function(_, delta)
-    offset = offset - delta * 3
-    Paint()
-end)
 
 function EB.RefreshRaid()
     if not frame:IsShown() then return end
