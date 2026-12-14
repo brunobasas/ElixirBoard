@@ -1,4 +1,5 @@
 -- Grupos de buffs según la tabla de Wowhead para WoW Forever ("Stat / Pick One / Notes").
+-- Solo consumibles de banda de nivel alto (regla de Bruno): nada de rangos menores.
 -- Solo cuenta un buff por grupo. Un objeto que sale en dos grupos (Mongoose, Grizzly,
 -- Phalanx, Wicked Regeneration) ocupa los dos y choca con lo que haya en cualquiera.
 -- IDs de objeto: tools/wago/ItemSparse_forever.csv de Crafter's Journal (datos de Forever)
@@ -43,7 +44,7 @@ EB.ITEM = {
     LESSER_MAGEBLOOD  = { id = 250340 },
     MINOR_MAGEBLOOD   = { id = 250339 },
     WICKED_REGEN      = { id = 250336 },
-    TROLLS_BLOOD      = { id = 3826, alt = { 20004, 3388, 3382 } },
+    TROLLS_BLOOD      = { id = 20004, alt = { 3826 } },   -- Major (y Mighty)
     MINOR_FORCE       = { id = 247755 },
     BOGLING_ROOT      = { id = 5206 },
 
@@ -198,16 +199,16 @@ EB.GROUPS = {
     { key = "AGILITY",     items = { I.MONGOOSE, I.GREATER_AGILITY, I.CUNNING } },
     { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.FEROCITY, I.OWL, I.SAGES, I.WHALE }, note = true },
     { key = "ATTACKPOWER", items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
-    { key = "SPELLPOWER",  items = { I.GREATER_ARCANE, I.ARCANE, I.LESSER_ARCANE, I.MINOR_ARCANE } },
+    { key = "SPELLPOWER",  items = { I.GREATER_ARCANE } },
     { key = "HEALING",     items = { I.GREATER_CLERIC }, note = true },
-    { key = "INTELLECT",   items = { I.GREATER_INTELLECT, I.INTELLECT, I.LESSER_INTELLECT }, note = true, classBuff = true,
+    { key = "INTELLECT",   items = { I.GREATER_INTELLECT }, note = true, classBuff = true,
       ext = { 1459, 1460, 1461, 10156, 10157, 23028 } },          -- Intelecto Arcano, Luminosidad Arcana
     { key = "SPIRIT",      items = { I.GREATER_SPIRIT }, note = true, classBuff = true,
       ext = { 14752, 14818, 14819, 27841, 27681 } },              -- Espíritu Divino, Rezo de Espíritu
-    { key = "MAXHEALTH",   optIn = true, items = { I.PHALANX, I.GREATER_FORT, I.FORTITUDE, I.LESSER_FORT, I.MINOR_FORT }, note = true,
+    { key = "MAXHEALTH",   optIn = true, items = { I.PHALANX, I.GREATER_FORT }, note = true,
       classBuff = true, ext = { 1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564 } },   -- Palabra de poder/Rezo de entereza
     { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
-    { key = "MANAREGEN",   items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.LESSER_MAGEBLOOD, I.MINOR_MAGEBLOOD, I.WICKED_REGEN }, note = true },
+    { key = "MANAREGEN",   items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.WICKED_REGEN }, note = true },
     { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
     -- (Sin fila de daño físico: solo había Minor Force y Bogling Root, nada de nivel de banda)
     { key = "SCHOOLPOWER", items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
@@ -216,9 +217,8 @@ EB.GROUPS = {
                                      I.FLASK_CHROMATIC, I.FLASK_PETRIFICATION } },
     -- `weapon`: no es un aura, es un encantamiento temporal del arma (GetWeaponEnchantInfo)
     { key = "WEAPON",      weapon = "main", note = true,
-      items = { I.BRILLIANT_WIZARD, I.WIZARD_OIL, I.LESSER_WIZARD, I.BRILLIANT_MANA, I.LESSER_MANA_OIL,
-                I.SHADOW_OIL, I.FROST_OIL, I.ELEMENTAL_STONE, I.DENSE_SHARPENING, I.DENSE_WEIGHT,
-                I.SOLID_SHARPENING, I.SOLID_WEIGHT } },
+      items = { I.BRILLIANT_WIZARD, I.WIZARD_OIL, I.BRILLIANT_MANA, I.LESSER_MANA_OIL,
+                I.SHADOW_OIL, I.FROST_OIL, I.ELEMENTAL_STONE, I.DENSE_SHARPENING, I.DENSE_WEIGHT } },
     { key = "POISON",      weapon = "off", classes = { ROGUE = true }, note = true,
       items = { I.INSTANT_POISON, I.DEADLY_POISON, I.WOUND_POISON, I.CRIPPLING_POISON, I.MINDNUMBING } },
     -- La comida da «Bien alimentado» (u otro nombre), no el hechizo del objeto: se mira por los buffs
@@ -238,7 +238,7 @@ EB.GROUPS = {
     -- juntas (2 min); piedras de salud, runas y gemas de maná comparten otra (2 min).
     -- `boss` en un objeto: situacional, solo sale con la opción «Consumibles situacionales».
     { key = "POTION",      stock = true, note = true,
-      items = { I.MAJOR_SPELLBLAST, I.MAJOR_FRENZY, I.MIGHTY_RAGE, I.GREAT_RAGE, I.STONESHIELD, I.MAJOR_MANA,
+      items = { I.MAJOR_SPELLBLAST, I.MAJOR_FRENZY, I.MIGHTY_RAGE, I.STONESHIELD, I.MAJOR_MANA,
                 I.MAJOR_REJUV, I.MAJOR_HEALING, I.MAJOR_DISC_HEAL, I.MAJOR_MENDERS,
                 I.GREATER_FIRE_PROT, I.GREATER_FROST_PROT, I.GREATER_NATURE_PROT, I.GREATER_SHADOW_PROT,
                 I.GREATER_ARCANE_PROT, I.GREATER_HOLY_PROT, I.MAGIC_RES_POTION, I.LIMITED_INVULN, I.FREE_ACTION, I.LIVING_ACTION,
@@ -248,7 +248,7 @@ EB.GROUPS = {
       items = { I.SAPPER_CHARGE, I.EZ_DARK_BOMB, I.DARK_IRON_BOMB, I.THORIUM_GRENADE, I.EZ_THORIUM_GRENADE,
                 I.DENSE_DYNAMITE, I.SAFT_DYNAMITE, I.ARCANE_BOMB, I.EZ_MANA_BOMB, I.EZ_DYNAMITE_II, I.HOLY_WATER } },
     { key = "STONES",      stock = true, note = true,
-      items = { I.MAJOR_HEALTHSTONE, I.GREATER_HEALTHSTONE, I.THISTLE_TEA, I.MANA_RUBY, I.DEMONIC_RUNE, I.DARK_RUNE } },
+      items = { I.MAJOR_HEALTHSTONE, I.THISTLE_TEA, I.MANA_RUBY, I.DEMONIC_RUNE, I.DARK_RUNE } },
 }
 
 -- Filas que ve cada rol. Además, todos ven las de COMMON_GROUPS (dentro de cada fila
