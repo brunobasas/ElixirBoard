@@ -935,4 +935,15 @@ test("banda: protección según la banda y columna aparte", function()
     eq(EB.ItemFits(item, spec), true)
 end)
 
+test("banda: una fila raidOptional nunca cuenta ni pone ✗", function()
+    local rows = EB.ApplyOptional({ { key = "FLASK", status = "active" },
+        { key = "MANAREGEN", status = "missing", raidOptional = true } })
+    eq(rows[2].status, "optional")
+    local ok, total = EB.CountOk(rows)
+    eq(ok, 1); eq(total, 1)
+    rows[2].status = "active"
+    ok, total = EB.CountOk(rows)
+    eq(ok, 1); eq(total, 1)
+end)
+
 return results

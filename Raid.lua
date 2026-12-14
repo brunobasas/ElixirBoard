@@ -110,7 +110,8 @@ function EB.Summarize(state, spec, remote)
         local items = {}
         for _, c in ipairs(row.cells) do items[#items + 1] = c.item.id end
         out[#out + 1] = { key = row.key, label = row.label or row.key, status = status, icon = RowIcon(row),
-            buffSpell = row.buffSpell, items = items, stock = row.group.stock, weapon = row.group.weapon }
+            buffSpell = row.buffSpell, items = items, stock = row.group.stock, weapon = row.group.weapon,
+            raidOptional = row.group.raidOptional }
     end
     return out
 end
@@ -125,13 +126,21 @@ function EB.RaidRequired(cat)
     if v == nil then v = EB.RAID_REQUIRED_DEFAULT[cat] end
     return v and true or false
 end
-function EB.RaidRowRequired(rowKey) return EB.RaidRequired(EB.RaidCategory(rowKey)) end
+-- `raidOptional` (en la fila de Data.lua): sale en el panel de cada uno, pero en el de banda
+-- es informativa (Regeneración de maná...). Se acepta la fila o solo su clave
+function EB.RaidRowRequired(r)
+    if type(r) == "table" then
+        if r.raidOptional then return false end
+        r = r.key
+    end
+    return EB.RaidRequired(EB.RaidCategory(r))
+end
 -- Pociones y piedras que cuentan (ElixirBoardCharDB.raidItemsOff[id] = true: esa no vale)
 function EB.RaidItemAccepted(id) return not ((ElixirBoardCharDB or {}).raidItemsOff or {})[id] end
 
 function EB.ApplyOptional(rows)
     for _, r in ipairs(rows) do
-        if not EB.RaidRowRequired(r.key) and (r.status == "missing" or r.status == "unknown") then r.status = "optional" end
+        if not EB.RaidRowRequired(r) and (r.status == "missing" or r.status == "unknown") then r.status = "optional" end
     end
     return rows
 end
@@ -160,7 +169,7 @@ end
 function EB.CountOk(rows)
     local ok, total = 0, 0
     for _, r in ipairs(rows) do
-        if r.status ~= "unknown" and r.status ~= "optional" and EB.RaidRowRequired(r.key) then
+        if r.status ~= "unknown" and r.status ~= "optional" and EB.RaidRowRequired(r) then
             total = total + 1
             if r.status == "active" then ok = ok + 1 end
         end
