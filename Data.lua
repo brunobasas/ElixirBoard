@@ -18,8 +18,8 @@ EB.ITEM = {
     -- donde chocan los dos); Brute Force para tanques (Fuerza, choca con Grizzly)
     FEROCITY          = { id = 250350, roles = { MELEE = true }, classes = { ROGUE = true, DRUID = true } },
     BRUTE_FORCE       = { id = 13453, roles = { TANK = true, MELEE = true }, best = { TANK = true } },
-    OWL               = { id = 250337, best = { CASTER = true, HEALER = true } },
-    SAGES             = { id = 250338, best = { CASTER = true, HEALER = true } },
+    OWL               = { id = 250337, roles = { CASTER = true, HEALER = true }, best = { CASTER = true, HEALER = true } },
+    SAGES             = { id = 250338, roles = { CASTER = true, HEALER = true }, best = { CASTER = true, HEALER = true } },
     WHALE             = { id = 250348, best = { TANK = true } },
     JUJU_MIGHT        = { id = 12460 },
     WINTERFALL        = { id = 12820 },
@@ -196,7 +196,9 @@ local I = EB.ITEM
 -- `classBuff`: con ese buff puesto, la fila sale con ✓ y el icono del hechizo.
 EB.GROUPS = {
     { key = "STRENGTH",    items = { I.JUJU_POWER, I.GREATER_STRENGTH, I.GRIZZLY, I.BRUTE_FORCE }, note = true },
-    { key = "AGILITY",     items = { I.MONGOOSE, I.GREATER_AGILITY, I.CUNNING } },
+    { key = "AGILITY",     items = { I.MONGOOSE, I.GREATER_AGILITY, I.CUNNING },
+      -- Pícaro, cazador y druida: una sola fila «Agilidad + 2% crítico» (el Mongoose ocupa las dos)
+      merge = { key = "CRIT", label = "AGICRIT", classes = { ROGUE = true, HUNTER = true, DRUID = true } } },
     { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.FEROCITY, I.OWL, I.SAGES, I.WHALE }, note = true },
     { key = "ATTACKPOWER", items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
     { key = "SPELLPOWER",  items = { I.GREATER_ARCANE } },

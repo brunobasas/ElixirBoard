@@ -180,7 +180,7 @@ local function RowOnEnter(self)
     local row = self.row
     if not row then return end
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText(L["G_" .. row.key])
+    GameTooltip:SetText(L["G_" .. (row.label or row.key)])
     if row.status == "active" then
         GameTooltip:AddLine(row.active and L.ROW_ACTIVE:format(row.active) or L.ROW_STOCKED, 0.2, 1, 0.2)
     elseif row.status == "ready" then
@@ -331,7 +331,7 @@ local function Refresh()
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", PAD, y)
         r.status:SetTexture(STATUS_TEX[row.status])
-        r.label:SetText(L["G_" .. row.key])
+        r.label:SetText(L["G_" .. (row.label or row.key)])
         r.label:SetShown(not compact)
         r.labelHit:SetWidth(compact and 20 or LABEL_W + 20)
         local x0 = compact and 22 or (22 + LABEL_W)

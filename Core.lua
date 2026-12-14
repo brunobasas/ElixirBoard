@@ -378,17 +378,27 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
     -- Un objeto solo sale en una fila: la primera en la que encaja (el Mongoose, que ocupa
     -- Agilidad y Crítico, sale en Agilidad; Crítico queda con ✓ si está puesto)
     local shownIn = {}
+    local byKey, mergedAway = {}, {}
+    for _, g in ipairs(EB.GROUPS) do byKey[g.key] = g end
     for _, g in ipairs(EB.GROUPS) do
-        if (not visible or visible[g.key]) and EB.GroupFits(g, spec) then
+        if (not visible or visible[g.key]) and EB.GroupFits(g, spec) and not mergedAway[g.key] then
             local row = { key = g.key, group = g, cells = {}, status = "missing" }
-            local o = occ[g.key]
+            -- Fila combinada (`merge`): suma los objetos de otra fila que sale a la vez
+            local mg = g.merge and spec and g.merge.classes[spec.class] and byKey[g.merge.key]
+            if mg and visible and not visible[mg.key] then mg = nil end
+            if mg then mergedAway[mg.key] = true; row.label = g.merge.label end
+            local o = occ[g.key] or (mg and occ[mg.key])
             if o then
                 row.status = "active"
                 row.active = OccupantLabel(o, state)
                 row.aura = o.aura
             end
-            local ordered = {}
-            for i, item in ipairs(g.items) do ordered[i] = item end
+            local ordered, inRow = {}, {}
+            for _, list in ipairs({ g.items, mg and mg.items or {} }) do
+                for _, item in ipairs(list) do
+                    if not inRow[item] then inRow[item] = true; ordered[#ordered + 1] = item end
+                end
+            end
             if spec then
                 local front, back = {}, {}
                 for _, item in ipairs(ordered) do

@@ -195,7 +195,7 @@ test("ningún objeto sale en dos filas", function()
 end)
 
 test("Mongoose puesto: sale en Agilidad y Crítico queda con ✓ sin repetirlo", function()
-    local rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), nil, EB.Spec("ROGUE", 1))
+    local rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), nil, EB.Spec("WARRIOR", 1))
     assert(Cell(Row(rows, "AGILITY"), I.MONGOOSE))
     local crit = Row(rows, "CRIT")
     eq(crit.status, "active"); assert(not Cell(crit, I.MONGOOSE))
@@ -210,7 +210,7 @@ end)
 test("RankedBoost: Titans para cazador, Brute Force para tanque, Ferocity para pícaro", function()
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.RANGED, EB.Spec("HUNTER", 2)), "FLASK"), I.FLASK_TITANS))
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("WARRIOR", 3)), "STRENGTH"), I.BRUTE_FORCE))
-    assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("ROGUE", 1)), "CRIT"), I.FEROCITY))
+    assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("ROGUE", 1)), "AGILITY"), I.FEROCITY))
     assert(not Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("WARRIOR", 1)), "CRIT"), I.FEROCITY))
 end)
 
@@ -249,10 +249,25 @@ test("/eb demo: con el Mongoose puesto no finge otro de crítico", function()
         local spec = EB.TestSpec(EB.test, "HUNTER")
         local rows = EB.BuildBoard(EB.DefaultState(), EB.VisibleGroups(), spec)
         assert(Cell(Row(rows, "AGILITY"), I.MONGOOSE).active, "Mongoose activo")
-        for _, c in ipairs(Row(rows, "CRIT").cells) do assert(not c.active, "otro de crítico activo") end
+        local n = 0
+        for _, c in ipairs(Row(rows, "AGILITY").cells) do if c.active then n = n + 1 end end
+        eq(n, 1, "un solo buff activo en Agilidad + Crítico")
     end)
     EB.fake, EB.test = nil, oldT
     if not ok then error(err, 0) end
+end)
+
+test("pícaro, cazador y druida: Agilidad y Crítico en una sola fila", function()
+    for _, c in ipairs({ { "ROGUE", 1, "MELEE" }, { "HUNTER", 2, "RANGED" }, { "DRUID", 2, "MELEE" } }) do
+        local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS[c[3]], EB.Spec(c[1], c[2]))
+        local r = Row(rows, "AGILITY")
+        eq(r.label, "AGICRIT", c[1]); assert(not Row(rows, "CRIT"), c[1] .. ": sin fila Crítico")
+        assert(Cell(r, I.MONGOOSE)); assert(not Cell(r, I.OWL), "Owl es de caster")
+    end
+    -- con el Mongoose puesto, la fila combinada tiene ✓
+    eq(Row(EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), EB.ROLE_GROUPS.MELEE, EB.Spec("ROGUE", 1)), "AGILITY").status, "active")
+    -- guerrero: siguen separadas
+    assert(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("WARRIOR", 1)), "CRIT"))
 end)
 
 test("rol por talentos", function()
