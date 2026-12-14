@@ -214,6 +214,14 @@ test("RankedBoost: Titans para cazador, Brute Force para tanque, Ferocity para p
     assert(not Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("WARRIOR", 1)), "CRIT"), I.FEROCITY))
 end)
 
+test("healer: fila de Sanación con Greater Cleric", function()
+    for _, cls in ipairs({ "PRIEST", "PALADIN", "DRUID", "SHAMAN" }) do
+        local spec = EB.TestSpec({ role = "HEALER" }, cls)
+        local r = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.HEALER, spec), "HEALING")
+        assert(r and Cell(r, I.GREATER_CLERIC), cls)
+    end
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")
