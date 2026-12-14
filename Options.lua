@@ -89,11 +89,15 @@ local function BuildOptions(cat)
     local list = {}
     if cat == "general" then
         -- Plegar: lado del botón (el panel encoge hacia el lado contrario, que no se mueve)
-        list[#list + 1] = { kind = "segmented", label = L.OPT_COLLAPSE, desc = L.OPT_COLLAPSE_DESC,
-            choices = { { "auto", L.OPT_AUTO }, { "left", L.OPT_LEFT }, { "right", L.OPT_RIGHT } },
-            get = function() return DB().collapseSide or "auto" end,
+        -- (en horizontal, lo mismo arriba / abajo, guardado aparte en collapseSideY)
+        local hz = DB().horizontal
+        local sideKey = hz and "collapseSideY" or "collapseSide"
+        list[#list + 1] = { kind = "segmented", label = L.OPT_COLLAPSE, desc = hz and L.OPT_COLLAPSE_DESC_Y or L.OPT_COLLAPSE_DESC,
+            choices = hz and { { "auto", L.OPT_AUTO }, { "top", L.OPT_TOP }, { "bottom", L.OPT_BOTTOM } }
+                or { { "auto", L.OPT_AUTO }, { "left", L.OPT_LEFT }, { "right", L.OPT_RIGHT } },
+            get = function() return DB()[sideKey] or "auto" end,
             set = function(v)
-                DB().collapseSide = v ~= "auto" and v or nil
+                DB()[sideKey] = v ~= "auto" and v or nil
                 if EB.Reanchor then EB.Reanchor(true) end
                 if EB.Refresh then EB.Refresh() end
             end }

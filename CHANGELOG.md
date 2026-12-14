@@ -2,7 +2,7 @@
 
 ## 1.0.6
 
-- **Horizontal layout.** Options > General > Layout: Horizontal turns the panel into a strip with one icon per row (the pinned, active or best one, like the small mode), for the top or bottom of the screen. The countdown sits under the icons when the strip is in the top half of the screen and above them in the bottom half, and the strip stays stuck to that edge. Vertical is still the default.
+- **Horizontal layout.** Options > General > Layout: Horizontal turns the panel on its side: one column per row, with the status mark next to the anchored edge and the items from best to worst going away from it. It collapses to one icon per column with the up/down arrow, just like the vertical panel does sideways. Collapse: Auto (default) hangs the panel from its top edge in the top half of the screen, with the button and the timers at the bottom, and the other way round in the bottom half; Top or Bottom fix the button's side. Vertical is still the default.
 
 ## 1.0.5
 

@@ -43,14 +43,19 @@ end)
 -- botón va al lado de fuera según la mitad de la pantalla donde sueltas el panel),
 -- "left" o "right".
 local autoLeft = false
-local autoBottom = false   -- (horizontal: el panel está en la mitad de abajo de la pantalla)
+local autoBottom = false   -- (el panel está en la mitad de abajo de la pantalla)
 function EB.Horizontal() return ElixirBoardCharDB and ElixirBoardCharDB.horizontal and true or false end
--- Horizontal: la cuenta atrás va debajo de los iconos arriba de la pantalla y encima abajo
-function EB.TimersAbove() return EB.Horizontal() and autoBottom end
 function EB.ButtonLeft()
     local side = ElixirBoardCharDB and ElixirBoardCharDB.collapseSide
     if side then return side == "left" end
     return autoLeft
+end
+-- Horizontal: lo mismo en el eje Y. ElixirBoardCharDB.collapseSideY: nil (Auto: arriba de la
+-- pantalla el panel se ancla por arriba y el botón va abajo; abajo, al revés), "top" o "bottom".
+function EB.ButtonTop()
+    local side = ElixirBoardCharDB and ElixirBoardCharDB.collapseSideY
+    if side then return side == "top" end
+    return autoBottom
 end
 -- `recompute`: en Auto, mira de nuevo en qué mitad está (al soltarlo, al cargar, al elegir
 -- Auto); al plegar no, para que el botón no cambie de lado
@@ -64,12 +69,17 @@ function EB.Reanchor(recompute)
         local cy = (top + bottom) / 2 * frame:GetEffectiveScale()
         autoBottom = cy < UIParent:GetHeight() * UIParent:GetEffectiveScale() / 2
     end
-    local buttonLeft = EB.ButtonLeft()
-    -- (horizontal abajo: se ancla por el borde de abajo, que se queda pegado al de la pantalla)
-    local fromBottom = EB.Horizontal() and autoBottom
-    local point = (fromBottom and "BOTTOM" or "TOP") .. (buttonLeft and "RIGHT" or "LEFT")
-    local x = buttonLeft and right or left
-    local y = fromBottom and bottom or top
+    local point, x, y
+    if EB.Horizontal() then
+        -- (se ancla por el borde contrario al botón; de lado, por el de fuera de la pantalla)
+        local fromBottom = EB.ButtonTop()
+        point = (fromBottom and "BOTTOM" or "TOP") .. (autoLeft and "RIGHT" or "LEFT")
+        x, y = autoLeft and right or left, fromBottom and bottom or top
+    else
+        local buttonLeft = EB.ButtonLeft()
+        point = buttonLeft and "TOPRIGHT" or "TOPLEFT"
+        x, y = buttonLeft and right or left, top
+    end
     frame:ClearAllPoints()
     frame:SetPoint(point, UIParent, "BOTTOMLEFT", x, y)
     ElixirBoardCharDB.point = { point, "BOTTOMLEFT", x, y }
@@ -93,16 +103,29 @@ sizeBtn:SetPoint("TOPRIGHT", -6, -6)
 local function SizeArrows()
     local db = ElixirBoardCharDB or {}
     -- El botón va en la esquina contraria al ancla. Flecha hacia el ancla para hacerlo
-    -- pequeño, hacia fuera para hacerlo grande (con el botón a la izquierda, al revés)
+    -- pequeño, hacia fuera para hacerlo grande (con el botón a la izquierda, al revés).
+    -- En horizontal, igual pero arriba / abajo: el botón en la columna de botones de la izquierda.
     sizeBtn:ClearAllPoints()
-    local buttonLeft = EB.ButtonLeft()
-    if buttonLeft then sizeBtn:SetPoint("TOPLEFT", 6, -6) else sizeBtn:SetPoint("TOPRIGHT", -6, -6) end
-    sizeBtn:SetShown(not EB.Horizontal())
-    local outward = (db.compact and true or false) ~= buttonLeft
-    local base = outward and "Interface\\Buttons\\UI-SpellbookIcon-NextPage-" or "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-"
+    local base, rot
+    if EB.Horizontal() then
+        local buttonTop = EB.ButtonTop()
+        if buttonTop then sizeBtn:SetPoint("TOPLEFT", 6, -6) else sizeBtn:SetPoint("BOTTOMLEFT", 6, 6) end
+        -- (flecha a la izquierda girada = arriba; a la derecha girada = abajo)
+        local up = (db.compact and true or false) == buttonTop
+        base = up and "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-" or "Interface\\Buttons\\UI-SpellbookIcon-NextPage-"
+        rot = -math.pi / 2
+    else
+        local buttonLeft = EB.ButtonLeft()
+        if buttonLeft then sizeBtn:SetPoint("TOPLEFT", 6, -6) else sizeBtn:SetPoint("TOPRIGHT", -6, -6) end
+        local outward = (db.compact and true or false) ~= buttonLeft
+        base = outward and "Interface\\Buttons\\UI-SpellbookIcon-NextPage-" or "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-"
+        rot = 0
+    end
     sizeBtn:SetNormalTexture(base .. "Up")
     sizeBtn:SetPushedTexture(base .. "Down")
     sizeBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    sizeBtn:GetNormalTexture():SetRotation(rot)
+    sizeBtn:GetPushedTexture():SetRotation(rot)
 end
 sizeBtn:SetScript("OnClick", function()
     GameTooltip:Hide()
@@ -151,7 +174,7 @@ local function PaintSpecButton()
         -- (horizontal: columna de botones a un lado, el selector arriba)
         specBtn:SetWidth(18)
         specBtn.arrow:Hide()
-        if EB.ButtonLeft() then specBtn:SetPoint("TOPLEFT", 6, -6) else specBtn:SetPoint("TOPRIGHT", -6, -6) end
+        if EB.ButtonTop() then specBtn:SetPoint("BOTTOMLEFT", 6, 6) else specBtn:SetPoint("TOPLEFT", 6, -6) end
         return
     end
     specBtn.arrow:Show()
@@ -217,7 +240,9 @@ end
 local function PlaceShop()
     shopBtn:ClearAllPoints()
     if EB.Horizontal() then
-        shopBtn:SetPoint("TOP", specBtn, "BOTTOM", 0, -4)
+        -- (junto al de plegar, hacia el centro de la columna de botones)
+        if EB.ButtonTop() then shopBtn:SetPoint("TOP", sizeBtn, "BOTTOM", 0, -4)
+        else shopBtn:SetPoint("BOTTOM", sizeBtn, "TOP", 0, 4) end
     else
         shopBtn:SetPoint("RIGHT", sizeBtn, EB.ButtonLeft() and "RIGHT" or "LEFT", EB.ButtonLeft() and 22 or -4, 0)
     end
@@ -501,44 +526,65 @@ local function Refresh()
     frame.testBanner:SetText(EB.test and EB.TestLabel and EB.TestLabel() or "")
     frame.testBanner:SetShown(EB.test ~= nil and EB.TestLabel ~= nil and EB.TestLabel() ~= nil)
     if EB.Horizontal() then
-        -- Horizontal: una columna por fila con un solo icono (como el modo pequeño), la marca de
-        -- estado en su esquina y la cuenta atrás debajo (arriba de la pantalla) o encima (abajo).
-        -- Los botones van en una columna en el lado del botón de plegar.
-        local above = EB.TimersAbove()
+        -- Horizontal: el modo vertical girado. Una columna por fila: la marca de estado junto
+        -- al borde del ancla, los iconos de mejor a peor alejándose de él (uno solo en el modo
+        -- pequeño) y la cuenta atrás al final. Arriba de la pantalla la columna crece hacia
+        -- abajo y la cuenta atrás queda debajo; abajo, al revés. Sin nombres de fila (el
+        -- nombre sale al pasar el ratón por la marca). Botones en una columna a la izquierda.
+        local fromBottom = EB.ButtonTop()
+        local edge = fromBottom and "BOTTOMLEFT" or "TOPLEFT"
+        local sign = fromBottom and 1 or -1
         local strip = 26
-        local x0 = EB.ButtonLeft() and (PAD + strip) or PAD
-        local iconY = -PAD - ((timers and above) and 14 or 0)
+        local deepest = 1
+        local anyTimer = false
         for i, row in ipairs(rows) do
             local r = GetRowFrame(i)
             r.row = row
             r.labelHit.row = row
+            local x = PAD + strip + (i - 1) * (ICON + GAP)
+            local shown = {}
+            if row.buffSpell then shown[1] = { spell = row.buffSpell }
+            elseif compact then shown[1] = MainCell(row)
+            else shown = row.cells end
+            deepest = math.max(deepest, #shown)
             r:ClearAllPoints()
-            r:SetSize(ICON, ICON)
-            r:SetPoint("TOPLEFT", x0 + (i - 1) * (ICON + GAP), iconY)
-            r.status:Hide()
+            r:SetPoint(edge, frame, edge, x, sign * PAD)
+            r:SetSize(ICON, 18 + #shown * (ICON + GAP))
+            r.over:Hide()
             r.label:Hide()
-            r.labelHit:Hide()
-            local b = GetCell(r, 1)
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0)
-            if row.buffSpell then PaintSpell(b, row.buffSpell) else PaintCell(b, MainCell(row), row.key) end
-            for c = 2, #r.cells do r.cells[c]:Hide() end
-            r.over:ClearAllPoints()
-            r.over:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 3, -3)
-            r.hstatus:SetTexture(STATUS_TEX[row.status])
-            r.over:Show()
+            r.status:Show()
+            r.status:ClearAllPoints()
+            r.status:SetPoint(fromBottom and "BOTTOM" or "TOP", r, fromBottom and "BOTTOM" or "TOP", 0, 0)
+            r.status:SetTexture(STATUS_TEX[row.status])
+            r.labelHit:Show()
+            r.labelHit:ClearAllPoints()
+            r.labelHit:SetPoint(fromBottom and "BOTTOM" or "TOP", r, fromBottom and "BOTTOM" or "TOP", 0, 0)
+            r.labelHit:SetSize(ICON, 16)
+            for c = 1, math.max(#shown, #r.cells) do
+                local what = shown[c]
+                if what then
+                    local b = GetCell(r, c)
+                    b:ClearAllPoints()
+                    b:SetPoint(edge, r, edge, 0, sign * (18 + (c - 1) * (ICON + GAP)))
+                    if what.spell then PaintSpell(b, what.spell) else PaintCell(b, what, row.key) end
+                elseif r.cells[c] then
+                    r.cells[c]:Hide()
+                end
+            end
             r.timer:ClearAllPoints()
             r.timer:SetWidth(ICON + GAP + 6)
             r.timer:SetJustifyH("CENTER")
-            if above then r.timer:SetPoint("BOTTOM", r, "TOP", 0, 2) else r.timer:SetPoint("TOP", r, "BOTTOM", 0, -2) end
+            r.timer:SetPoint(fromBottom and "BOTTOM" or "TOP", r, edge == "BOTTOMLEFT" and "BOTTOM" or "TOP", 0,
+                sign * (18 + #shown * (ICON + GAP)))
             r.expires = timers and row.aura and row.aura.expires and row.aura.expires > 0 and row.aura.expires or nil
             r.timer:SetShown(r.expires ~= nil)
+            if r.expires then anyTimer = true end
             r:Show()
         end
         for i = #rows + 1, #rowFrames do rowFrames[i]:Hide() end
         local n = math.max(1, #rows)
         frame:SetWidth(PAD * 2 + strip + n * (ICON + GAP) - GAP)
-        frame:SetHeight(math.max(PAD * 2 + ICON + (timers and 14 or 0), 52))
+        frame:SetHeight(math.max(PAD * 2 + 18 + deepest * (ICON + GAP) - GAP + (anyTimer and 16 or 0), 70))
         EB.UpdateTimers()
         if EB.RefreshOptions then EB.RefreshOptions() end
         return
@@ -555,7 +601,12 @@ local function Refresh()
         r:SetHeight(ICON)
         r.over:Hide()
         r.status:Show()
+        r.status:ClearAllPoints()
+        r.status:SetPoint("LEFT", 0, 0)
         r.labelHit:Show()
+        r.labelHit:ClearAllPoints()
+        r.labelHit:SetPoint("LEFT", 0, 0)
+        r.labelHit:SetHeight(ICON)
         r.timer:SetWidth(TIMER_W)
         r.timer:SetJustifyH("LEFT")
         r.status:SetTexture(STATUS_TEX[row.status])
