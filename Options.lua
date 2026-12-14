@@ -97,6 +97,16 @@ local function BuildOptions(cat)
                 if EB.Reanchor then EB.Reanchor(true) end
                 if EB.Refresh then EB.Refresh() end
             end }
+        -- Disposición: vertical (por defecto) u horizontal (una tira con un icono por fila)
+        list[#list + 1] = { kind = "segmented", label = L.OPT_LAYOUT, desc = L.OPT_LAYOUT_DESC,
+            choices = { { "v", L.OPT_VERTICAL }, { "h", L.OPT_HORIZONTAL } },
+            get = function() return DB().horizontal and "h" or "v" end,
+            set = function(v)
+                DB().horizontal = (v == "h") or nil
+                if EB.Refresh then EB.Refresh() end
+                if EB.Reanchor then EB.Reanchor(true) end
+                if EB.Refresh then EB.Refresh() end
+            end }
         list[#list + 1] = { label = L.OPT_SPECBTN, desc = L.OPT_SPECBTN_DESC,
             get = function() return not DB().hideSpecButton end,
             set = function(on) DB().hideSpecButton = (not on) or nil if EB.Refresh then EB.Refresh() end end }

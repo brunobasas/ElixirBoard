@@ -43,6 +43,10 @@ end)
 -- botón va al lado de fuera según la mitad de la pantalla donde sueltas el panel),
 -- "left" o "right".
 local autoLeft = false
+local autoBottom = false   -- (horizontal: el panel está en la mitad de abajo de la pantalla)
+function EB.Horizontal() return ElixirBoardCharDB and ElixirBoardCharDB.horizontal and true or false end
+-- Horizontal: la cuenta atrás va debajo de los iconos arriba de la pantalla y encima abajo
+function EB.TimersAbove() return EB.Horizontal() and autoBottom end
 function EB.ButtonLeft()
     local side = ElixirBoardCharDB and ElixirBoardCharDB.collapseSide
     if side then return side == "left" end
@@ -51,19 +55,24 @@ end
 -- `recompute`: en Auto, mira de nuevo en qué mitad está (al soltarlo, al cargar, al elegir
 -- Auto); al plegar no, para que el botón no cambie de lado
 function EB.Reanchor(recompute)
-    local left, right, top = frame:GetLeft(), frame:GetRight(), frame:GetTop()
-    if not (left and right and top) then return end
+    local left, right, top, bottom = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
+    if not (left and right and top and bottom) then return end
     if recompute then
         local cx = (left + right) / 2 * frame:GetEffectiveScale()
         local screen = UIParent:GetWidth() * UIParent:GetEffectiveScale()
         autoLeft = cx > screen / 2
+        local cy = (top + bottom) / 2 * frame:GetEffectiveScale()
+        autoBottom = cy < UIParent:GetHeight() * UIParent:GetEffectiveScale() / 2
     end
     local buttonLeft = EB.ButtonLeft()
-    local point = buttonLeft and "TOPRIGHT" or "TOPLEFT"
+    -- (horizontal abajo: se ancla por el borde de abajo, que se queda pegado al de la pantalla)
+    local fromBottom = EB.Horizontal() and autoBottom
+    local point = (fromBottom and "BOTTOM" or "TOP") .. (buttonLeft and "RIGHT" or "LEFT")
     local x = buttonLeft and right or left
+    local y = fromBottom and bottom or top
     frame:ClearAllPoints()
-    frame:SetPoint(point, UIParent, "BOTTOMLEFT", x, top)
-    ElixirBoardCharDB.point = { point, "BOTTOMLEFT", x, top }
+    frame:SetPoint(point, UIParent, "BOTTOMLEFT", x, y)
+    ElixirBoardCharDB.point = { point, "BOTTOMLEFT", x, y }
     return true
 end
 local anchored = false   -- (al entrar el panel puede no tener medidas aún: se ancla al primer refresco)
@@ -88,6 +97,7 @@ local function SizeArrows()
     sizeBtn:ClearAllPoints()
     local buttonLeft = EB.ButtonLeft()
     if buttonLeft then sizeBtn:SetPoint("TOPLEFT", 6, -6) else sizeBtn:SetPoint("TOPRIGHT", -6, -6) end
+    sizeBtn:SetShown(not EB.Horizontal())
     local outward = (db.compact and true or false) ~= buttonLeft
     local base = outward and "Interface\\Buttons\\UI-SpellbookIcon-NextPage-" or "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-"
     sizeBtn:SetNormalTexture(base .. "Up")
@@ -129,7 +139,7 @@ specBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
 local function PaintSpecButton()
     specBtn:SetShown(not ElixirBoardCharDB.hideSpecButton)
     local c = EB.CurrentChoice()
-    local compact = ElixirBoardCharDB.compact
+    local compact = ElixirBoardCharDB.compact or EB.Horizontal()
     specBtn.icon:SetTexture(c and EB.ChoiceIcon(c) or QUESTION)
     specBtn.text:SetText(c and EB.ChoiceName(c) or "")
     specBtn.text:SetShown(not compact)
@@ -137,6 +147,14 @@ local function PaintSpecButton()
     specBtn.arrow:SetPoint("LEFT", compact and specBtn.icon or specBtn.text, "RIGHT", 2, 0)
     specBtn:SetWidth(compact and 30 or math.min(150, 16 + 4 + (specBtn.text:GetStringWidth() or 0) + 16))
     specBtn:ClearAllPoints()
+    if EB.Horizontal() then
+        -- (horizontal: columna de botones a un lado, el selector arriba)
+        specBtn:SetWidth(18)
+        specBtn.arrow:Hide()
+        if EB.ButtonLeft() then specBtn:SetPoint("TOPLEFT", 6, -6) else specBtn:SetPoint("TOPRIGHT", -6, -6) end
+        return
+    end
+    specBtn.arrow:Show()
     if EB.ButtonLeft() then specBtn:SetPoint("TOPRIGHT", -6, -6) else specBtn:SetPoint("TOPLEFT", 6, -6) end
 end
 specBtn:SetScript("OnClick", function(self)
@@ -198,7 +216,11 @@ local function HideShopTip()
 end
 local function PlaceShop()
     shopBtn:ClearAllPoints()
-    shopBtn:SetPoint("RIGHT", sizeBtn, EB.ButtonLeft() and "RIGHT" or "LEFT", EB.ButtonLeft() and 22 or -4, 0)
+    if EB.Horizontal() then
+        shopBtn:SetPoint("TOP", specBtn, "BOTTOM", 0, -4)
+    else
+        shopBtn:SetPoint("RIGHT", sizeBtn, EB.ButtonLeft() and "RIGHT" or "LEFT", EB.ButtonLeft() and 22 or -4, 0)
+    end
     shopBtn:SetShown(ahOpen and EB.HasAuctionator())
     if shopBtn:IsShown() then ShowShopTip() else HideShopTip() end
 end
@@ -360,6 +382,13 @@ local function GetRowFrame(i)
     r.timer = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r.timer:SetJustifyH("LEFT")
     r.timer:SetWidth(TIMER_W)
+    -- Horizontal: la marca de estado va en la esquina del icono, por encima de él
+    r.over = CreateFrame("Frame", nil, r)
+    r.over:SetSize(14, 14)
+    r.over:SetFrameLevel(r:GetFrameLevel() + 10)
+    r.hstatus = r.over:CreateTexture(nil, "OVERLAY")
+    r.hstatus:SetAllPoints()
+    r.over:Hide()
     r.cells = {}
     rowFrames[i] = r
     return r
@@ -471,6 +500,49 @@ local function Refresh()
     end
     frame.testBanner:SetText(EB.test and EB.TestLabel and EB.TestLabel() or "")
     frame.testBanner:SetShown(EB.test ~= nil and EB.TestLabel ~= nil and EB.TestLabel() ~= nil)
+    if EB.Horizontal() then
+        -- Horizontal: una columna por fila con un solo icono (como el modo pequeño), la marca de
+        -- estado en su esquina y la cuenta atrás debajo (arriba de la pantalla) o encima (abajo).
+        -- Los botones van en una columna en el lado del botón de plegar.
+        local above = EB.TimersAbove()
+        local strip = 26
+        local x0 = EB.ButtonLeft() and (PAD + strip) or PAD
+        local iconY = -PAD - ((timers and above) and 14 or 0)
+        for i, row in ipairs(rows) do
+            local r = GetRowFrame(i)
+            r.row = row
+            r.labelHit.row = row
+            r:ClearAllPoints()
+            r:SetSize(ICON, ICON)
+            r:SetPoint("TOPLEFT", x0 + (i - 1) * (ICON + GAP), iconY)
+            r.status:Hide()
+            r.label:Hide()
+            r.labelHit:Hide()
+            local b = GetCell(r, 1)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0)
+            if row.buffSpell then PaintSpell(b, row.buffSpell) else PaintCell(b, MainCell(row), row.key) end
+            for c = 2, #r.cells do r.cells[c]:Hide() end
+            r.over:ClearAllPoints()
+            r.over:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 3, -3)
+            r.hstatus:SetTexture(STATUS_TEX[row.status])
+            r.over:Show()
+            r.timer:ClearAllPoints()
+            r.timer:SetWidth(ICON + GAP + 6)
+            r.timer:SetJustifyH("CENTER")
+            if above then r.timer:SetPoint("BOTTOM", r, "TOP", 0, 2) else r.timer:SetPoint("TOP", r, "BOTTOM", 0, -2) end
+            r.expires = timers and row.aura and row.aura.expires and row.aura.expires > 0 and row.aura.expires or nil
+            r.timer:SetShown(r.expires ~= nil)
+            r:Show()
+        end
+        for i = #rows + 1, #rowFrames do rowFrames[i]:Hide() end
+        local n = math.max(1, #rows)
+        frame:SetWidth(PAD * 2 + strip + n * (ICON + GAP) - GAP)
+        frame:SetHeight(math.max(PAD * 2 + ICON + (timers and 14 or 0), 52))
+        EB.UpdateTimers()
+        if EB.RefreshOptions then EB.RefreshOptions() end
+        return
+    end
     local y = -28
     local widest = MIN_CELLS
     local anyTimer = false
@@ -480,6 +552,12 @@ local function Refresh()
         r.labelHit.row = row
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", PAD, y)
+        r:SetHeight(ICON)
+        r.over:Hide()
+        r.status:Show()
+        r.labelHit:Show()
+        r.timer:SetWidth(TIMER_W)
+        r.timer:SetJustifyH("LEFT")
         r.status:SetTexture(STATUS_TEX[row.status])
         r.label:SetText(L["G_" .. (row.label or row.key)])
         r.label:SetShown(not compact)

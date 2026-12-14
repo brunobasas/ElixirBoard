@@ -1,5 +1,9 @@
 # ElixirBoard
 
+## 1.0.6
+
+- **Horizontal layout.** Options > General > Layout: Horizontal turns the panel into a strip with one icon per row (the pinned, active or best one, like the small mode), for the top or bottom of the screen. The countdown sits under the icons when the strip is in the top half of the screen and above them in the bottom half, and the strip stays stuck to that edge. Vertical is still the default.
+
 ## 1.0.5
 
 - **Extras start off.** Alcohol and Gift of Arthas (Enemy Damage Taken) join Zanza, Dragonbreath Chili, Blasted Lands, Explosives and Max Health as rows you turn on in Options > Rows. Situational boss consumables stay off too. (Zanza drinks come from Zul'Gurub, which isn't in WoW Forever yet.)
