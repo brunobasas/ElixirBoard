@@ -891,4 +891,19 @@ test("banda: lo opcional (Zanza) solo sale si lo lleva y nunca cuenta", function
     eq(#without + 1, #with)
 end)
 
+test("novedades: versiones y qué entrada sale", function()
+    eq(EB.CompareVersions("1.0.8", "1.1.0"), -1)
+    eq(EB.CompareVersions("1.1.0", "1.1"), 0)
+    eq(EB.CompareVersions("1.10.0", "1.9.9"), 1)
+    local v = EB.WHATS_NEW[1]
+    eq(EB.WhatsNewSince("1.0.8", v.version), v)          -- (actualiza a la versión con novedades)
+    eq(EB.WhatsNewSince("1.0.8", "1.0.9"), nil)          -- (aún sin publicar)
+    eq(EB.WhatsNewSince(v.version, v.version .. ".1"), nil)   -- (un parche después: ya vista)
+    for _, w in ipairs(EB.WHATS_NEW) do
+        assert(EB.L[w.title] ~= w.title, w.title)
+        assert(#w.items >= 2 and #w.items <= 3)
+        for _, it in ipairs(w.items) do assert(EB.L[it.text] ~= it.text, it.text) end
+    end
+end)
+
 return results

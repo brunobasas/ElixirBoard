@@ -6,6 +6,7 @@
 ## Version: 1.0.7
 ## Category: Buffs & Debuffs
 ## X-Curse-Project-ID: 1873247
+## SavedVariables: ElixirBoardDB
 ## SavedVariablesPerCharacter: ElixirBoardCharDB
 ## IconTexture: Interface\Icons\INV_Potion_61
 
@@ -21,6 +22,7 @@ Raid.lua
 Options.lua
 UI.lua
 RaidUI.lua
+WhatsNew.lua
 #@do-not-package@
 Dev.lua
 #@end-do-not-package@

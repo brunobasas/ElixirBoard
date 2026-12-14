@@ -858,6 +858,7 @@ pcall(events.RegisterEvent, events, "SPELLS_CHANGED")
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
         if arg1 == "ElixirBoard" then
+            EB.freshInstall = ElixirBoardCharDB == nil and ElixirBoardDB == nil   -- (para las novedades)
             ElixirBoardCharDB = ElixirBoardCharDB or { shown = true }
         end
         return
@@ -893,6 +894,9 @@ function EB.Slash(msg)
         return
     elseif msg == "raid" or msg == "banda" then
         if EB.ShowRaid then EB.ShowRaid() end
+        return
+    elseif msg == "whatsnew" or msg == "novedades" then
+        if EB.ShowWhatsNew then EB.ShowWhatsNew() end
         return
     elseif msg == "debug" then
         EB.Debug()

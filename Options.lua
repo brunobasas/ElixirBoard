@@ -114,6 +114,9 @@ local function BuildOptions(cat)
         list[#list + 1] = { label = L.OPT_SPECBTN, desc = L.OPT_SPECBTN_DESC,
             get = function() return not DB().hideSpecButton end,
             set = function(on) DB().hideSpecButton = (not on) or nil if EB.Refresh then EB.Refresh() end end }
+        list[#list + 1] = { label = L.OPT_WHATSNEW, desc = L.OPT_WHATSNEW_DESC,
+            get = function() return not (ElixirBoardDB and ElixirBoardDB.noWhatsNew) end,
+            set = function(on) ElixirBoardDB = ElixirBoardDB or {} ElixirBoardDB.noWhatsNew = (not on) or nil end }
         list[#list + 1] = { label = L.OPT_LOCK, desc = L.OPT_LOCK_DESC,
             get = function() return DB().locked end, set = function(on) SetFlag("locked", on) end }
         list[#list + 1] = { label = L.OPT_MINIMAP, desc = L.OPT_MINIMAP_DESC,
