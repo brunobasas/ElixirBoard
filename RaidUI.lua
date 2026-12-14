@@ -3,7 +3,7 @@
 local _, EB = ...
 local L = EB.L
 
-local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
+local ROW_H, ICON, PAD = 20, 18, 10
 local NAME_W, SPEC_W, COUNT_W = 150, 20, 36   -- (nombres de dos palabras: si no caben, «...» y entero al pasar el ratón)
 local CELL_W = 26   -- (ancho de cada columna: el icono; el nombre va encima en diagonal)
 local HEAD_TILT = math.rad(55)   -- (cabeceras inclinadas, como MRT; con menos se pisan)
@@ -214,7 +214,7 @@ local function NameOnEnter(self)
     GameTooltip:Show()
 end
 
-local function SpecOnClick(self, button)
+local function SpecOnClick(self)
     local p = self.player
     if not p or p.source == "addon" then return end   -- (la manda su ElixirBoard: es exacta)
     local MU = rawget(_G, "MenuUtil")

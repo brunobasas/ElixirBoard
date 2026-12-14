@@ -193,17 +193,17 @@ local function BuildOptions(cat)
                     if EB.RefreshRaid then EB.RefreshRaid() end
                 end }
         end
-        for _, cat in ipairs(EB.RAID_CATEGORIES) do
-            if cat.key ~= "EXTRAS" then
-                list[#list + 1] = { label = string.format(L.OPT_RAID_REQ, L[cat.label]),
-                    desc = cat.key == "FLASK" and L.OPT_RAID_REQ_DESC or nil, small = true,
-                    get = function() return EB.RaidRequired(cat.key) end,
+        for _, rc in ipairs(EB.RAID_CATEGORIES) do
+            if rc.key ~= "EXTRAS" then
+                list[#list + 1] = { label = string.format(L.OPT_RAID_REQ, L[rc.label]),
+                    desc = rc.key == "FLASK" and L.OPT_RAID_REQ_DESC or nil, small = true,
+                    get = function() return EB.RaidRequired(rc.key) end,
                     set = function(on)
                         DB().raidReq = DB().raidReq or {}
-                        DB().raidReq[cat.key] = on and true or false
+                        DB().raidReq[rc.key] = on and true or false
                         if EB.RefreshRaid then EB.RefreshRaid() end
                     end }
-                for _, item in ipairs(stockItems[cat.key] or {}) do
+                for _, item in ipairs(stockItems[rc.key] or {}) do
                     local icon = EB.API_ItemIcon(item.id)
                     list[#list + 1] = { small = true,
                         label = "      " .. (icon and ("|T" .. icon .. ":16|t ") or "") .. (EB.API_ItemName(item.id) or ("item:" .. item.id)),
