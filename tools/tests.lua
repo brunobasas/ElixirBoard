@@ -666,4 +666,93 @@ test("esconder lo que no llevas: quedan los que tienes y la fila sigue", functio
     ElixirBoardCharDB = nil; IsInInstance = nil; eq(EB.HideMissing(), false)
 end)
 
+-- Panel del líder de banda (Raid.lua)
+test("banda: esenciales sin las opcionales", function()
+    local set = EB.EssentialGroups("CASTER")
+    assert(set.FLASK and set.FOOD and set.SPELLPOWER)
+    assert(not set.ZANZA and not set.MAXHEALTH and not set.BLASTED and not set.STRENGTH)
+end)
+
+test("banda: desde fuera, armas y pociones no se saben y no cuentan", function()
+    local rows = EB.Summarize(State(nil, { [13512] = true }), EB.Spec("MAGE", 3), true)
+    local byKey = {}
+    for _, r in ipairs(rows) do byKey[r.key] = r end
+    eq(byKey.FLASK.status, "active")
+    eq(byKey.POTION.status, "unknown")
+    eq(byKey.WEAPON.status, "unknown")
+    eq(byKey.FOOD.status, "missing")
+    local ok, total = EB.CountOk(rows)
+    eq(ok, 1)
+    local unknown = 0
+    for _, r in ipairs(rows) do if r.status == "unknown" then unknown = unknown + 1 end end
+    eq(total, #rows - unknown)
+end)
+
+test("banda: mensaje de estado ida y vuelta", function()
+    local rows = { { key = "FLASK", status = "active" }, { key = "FOOD", status = "ready" },
+        { key = "WEAPON", status = "missing" }, { key = "POTION", status = "unknown" } }
+    local msg = EB.EncodeStatus("2:TANK", true, rows, { FLASK = true })
+    assert(#msg < 255)
+    local d = EB.DecodeStatus(msg)
+    eq(d.choice, "2:TANK"); eq(d.offHand, true)
+    eq(d.rows.FLASK, "A"); eq(d.rows.FOOD, "r"); eq(d.rows.WEAPON, "m"); eq(d.rows.POTION, nil)
+    eq(EB.DecodeStatus("S9|1||FLASK=a"), nil)
+    eq(EB.DecodeStatus("basura"), nil)
+end)
+
+test("banda: el mensaje con todas las filas esenciales de cualquier rol cabe en 255", function()
+    for role in pairs(EB.ROLE_GROUPS) do
+        local rows = {}
+        for key in pairs(EB.EssentialGroups(role)) do rows[#rows + 1] = { key = key, status = "active" } end
+        local msg = EB.EncodeStatus("2:TANK", true, rows, {})
+        assert(#msg < 255, role .. " " .. #msg)
+    end
+end)
+
+test("banda: lo mandado completa armas y bolsas; lo de ahora manda en los buffs", function()
+    local live = { { key = "FLASK", status = "missing" }, { key = "FOOD", status = "active" },
+        { key = "WEAPON", status = "unknown" }, { key = "SPELLPOWER", status = "missing" } }
+    local sent = { rows = { FLASK = "r", FOOD = "m", WEAPON = "a", SPELLPOWER = "a" } }
+    EB.MergeStatus(live, sent, false)
+    eq(live[1].status, "ready")     -- (no lo tiene puesto, pero lo lleva)
+    eq(live[2].status, "active")    -- (se lo ha puesto después de mandarlo)
+    eq(live[3].status, "active")    -- (arma: solo lo sabe su addon)
+    eq(live[4].status, "missing")   -- (se le ha acabado)
+    local far = { { key = "FLASK", status = "missing" }, { key = "FOOD", status = "missing" } }
+    EB.MergeStatus(far, { rows = { FLASK = "a" } }, true)
+    eq(far[1].status, "active"); eq(far[2].status, "unknown")
+    local noAddon = { { key = "FLASK", status = "missing" } }
+    EB.MergeStatus(noAddon, nil, true)
+    eq(noAddon[1].status, "unknown")
+end)
+
+test("banda: especialización deducida por buffs y rol asignado", function()
+    local function Auras(ids) local a = { byId = {}, byName = {} } for _, id in ipairs(ids) do a.byId[id] = {} end return a end
+    eq(EB.GuessChoice("PRIEST", Auras({ 15473 })), "3")
+    eq(EB.GuessChoice("PRIEST", Auras({})), "2")
+    eq(EB.GuessChoice("DRUID", Auras({ 9634 })), "2:TANK")
+    eq(EB.GuessChoice("DRUID", Auras({ 24858 })), "1")
+    eq(EB.GuessChoice("WARRIOR", Auras({}), "TANK"), "3")
+    eq(EB.GuessChoice("PALADIN", Auras({}), "DAMAGER"), "3")
+    eq(EB.GuessChoice("SHAMAN", Auras({}), "DAMAGER"), "1")
+    eq(EB.GuessChoice("PALADIN", Auras({}), "TANK"), "2")
+    eq(EB.GuessChoice("MAGE", Auras({})), "3")
+    for classFile in pairs(EB.CLASS_TREES) do
+        assert(EB.SpecFromChoice(classFile, EB.GuessChoice(classFile, Auras({}))), classFile)
+    end
+end)
+
+test("banda: anuncio, una línea por buff con quién falta", function()
+    local players = {
+        { name = "Ana", rows = { { label = "FLASK", status = "missing" }, { label = "FOOD", status = "active" } } },
+        { name = "Leo", rows = { { label = "FLASK", status = "ready" }, { label = "FOOD", status = "missing" } } },
+        { name = "Max", rows = { { label = "FLASK", status = "unknown" } } },
+    }
+    local lines = EB.AnnounceLines(players)
+    eq(#lines, 2)
+    assert(lines[1]:find("Ana, Leo", 1, true), lines[1])
+    assert(lines[2]:find("Leo", 1, true) and not lines[2]:find("Ana", 1, true), lines[2])
+    assert(not lines[1]:find("Max", 1, true))
+end)
+
 return results

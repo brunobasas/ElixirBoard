@@ -23,13 +23,13 @@ def main():
         UnitClass = function() return 'Mage', 'MAGE' end
     """)
     eb = lua.table()
-    for name in ("Locale.lua", "Data.lua", "Core.lua", "Dev.lua"):
+    for name in ("Locale.lua", "Data.lua", "Core.lua", "Raid.lua", "Dev.lua"):
         chunk = lua.eval("function(src, name) return assert(loadstring(src, '@' .. name)) end")(
             (ROOT / name).read_text(encoding="utf-8"), name)
         chunk("ElixirBoard", eb)
-    # Options.lua y UI.lua necesitan el juego: solo se comprueba que compilan.
+    # Options.lua, UI.lua y RaidUI.lua necesitan el juego: solo se comprueba que compilan.
     syntax_fail = []
-    for name in ("Options.lua", "UI.lua"):
+    for name in ("Options.lua", "UI.lua", "RaidUI.lua"):
         ok, err = lua.eval("function(src, n) local f, e = loadstring(src, '@' .. n); return f ~= nil, e end")(
             (ROOT / name).read_text(encoding="utf-8"), name)
         if not ok:

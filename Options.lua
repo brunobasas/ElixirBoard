@@ -146,6 +146,17 @@ local function BuildOptions(cat)
                 get = function() local cur = EB.CurrentChoice() return cur and cur.key == c.key end,
                 set = function() EB.SetSpecChoice(c.key) end }
         end
+    elseif cat == "raid" then
+        -- Panel del líder: apagado por defecto. Compartir mi estado: activado (lo pide el líder)
+        list[#list + 1] = { label = L.OPT_RAID, desc = L.OPT_RAID_DESC,
+            get = function() return DB().raidPanel end,
+            set = function(on) SetFlag("raidPanel", on) if EB.PaintRaidButton then EB.PaintRaidButton() end end }
+        list[#list + 1] = { label = L.OPT_RAID_READY, desc = L.OPT_RAID_READY_DESC, small = true,
+            get = function() return not DB().raidNoReadyCheck end,
+            set = function(on) DB().raidNoReadyCheck = (not on) or nil end }
+        list[#list + 1] = { label = L.OPT_RAID_SHARE, desc = L.OPT_RAID_SHARE_DESC,
+            get = function() return not DB().noShare end,
+            set = function(on) DB().noShare = (not on) or nil end }
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
@@ -168,6 +179,7 @@ local CATEGORIES = {
     { key = "general",    label = "OPT_CAT_GENERAL" },
     { key = "role",       label = "OPT_CAT_ROLE" },
     { key = "rows",       label = "OPT_CAT_ROWS" },
+    { key = "raid",       label = "OPT_CAT_RAID" },
 }
 
 ---------------------------------------------------------------------------

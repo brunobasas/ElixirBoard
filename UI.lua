@@ -249,6 +249,37 @@ local function PlaceShop()
     shopBtn:SetShown(ahOpen and EB.HasAuctionator())
     if shopBtn:IsShown() then ShowShopTip() else HideShopTip() end
 end
+-- Panel de banda (Opciones > Banda, apagado por defecto): botón de corona junto al de
+-- plegar (o al de la compra), solo si eres líder o asistente. En el modo pequeño vertical no
+-- cabe: queda /eb raid y el ready check.
+local raidBtn = CreateFrame("Button", nil, frame)
+raidBtn:SetSize(16, 16)
+raidBtn:SetNormalTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
+raidBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+raidBtn:Hide()
+function EB.PaintRaidButton()
+    local show = EB.RaidPanelAllowed and EB.RaidPanelAllowed() and not (ElixirBoardCharDB.compact and not EB.Horizontal())
+    raidBtn:ClearAllPoints()
+    local nextTo = shopBtn:IsShown() and shopBtn or sizeBtn
+    if EB.Horizontal() then
+        if EB.ButtonTop() then raidBtn:SetPoint("TOP", nextTo, "BOTTOM", 0, -4)
+        else raidBtn:SetPoint("BOTTOM", nextTo, "TOP", 0, 4) end
+    elseif EB.ButtonLeft() then
+        raidBtn:SetPoint("LEFT", nextTo, "RIGHT", 4, 0)
+    else
+        raidBtn:SetPoint("RIGHT", nextTo, "LEFT", -4, 0)
+    end
+    raidBtn:SetShown(show and true or false)
+end
+raidBtn:SetScript("OnClick", function() if EB.ShowRaid then EB.ShowRaid() end end)
+raidBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L.RAID_TITLE)
+    GameTooltip:AddLine(L.RAID_BUTTON_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+raidBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
 shopBtn:SetScript("OnClick", function()
     ShopTipSeen()
     HideShopTip()
@@ -514,6 +545,7 @@ local function Refresh()
     if not anchored then anchored = EB.Reanchor(true) or false end
     SizeArrows()
     PlaceShop()
+    EB.PaintRaidButton()
     PaintSpecButton()
 
     local rows = EB.BuildBoard(state, EB.VisibleGroups(), EB.FilterSpec(), EB.HideMissing())

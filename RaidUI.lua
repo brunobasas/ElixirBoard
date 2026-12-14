@@ -1,0 +1,281 @@
+-- Panel del líder de banda: una fila por jugador con su especialización, N/M filas bien
+-- y un icono por fila esencial (✓ puesto, amarillo lo lleva sin poner, ✗ falta, ? no se sabe).
+local _, EB = ...
+local L = EB.L
+
+local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
+local NAME_W, SPEC_W, COUNT_W = 96, 20, 36
+local MAX_ROWS = 20   -- (con más jugadores, rueda del ratón)
+local STATUS_TEX = {
+    active  = "Interface\\RaidFrame\\ReadyCheck-Ready",
+    ready   = "Interface\\RaidFrame\\ReadyCheck-Waiting",
+    missing = "Interface\\RaidFrame\\ReadyCheck-NotReady",
+}
+local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
+
+local frame = CreateFrame("Frame", "ElixirBoardRaidFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+frame:SetSize(360, 120)
+frame:SetPoint("CENTER", 0, 120)
+frame:SetFrameStrata("MEDIUM")
+frame:SetClampedToScreen(true)
+frame:SetMovable(true)
+frame:EnableMouse(true)
+frame:EnableMouseWheel(true)
+frame:RegisterForDrag("LeftButton")
+frame:Hide()
+if frame.SetBackdrop then
+    frame:SetBackdrop({
+        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 14,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+end
+frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local p, _, rp, x, y = self:GetPoint()
+    ElixirBoardCharDB.raidPoint = { p, rp, x, y }
+end)
+tinsert(UISpecialFrames, "ElixirBoardRaidFrame")   -- (Escape lo cierra)
+
+frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+frame.title:SetPoint("TOPLEFT", PAD, -9)
+frame.title:SetText(L.RAID_TITLE)
+
+local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+close:SetSize(24, 24)
+close:SetPoint("TOPRIGHT", 0, 0)
+
+local function HeaderButton(icon, tipTitle, tip, onClick)
+    local b = CreateFrame("Button", nil, frame)
+    b:SetSize(18, 18)
+    b:SetNormalTexture(icon)
+    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(tipTitle)
+        GameTooltip:AddLine(tip, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return b
+end
+local refreshBtn = HeaderButton("Interface\\Buttons\\UI-RefreshButton", L.RAID_REFRESH, L.RAID_REFRESH_TIP,
+    function() EB.RequestRaidStatus() EB.RefreshRaid() end)
+refreshBtn:SetPoint("RIGHT", close, "LEFT", -2, 0)
+local announceBtn = HeaderButton("Interface\\Icons\\Ability_Warrior_RallyingCry", L.RAID_ANNOUNCE, L.RAID_ANNOUNCE_TIP,
+    function() EB.AnnounceRaid() end)
+announceBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -4, 0)
+
+frame.footer = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+frame.footer:SetPoint("BOTTOMLEFT", PAD, 7)
+frame.footer:SetJustifyH("LEFT")
+
+---------------------------------------------------------------------------
+-- Filas
+---------------------------------------------------------------------------
+local rowFrames = {}
+local offset = 0
+local roster = {}
+
+local function StatusText(r)
+    if r.status == "active" then return "|cff33ff33" .. L.RAID_ST_ACTIVE .. "|r" end
+    if r.status == "ready" then return "|cffffd100" .. L.RAID_ST_READY .. "|r" end
+    if r.status == "missing" then return "|cffff4444" .. L.RAID_ST_MISSING .. "|r" end
+    return "|cff999999" .. L.RAID_ST_UNKNOWN .. "|r"
+end
+
+local function IconOnEnter(self)
+    local r = self.rowData
+    if not r then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["G_" .. (r.label or r.key)])
+    GameTooltip:AddLine(StatusText(r))
+    GameTooltip:Show()
+end
+
+local function SpecOnClick(self, button)
+    local p = self.player
+    if not p then return end
+    local MU = rawget(_G, "MenuUtil")
+    if not (MU and MU.CreateContextMenu) then return end
+    MU.CreateContextMenu(self, function(_, root)
+        root:CreateTitle(p.name)
+        for _, c in ipairs(EB.SpecChoices(p.class)) do
+            root:CreateRadio("|T" .. EB.ChoiceIcon(c) .. ":16|t " .. EB.ChoiceName(c),
+                function() return p.choice == c.key end,
+                function() EB.SetRaidSpec(p.name, c.key) end)
+        end
+        if p.source == "manual" then
+            root:CreateButton(L.RAID_SPEC_RESET, function() EB.SetRaidSpec(p.name, nil) end)
+        end
+    end)
+end
+
+local function SpecOnEnter(self)
+    local p = self.player
+    if not p then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local c = { class = p.class, tree = p.spec.tab or 1, role = p.spec.role }
+    c.extra = p.choice and p.choice:find(":", 1, true) ~= nil
+    GameTooltip:AddLine(EB.ChoiceName(c))
+    GameTooltip:AddLine(L["RAID_SRC_" .. p.source:upper()], 1, 1, 1, true)
+    GameTooltip:AddLine(L.RAID_SPEC_TIP, 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+end
+
+local function GetRow(i)
+    local r = rowFrames[i]
+    if r then return r end
+    r = CreateFrame("Frame", nil, frame)
+    r:SetHeight(ROW_H)
+    r.bg = r:CreateTexture(nil, "BACKGROUND")
+    r.bg:SetAllPoints()
+    r.bg:SetColorTexture(1, 1, 1, i % 2 == 0 and 0.04 or 0)
+    r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.name:SetPoint("LEFT", 0, 0)
+    r.name:SetWidth(NAME_W)
+    r.name:SetJustifyH("LEFT")
+    r.spec = CreateFrame("Button", nil, r)
+    r.spec:SetSize(16, 16)
+    r.spec:SetPoint("LEFT", NAME_W, 0)
+    r.spec.icon = r.spec:CreateTexture(nil, "ARTWORK")
+    r.spec.icon:SetAllPoints()
+    r.spec.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    r.spec:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    r.spec:SetScript("OnClick", SpecOnClick)
+    r.spec:SetScript("OnEnter", SpecOnEnter)
+    r.spec:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r.count = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.count:SetPoint("LEFT", NAME_W + SPEC_W, 0)
+    r.count:SetWidth(COUNT_W)
+    r.count:SetJustifyH("CENTER")
+    r.icons = {}
+    rowFrames[i] = r
+    return r
+end
+
+local function GetIcon(r, j)
+    local b = r.icons[j]
+    if b then return b end
+    b = CreateFrame("Frame", nil, r)
+    b:SetSize(ICON, ICON)
+    b:SetPoint("LEFT", NAME_W + SPEC_W + COUNT_W + (j - 1) * (ICON + GAP), 0)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints()
+    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    b.mark = b:CreateTexture(nil, "OVERLAY")
+    b.mark:SetSize(12, 12)
+    b.mark:SetPoint("BOTTOMRIGHT", 3, -3)
+    b:EnableMouse(true)
+    b:SetScript("OnEnter", IconOnEnter)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r.icons[j] = b
+    return b
+end
+
+local function PaintIcon(b, r)
+    b.rowData = r
+    local tex = r.buffSpell and EB.API_SpellIcon(r.buffSpell) or (r.icon and EB.API_ItemIcon(r.icon)) or QUESTION
+    b.icon:SetTexture(tex)
+    b.icon:SetDesaturated(r.status ~= "active")
+    b.icon:SetAlpha(r.status == "unknown" and 0.35 or 1)
+    b.mark:SetTexture(STATUS_TEX[r.status])
+    b.mark:SetShown(STATUS_TEX[r.status] ~= nil)
+end
+
+local function Paint()
+    frame:SetScale(ElixirBoardCharDB.scale or 1)
+    local maxIcons = 0
+    for _, p in ipairs(roster) do maxIcons = math.max(maxIcons, #p.rows) end
+    offset = math.max(0, math.min(offset, #roster - MAX_ROWS))
+    local shown = math.min(#roster, MAX_ROWS)
+    local withAddon = 0
+    for _, p in ipairs(roster) do if p.hasAddon then withAddon = withAddon + 1 end end
+    for i = 1, shown do
+        local p = roster[i + offset]
+        local r = GetRow(i)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", PAD, -30 - (i - 1) * ROW_H)
+        r:SetPoint("RIGHT", -PAD, 0)
+        local color = (RAID_CLASS_COLORS or {})[p.class]
+        local name = p.name
+        if p.offline then name = name .. " |cff999999(" .. L.RAID_OFFLINE .. ")|r"
+        elseif p.dead then name = name .. " |cffff4444(" .. L.RAID_DEAD .. ")|r" end
+        r.name:SetText(name)
+        if color then r.name:SetTextColor(color.r, color.g, color.b) else r.name:SetTextColor(1, 1, 1) end
+        r.name:SetAlpha((p.offline or p.far) and 0.5 or 1)
+        r.spec.player = p
+        local c = { class = p.class, tree = p.spec.tab or 1, role = p.spec.role }
+        c.extra = p.choice and p.choice:find(":", 1, true) ~= nil
+        r.spec.icon:SetTexture(EB.ChoiceIcon(c))
+        r.spec.icon:SetDesaturated(p.source == "guess")   -- (deducida: en gris)
+        local missing = p.total - p.ok
+        local hex = p.total == 0 and "999999" or missing == 0 and "33ff33" or missing <= 2 and "ffd100" or "ff4444"
+        r.count:SetText("|cff" .. hex .. p.ok .. "/" .. p.total .. "|r")
+        for j, row in ipairs(p.rows) do
+            local b = GetIcon(r, j)
+            PaintIcon(b, row)
+            b:Show()
+        end
+        for j = #p.rows + 1, #r.icons do r.icons[j]:Hide() end
+        r:Show()
+    end
+    for i = shown + 1, #rowFrames do rowFrames[i]:Hide() end
+    frame:SetWidth(math.max(300, PAD * 2 + NAME_W + SPEC_W + COUNT_W + maxIcons * (ICON + GAP)))
+    local footer = string.format(L.RAID_FOOTER, withAddon, #roster)
+    if #roster > MAX_ROWS then footer = footer .. "  ·  " .. L.RAID_SCROLL end
+    if #roster == 0 then footer = L.RAID_EMPTY end
+    frame.footer:SetText(footer)
+    frame:SetHeight(30 + math.max(1, shown) * ROW_H + 26)
+end
+
+frame:SetScript("OnMouseWheel", function(_, delta)
+    offset = offset - delta * 3
+    Paint()
+end)
+
+function EB.RefreshRaid()
+    if not frame:IsShown() then return end
+    if InCombatLockdown and InCombatLockdown() then return end   -- (congelado: se pone al día al salir)
+    local ok, list = pcall(EB.RaidRoster)
+    if ok then roster = list else EB.lastError = tostring(list) end
+    pcall(Paint)
+end
+
+-- Abrir / cerrar (nil: cambiar). El ready check lo abre con true.
+function EB.ShowRaid(show)
+    if show == nil then show = not frame:IsShown() end
+    if show and not EB.RaidChannel() then
+        print("|cff66ccffElixirBoard|r " .. L.RAID_NOT_IN_GROUP)
+        return
+    end
+    frame:SetShown(show)
+    if show then
+        EB.RequestRaidStatus()
+        EB.RefreshRaid()
+        -- (las respuestas llegan en 1-2 s: se repinta al llegar cada una y otra vez al final)
+        C_Timer.After(3, EB.RefreshRaid)
+    end
+end
+
+-- Mientras se ve, se pone al día cada 3 s (buffs que se ponen o se acaban)
+local tick = 0
+frame:SetScript("OnUpdate", function(_, elapsed)
+    tick = tick + elapsed
+    if tick < 3 then return end
+    tick = 0
+    EB.RefreshRaid()
+end)
+
+local loader = CreateFrame("Frame")
+loader:RegisterEvent("PLAYER_LOGIN")
+loader:SetScript("OnEvent", function()
+    local p = ElixirBoardCharDB and ElixirBoardCharDB.raidPoint
+    if p then
+        frame:ClearAllPoints()
+        frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+    end
+end)

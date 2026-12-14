@@ -199,10 +199,11 @@ local function DefaultItemSpell(itemID)
     return name, id
 end
 
--- Buff número i del jugador como { name, spellId, expires, duration } (C_UnitAuras: Forever no tiene UnitBuff)
-local function BuffAt(i)
+-- Buff número i del jugador (u otra unidad: panel de banda) como { name, spellId, expires, duration }
+-- (C_UnitAuras: Forever no tiene UnitBuff)
+local function BuffAt(i, unit)
     if CAuras.GetBuffDataByIndex then
-        local ok, d = pcall(CAuras.GetBuffDataByIndex, "player", i)
+        local ok, d = pcall(CAuras.GetBuffDataByIndex, unit or "player", i)
         if not ok or not d then return nil end
         return { name = d.name, spellId = d.spellId, expires = d.expirationTime, duration = d.duration }
     end
@@ -219,11 +220,11 @@ function EB.HasShadowform()
     return false
 end
 
--- Lee los buffs del jugador: { byId = {[spellId] = aura}, byName = {[name] = aura} }.
-function EB.ReadAuras()
+-- Lee los buffs del jugador (o de `unit`): { byId = {[spellId] = aura}, byName = {[name] = aura} }.
+function EB.ReadAuras(unit)
     local auras = { byId = {}, byName = {} }
     for i = 1, 40 do
-        local aura = BuffAt(i)
+        local aura = BuffAt(i, unit)
         if not aura then break end
         if aura.spellId then auras.byId[aura.spellId] = aura end
         if aura.name then auras.byName[aura.name] = aura end
@@ -884,6 +885,9 @@ function EB.Slash(msg)
     elseif msg == "test" or msg:match("^test%s") or msg == "demo" or msg:match("^demo%s") then
         -- (si Dev.lua está cargado, él atiende /eb test antes de llegar aquí)
         print("|cff66ccffElixirBoard|r /eb test, /eb demo: Dev.lua no está cargado. Si acabas de añadirlo, reinicia el juego (un /reload no lee archivos nuevos del .toc).")
+        return
+    elseif msg == "raid" or msg == "banda" then
+        if EB.ShowRaid then EB.ShowRaid() end
         return
     elseif msg == "debug" then
         EB.Debug()

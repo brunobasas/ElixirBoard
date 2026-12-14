@@ -17,8 +17,10 @@ Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 Locale.lua
 Data.lua
 Core.lua
+Raid.lua
 Options.lua
 UI.lua
+RaidUI.lua
 #@do-not-package@
 Dev.lua
 #@end-do-not-package@

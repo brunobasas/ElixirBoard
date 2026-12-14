@@ -1,0 +1,366 @@
+-- Panel del líder de banda: lógica (se prueba fuera del juego), mensajes entre addons y eventos.
+-- Quien lleva ElixirBoard manda su especialización y el estado de sus filas (armas y bolsas
+-- incluidas); a los demás se les leen los buffs visibles y se deduce la especialización.
+local _, EB = ...
+local L = EB.L
+
+EB.COMM_PREFIX = "ElixirBoard"
+local PROTO = "1"
+
+---------------------------------------------------------------------------
+-- Filas esenciales y resumen de un jugador
+---------------------------------------------------------------------------
+
+-- Filas esenciales de un rol: las del rol y las comunes, sin las opcionales (`optIn`).
+-- Las mismas para todos, sin mirar las opciones de cada jugador.
+function EB.EssentialGroups(role)
+    local base = EB.ROLE_GROUPS[role] or {}
+    local set = {}
+    for _, g in ipairs(EB.GROUPS) do
+        if base[g.key] and not g.optIn then set[g.key] = true end
+    end
+    return set
+end
+
+-- Icono de una fila: el del primer objeto que le toca a esa especialización
+local function RowIcon(row)
+    local cell = row.cells and row.cells[1]
+    return cell and cell.item and cell.item.id or nil
+end
+
+-- Estado de las filas esenciales: { { key, label, status, icon }, ... }
+-- status: "active" (puesto), "ready" (no puesto, pero lo lleva), "missing" o "unknown".
+-- `remote`: otro jugador leído desde fuera; armas (no son auras) y pociones/piedras (las
+-- bolsas no se ven) quedan "unknown".
+function EB.Summarize(state, spec, remote)
+    local rows = EB.BuildBoard(state, EB.EssentialGroups(spec.role), spec)
+    local out = {}
+    for _, row in ipairs(rows) do
+        local status = row.status
+        if remote and (row.group.weapon or row.group.stock) then status = "unknown" end
+        out[#out + 1] = { key = row.key, label = row.label or row.key, status = status, icon = RowIcon(row), buffSpell = row.buffSpell }
+    end
+    return out
+end
+
+-- Cuántas filas están bien y cuántas se conocen (las "unknown" no cuentan)
+function EB.CountOk(rows)
+    local ok, total = 0, 0
+    for _, r in ipairs(rows) do
+        if r.status ~= "unknown" then
+            total = total + 1
+            if r.status == "active" then ok = ok + 1 end
+        end
+    end
+    return ok, total
+end
+
+---------------------------------------------------------------------------
+-- Especialización de quien no lleva el addon
+---------------------------------------------------------------------------
+
+-- Lo más habitual en banda por clase (árbol de EB.CLASS_TREES): el líder lo cambia con clic derecho
+EB.RAID_DEFAULT_TREE = { WARRIOR = 2, PALADIN = 1, HUNTER = 2, ROGUE = 2, PRIEST = 2, SHAMAN = 3, MAGE = 3, WARLOCK = 3, DRUID = 3 }
+-- Auras que delatan la especialización: Forma de las Sombras, Lechúcico, Oso, Oso temible, Gato
+local AURA_HINTS = {
+    { spell = 15473, class = "PRIEST", key = "3" },
+    { spell = 24858, class = "DRUID",  key = "1" },
+    { spell = 5487,  class = "DRUID",  key = "2:TANK" },
+    { spell = 9634,  class = "DRUID",  key = "2:TANK" },
+    { spell = 768,   class = "DRUID",  key = "2" },
+}
+
+local function ChoiceWithRole(classFile, wanted, avoid)
+    for _, c in ipairs(EB.SpecChoices(classFile)) do
+        if (wanted and c.role == wanted) or (avoid and not avoid[c.role]) then return c.key end
+    end
+end
+
+-- Devuelve la clave de especialización ("<árbol>" o "<árbol>:<rol>") a partir de la clase,
+-- los buffs que lleva y el rol de banda asignado (UnitGroupRolesAssigned: TANK/HEALER/DAMAGER)
+function EB.GuessChoice(classFile, auras, assigned, spellName)
+    for _, h in ipairs(AURA_HINTS) do
+        if h.class == classFile and auras then
+            local name = spellName and spellName(h.spell)
+            if auras.byId[h.spell] or (name and auras.byName[name]) then return h.key end
+        end
+    end
+    if assigned == "TANK" then
+        local k = ChoiceWithRole(classFile, "TANK"); if k then return k end
+    elseif assigned == "HEALER" then
+        local k = ChoiceWithRole(classFile, "HEALER"); if k then return k end
+    end
+    local default = tostring(EB.RAID_DEFAULT_TREE[classFile] or 1)
+    if assigned == "DAMAGER" then
+        local spec = EB.SpecFromChoice(classFile, default)
+        if spec and (spec.role == "HEALER" or spec.role == "TANK") then
+            return ChoiceWithRole(classFile, nil, { HEALER = true, TANK = true }) or default
+        end
+    end
+    return default
+end
+
+---------------------------------------------------------------------------
+-- Mensajes entre addons
+---------------------------------------------------------------------------
+-- Estado: "S1|<especialización>|<o si lleva arma en la izquierda>|KEY=x,KEY=x..."
+-- x: a (puesto), A (puesto y lleva más), r (no puesto, lo lleva), m (no lo lleva)
+local TO_CODE = { active = "a", ready = "r", missing = "m" }
+
+function EB.EncodeStatus(choiceKey, offHand, rows, carries)
+    local parts = {}
+    for _, r in ipairs(rows) do
+        local c = TO_CODE[r.status]
+        if c then
+            if c == "a" and carries and carries[r.key] then c = "A" end
+            parts[#parts + 1] = r.key .. "=" .. c
+        end
+    end
+    return "S" .. PROTO .. "|" .. tostring(choiceKey) .. "|" .. (offHand and "o" or "") .. "|" .. table.concat(parts, ",")
+end
+
+-- → { choice, offHand, rows = { [KEY] = "a"|"A"|"r"|"m" } } o nil
+function EB.DecodeStatus(msg)
+    local proto, choice, flags, list = tostring(msg):match("^S(%d+)|([^|]*)|([^|]*)|(.*)$")
+    if proto ~= PROTO or choice == "" then return nil end
+    local data = { choice = choice, offHand = flags:find("o", 1, true) ~= nil, rows = {} }
+    for key, code in list:gmatch("(%u+)=(%a)") do data.rows[key] = code end
+    return data
+end
+
+-- Mi propio estado (lo que mando): mis filas esenciales con mi especialización real
+function EB.MyStatus()
+    local state = EB.DefaultState()
+    local spec = EB.FilterSpec()
+    spec.showBoss = nil
+    local rows = EB.Summarize(state, spec, false)
+    -- ¿Llevo más del que tengo puesto? (para que el líder sepa si puedo renovarlo)
+    local carries = {}
+    for _, row in ipairs(EB.BuildBoard(state, EB.EssentialGroups(spec.role), spec)) do
+        for _, cell in ipairs(row.cells) do
+            if cell.count and cell.count > 0 then carries[row.key] = true end
+        end
+    end
+    local c = EB.CurrentChoice()
+    return EB.EncodeStatus(c and c.key or tostring(spec.tab or 1), spec.offHand, rows, carries)
+end
+
+-- Junta lo leído desde fuera (`live`, buffs al momento) con lo que mandó su addon (`sent`):
+-- las filas de buff mandan lo de ahora (puede haberse acabado); armas y pociones, lo mandado;
+-- "lo lleva en las bolsas" solo lo sabe su addon. `far`: fuera de alcance (solo lo mandado).
+local FROM_CODE = { a = "active", A = "active", r = "ready", m = "missing" }
+function EB.MergeStatus(live, sent, far)
+    if not sent then
+        if far then for _, r in ipairs(live) do r.status = "unknown" end end
+        return live
+    end
+    for _, r in ipairs(live) do
+        local code = sent.rows[r.key]
+        if code then
+            if far or r.status == "unknown" then
+                r.status = FROM_CODE[code]
+            elseif r.status == "missing" and (code == "r" or code == "A") then
+                r.status = "ready"
+            end
+        elseif far then
+            r.status = "unknown"
+        end
+    end
+    return live
+end
+
+---------------------------------------------------------------------------
+-- Anunciar en el chat de banda: una línea por fila con quién falta
+---------------------------------------------------------------------------
+-- `players`: { { name, rows }, ... } → líneas de texto (máx. 255 caracteres cada una)
+function EB.AnnounceLines(players)
+    local order, byKey = {}, {}
+    for _, p in ipairs(players) do
+        for _, r in ipairs(p.rows) do
+            if r.status == "missing" or r.status == "ready" then
+                local k = r.label
+                if not byKey[k] then byKey[k] = {}; order[#order + 1] = k end
+                table.insert(byKey[k], p.name)
+            end
+        end
+    end
+    local lines = {}
+    for _, k in ipairs(order) do
+        local label = L["G_" .. k]
+        local line = "[ElixirBoard] " .. L.RAID_NO .. " " .. label .. ": " .. table.concat(byKey[k], ", ")
+        if #line > 250 then line = line:sub(1, 247) .. "..." end
+        lines[#lines + 1] = line
+    end
+    return lines
+end
+
+---------------------------------------------------------------------------
+-- En el juego
+---------------------------------------------------------------------------
+if not CreateFrame then return end
+
+EB.raidData = {}   -- [nombre] = { choice, offHand, rows, time }
+
+local function Short(name)
+    if not name then return nil end
+    if Ambiguate then return Ambiguate(name, "none") end
+    return (name:gsub("%-.*$", ""))
+end
+EB.ShortName = Short
+
+local function Channel()
+    if IsInRaid and IsInRaid() then return "RAID" end
+    if IsInGroup and IsInGroup() then return "PARTY" end
+end
+EB.RaidChannel = Channel
+
+local function InCombat() return InCombatLockdown and InCombatLockdown() or false end
+
+-- ¿Soy líder o asistente? (en grupo: el líder)
+function EB.IsRaidLead()
+    if not (IsInGroup and IsInGroup()) then return false end
+    if UnitIsGroupLeader and UnitIsGroupLeader("player") then return true end
+    return IsInRaid and IsInRaid() and UnitIsGroupAssistant and UnitIsGroupAssistant("player") or false
+end
+-- ¿Sale el panel de banda? Opción activada (apagada por defecto) y ser líder o asistente
+function EB.RaidPanelAllowed()
+    return (ElixirBoardCharDB or {}).raidPanel and EB.IsRaidLead() or false
+end
+
+local function Send(msg, channel)
+    channel = channel or Channel()
+    if not (channel and C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
+    pcall(C_ChatInfo.SendAddonMessage, EB.COMM_PREFIX, msg, channel)
+end
+
+-- Mandar mi estado (no en combate: se manda al salir). Compartir viene activado; se puede
+-- apagar en Opciones > Banda (ElixirBoardCharDB.noShare).
+local lastSent, sharePending = 0, false
+function EB.ShareStatus(force)
+    if (ElixirBoardCharDB or {}).noShare then return end
+    if InCombat() then sharePending = true return end
+    local now = GetTime()
+    if not force and now - lastSent < 5 then return end
+    lastSent = now
+    local ok, msg = pcall(EB.MyStatus)
+    if ok and msg then Send(msg) end
+end
+
+-- Pedir a la banda su estado (al abrir el panel o al pulsar Actualizar)
+function EB.RequestRaidStatus()
+    Send("Q" .. PROTO)
+    EB.ShareStatus(true)
+end
+
+-- Unidades del grupo: raid1..40 o player + party1..4
+function EB.GroupUnits()
+    local units = {}
+    if IsInRaid and IsInRaid() then
+        for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do units[#units + 1] = "raid" .. i end
+    else
+        units[1] = "player"
+        for i = 1, 4 do if UnitExists("party" .. i) then units[#units + 1] = "party" .. i end end
+    end
+    return units
+end
+
+-- Especialización elegida a mano por el líder para un jugador (ElixirBoardCharDB.raidSpecs)
+function EB.SetRaidSpec(name, key)
+    ElixirBoardCharDB.raidSpecs = ElixirBoardCharDB.raidSpecs or {}
+    ElixirBoardCharDB.raidSpecs[name] = key
+    if EB.RefreshRaid then EB.RefreshRaid() end
+end
+
+-- Lista de jugadores para el panel: { name, unit, class, choice, source, rows, ok, total, offline, dead, far }
+-- source: "addon" (lo mandó su ElixirBoard), "manual" (elegida por el líder), "guess"
+function EB.RaidRoster()
+    local list = {}
+    local overrides = (ElixirBoardCharDB or {}).raidSpecs or {}
+    for _, unit in ipairs(EB.GroupUnits()) do
+        local name = Short(UnitName(unit))
+        local _, classFile = UnitClass(unit)
+        if name and classFile and EB.CLASS_TREES[classFile] then
+            local p = { name = name, unit = unit, class = classFile }
+            p.offline = UnitIsConnected and not UnitIsConnected(unit)
+            p.dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)
+            p.far = not (UnitIsVisible and UnitIsVisible(unit))
+            local sent = EB.raidData[name]
+            if UnitIsUnit and UnitIsUnit(unit, "player") then
+                sent = EB.DecodeStatus(EB.MyStatus())
+            end
+            local auras = EB.ReadAuras(unit)
+            local assigned = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
+            if overrides[name] then p.choice, p.source = overrides[name], "manual"
+            elseif sent then p.choice, p.source = sent.choice, "addon"
+            else p.choice, p.source = EB.GuessChoice(classFile, auras, assigned, EB.API_SpellName), "guess" end
+            local spec = EB.SpecFromChoice(classFile, p.choice) or EB.Spec(classFile, 1)
+            spec.offHand = sent and sent.offHand or false
+            p.spec = spec
+            local state = { count = function() return 0 end, itemSpell = EB.API_ItemSpell, spellName = EB.API_SpellName,
+                itemName = EB.API_ItemName, auras = auras, weapon = {}, now = GetTime() }
+            p.rows = EB.MergeStatus(EB.Summarize(state, spec, true), sent, p.far or p.offline)
+            if p.offline then for _, r in ipairs(p.rows) do r.status = "unknown" end end
+            p.ok, p.total = EB.CountOk(p.rows)
+            p.hasAddon = sent ~= nil
+            list[#list + 1] = p
+        end
+    end
+    -- Primero los que tienen más fallos; luego por nombre
+    table.sort(list, function(a, b)
+        local ma, mb = a.total - a.ok, b.total - b.ok
+        if ma ~= mb then return ma > mb end
+        return a.name < b.name
+    end)
+    return list
+end
+
+function EB.AnnounceRaid()
+    local channel = Channel()
+    if not channel then return end
+    local players = {}
+    for _, p in ipairs(EB.RaidRoster()) do
+        if not p.offline then players[#players + 1] = p end
+    end
+    local lines = EB.AnnounceLines(players)
+    if #lines == 0 then lines[1] = "[ElixirBoard] " .. L.RAID_ALL_OK end
+    for i, line in ipairs(lines) do
+        -- (una por medio segundo, para no saturar el chat)
+        C_Timer.After((i - 1) * 0.5, function() SendChatMessage(line, channel) end)
+    end
+end
+
+local comm = CreateFrame("Frame")
+if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(EB.COMM_PREFIX) end
+comm:RegisterEvent("CHAT_MSG_ADDON")
+comm:RegisterEvent("READY_CHECK")
+comm:RegisterEvent("PLAYER_REGEN_ENABLED")
+comm:RegisterEvent("GROUP_ROSTER_UPDATE")
+pcall(comm.RegisterEvent, comm, "PARTY_LEADER_CHANGED")
+comm:SetScript("OnEvent", function(_, event, prefix, msg, _, sender)
+    if event == "CHAT_MSG_ADDON" then
+        if prefix ~= EB.COMM_PREFIX then return end
+        local name = Short(sender)
+        if msg:sub(1, 1) == "Q" then
+            -- (cada uno contesta con un pequeño retraso al azar: no todos a la vez)
+            C_Timer.After(math.random() * 2, function() EB.ShareStatus() end)
+        elseif msg:sub(1, 1) == "S" then
+            local data = EB.DecodeStatus(msg)
+            if data and name then
+                data.time = GetTime()
+                EB.raidData[name] = data
+                if EB.RefreshRaid then EB.RefreshRaid() end
+            end
+        end
+    elseif event == "READY_CHECK" then
+        -- Todos mandan su estado; el líder, si lo tiene activado, abre el panel
+        C_Timer.After(math.random() * 1.5, function() EB.ShareStatus(true) end)
+        local db = ElixirBoardCharDB or {}
+        if EB.RaidPanelAllowed() and not db.raidNoReadyCheck and EB.ShowRaid then EB.ShowRaid(true) end
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if sharePending then sharePending = false EB.ShareStatus(true) end
+        if EB.RefreshRaid then EB.RefreshRaid() end
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
+        if EB.RefreshRaid then EB.RefreshRaid() end
+        if EB.PaintRaidButton then EB.PaintRaidButton() end
+    end
+end)
