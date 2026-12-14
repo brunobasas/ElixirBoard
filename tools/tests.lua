@@ -293,7 +293,7 @@ test("RankedBoost por especialización: lo primero de cada fila", function()
     -- pícaro
     eq(first("ROGUE", 1, "MELEE", "AGILITY"), I.MONGOOSE)
     eq(first("ROGUE", 1, "MELEE", "FOOD"), I.SWIFTSTRIKE_STEAK)
-    eq(first("ROGUE", 1, "MELEE", "WEAPON"), I.ELEMENTAL_STONE)
+    eq(first("ROGUE", 1, "MELEE", "WEAPON"), I.INSTANT_POISON)
     -- cazador
     eq(first("HUNTER", 2, "RANGED", "FLASK"), I.FLASK_TITANS)
     eq(first("HUNTER", 2, "RANGED", "AGILITY"), I.MONGOOSE)
@@ -445,11 +445,11 @@ test("una fila por mano: la izquierda solo con arma ahí; venenos primero en la 
     rows = EB.BuildBoard(st, EB.ROLE_GROUPS.MELEE, war)
     eq(Row(rows, "WEAPON").status, "active"); assert(Row(rows, "POISON").status ~= "active")
     eq(#Cell(Row(rows, "POISON"), I.ELEMENTAL_STONE).clashes, 0, "la otra mano no choca")
-    -- pícaro: piedra primero en la derecha (RankedBoost), veneno primero en la izquierda
+    -- pícaro: Instant primero en la derecha, Deadly en la izquierda; piedras en las dos
     local rog = EB.Spec("ROGUE", 1); rog.offHand = true
     rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rog)
-    eq(Row(rows, "WEAPON").cells[1].item, I.ELEMENTAL_STONE); assert(Cell(Row(rows, "WEAPON"), I.INSTANT_POISON))
-    eq(Row(rows, "POISON").cells[1].item, I.INSTANT_POISON)
+    eq(Row(rows, "WEAPON").cells[1].item, I.INSTANT_POISON); assert(Cell(Row(rows, "WEAPON"), I.ELEMENTAL_STONE))
+    eq(Row(rows, "POISON").cells[1].item, I.DEADLY_POISON); assert(Cell(Row(rows, "POISON"), I.ELEMENTAL_STONE))
     -- piedras de la izquierda según el arma de la izquierda
     rog.weaponKind, rog.offKind = "blade", "blunt"
     rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rog)

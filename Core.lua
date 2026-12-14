@@ -427,6 +427,16 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
                 for _, item in ipairs(front) do inKit[#inKit + 1] = item end
                 for _, item in ipairs(back) do inKit[#inKit + 1] = item end
                 ordered = inKit
+                -- Filas de mano: lo que va en esa mano (`hand`) primero
+                if g.weapon then
+                    local mine2, rest = {}, {}
+                    for _, item in ipairs(ordered) do
+                        local list = (item.hand == g.weapon) and mine2 or rest
+                        list[#list + 1] = item
+                    end
+                    for _, item in ipairs(rest) do mine2[#mine2 + 1] = item end
+                    ordered = mine2
+                end
             end
             local anyFits = false
             local mine, dupFits = {}, false

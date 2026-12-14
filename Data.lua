@@ -85,9 +85,10 @@ EB.ITEM = {
     SOLID_WEIGHT      = { id = 7965, roles = { MELEE = true, TANK = true }, edge = "blunt" },
 
     -- Venenos de pícaro (mano izquierda)
-    -- (en cualquiera de las dos manos; en la izquierda van primero)
-    INSTANT_POISON    = { id = 8928, alt = { 8927, 8926 }, classes = { ROGUE = true }, best = { MELEE = true } },
-    DEADLY_POISON     = { id = 20844, alt = { 8985, 8984 }, classes = { ROGUE = true }, best = { MELEE = true } },
+    -- (en cualquiera de las dos manos. `hand`: va primero en esa mano. Guías de Forever:
+    -- Instant en la derecha y Deadly en la izquierda, que pega más rápido)
+    INSTANT_POISON    = { id = 8928, alt = { 8927, 8926 }, classes = { ROGUE = true }, best = { MELEE = true }, hand = "main" },
+    DEADLY_POISON     = { id = 20844, alt = { 8985, 8984 }, classes = { ROGUE = true }, best = { MELEE = true }, hand = "off" },
     WOUND_POISON      = { id = 10922, alt = { 10921 }, classes = { ROGUE = true }, best = { MELEE = true } },
     CRIPPLING_POISON  = { id = 3776, alt = { 3775 }, classes = { ROGUE = true }, best = { MELEE = true } },
     MINDNUMBING       = { id = 9186, alt = { 9185, 5237 }, classes = { ROGUE = true }, best = { MELEE = true } },
