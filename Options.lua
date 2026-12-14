@@ -222,8 +222,9 @@ local function BuildOptions(cat)
         list[#list + 1] = { label = L.OPT_ZONEPROT, desc = L.OPT_ZONEPROT_DESC,
             get = function() return not DB().noZoneProt end,
             set = function(on) DB().noZoneProt = (not on) or nil if EB.Refresh then EB.Refresh() end end }
+        local role = EB.CurrentRole()
         for _, g in ipairs(EB.GROUPS) do
-            if g.optIn then
+            if EB.IsOptIn(g, role) then
                 list[#list + 1] = { label = GroupLabel(g.key), small = true, desc = L.OPT_OPTIN,
                     get = function() return (DB().optIn or {})[g.key] end,
                     set = function(on) SetIn("optIn", g.key, on) end }

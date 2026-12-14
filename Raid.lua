@@ -67,7 +67,7 @@ function EB.EssentialGroups(role)
     local base = EB.ROLE_GROUPS[role] or {}
     local set = {}
     for _, g in ipairs(EB.GROUPS) do
-        if base[g.key] and not g.optIn then set[g.key] = true end
+        if base[g.key] and not EB.IsOptIn(g, role) then set[g.key] = true end
     end
     return set
 end
@@ -91,7 +91,7 @@ function EB.OptInGroups(role)
     local base = EB.ROLE_GROUPS[role] or {}
     local set = {}
     for _, g in ipairs(EB.GROUPS) do
-        if base[g.key] and g.optIn then set[g.key] = true end
+        if base[g.key] and EB.IsOptIn(g, role) then set[g.key] = true end
     end
     return set
 end
@@ -111,7 +111,7 @@ function EB.Summarize(state, spec, remote)
         for _, c in ipairs(row.cells) do items[#items + 1] = c.item.id end
         out[#out + 1] = { key = row.key, label = row.label or row.key, status = status, icon = RowIcon(row),
             buffSpell = row.buffSpell, items = items, stock = row.group.stock, weapon = row.group.weapon,
-            raidOptional = row.group.raidOptional }
+            raidOptional = EB.IsRaidOptional(row.group, spec.role) or nil }
     end
     return out
 end

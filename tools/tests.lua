@@ -306,12 +306,28 @@ test("RankedBoost por especialización: lo primero de cada fila", function()
     eq(first("WARRIOR", 3, "TANK", "HEALTHREGEN"), I.TROLLS_BLOOD)
     eq(first("WARRIOR", 3, "TANK", "FOOD"), I.TURTLE_STEW)
     eq(first("WARRIOR", 3, "TANK", "POTION"), I.STONESHIELD)
+    -- todos los tanques: fila de Agilidad con Mongoose primero (y Mongoose en una sola fila)
+    for _, c in ipairs({ { "WARRIOR", 3 }, { "PALADIN", 2 }, { "DRUID", "2:TANK" } }) do
+        local spec = c[1] == "DRUID" and EB.SpecFromChoice("DRUID", "2:TANK") or EB.Spec(c[1], c[2])
+        local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, spec)
+        local n, agi = 0, nil
+        for _, row in ipairs(rows) do
+            for _, cell in ipairs(row.cells) do if cell.item == I.MONGOOSE then n = n + 1 agi = row end end
+        end
+        eq(n, 1, c[1]); eq(agi.cells[1].item, I.MONGOOSE, c[1])
+    end
     -- paladín protección: además Greater Arcane y comida de poder con hechizos (detrás de la de aguante)
     eq(first("PALADIN", 2, "TANK", "SPELLPOWER"), I.GREATER_ARCANE)
     eq(first("PALADIN", 2, "TANK", "FOOD"), I.TURTLE_STEW)
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("PALADIN", 2)), "FOOD"), I.LOBSTER_STEW))
     assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("PALADIN", 2)), "WEAPON"), I.WIZARD_OIL))
     eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("WARRIOR", 3)), "SPELLPOWER"), nil)
+    -- lanzadores: fila de maná con Greater Mageblood primero; en el panel de banda, informativa
+    for _, c in ipairs({ { "PRIEST", 3 }, { "MAGE", 2 }, { "WARLOCK", 3 }, { "SHAMAN", 1 }, { "DRUID", 1 } }) do
+        eq(first(c[1], c[2], "CASTER", "MANAREGEN"), I.GREATER_MAGEBLOOD, c[1])
+    end
+    local mr; for _, g in ipairs(EB.GROUPS) do if g.key == "MANAREGEN" then mr = g end end
+    assert(EB.IsRaidOptional(mr, "CASTER")); assert(not EB.IsRaidOptional(mr, "HEALER"))
     local hp = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("PALADIN", 2)), "SCHOOLPOWER")
     eq(hp.cells[1].item, I.HOLY_POWER); eq(hp.label, "HOLYPOWER")
     eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("WARRIOR", 3)), "SCHOOLPOWER"), nil)
@@ -491,10 +507,10 @@ test("RankedBoost por especialización: qué filas de rol salen", function()
     eq(keys("DRUID", 2, "MELEE"), "ATTACKPOWER STRENGTH", "feral gato")
     eq(keys("ROGUE", 1, "MELEE"), "AGILITY ATTACKPOWER", "pícaro")
     eq(keys("HUNTER", 2, "RANGED"), "AGILITY", "cazador")
-    eq(keys("WARRIOR", 3, "TANK"), "ARTHAS HEALTHREGEN MAXHEALTH STRENGTH", "tanque (Phalanx en Salud)")
-    eq(keys("MAGE", 1, "CASTER"), "CRIT SPELLPOWER", "mago arcano")
-    eq(keys("MAGE", 3, "CASTER"), "CRIT SCHOOLPOWER SPELLPOWER", "mago escarcha")
-    eq(keys("PRIEST", 3, "CASTER"), "CRIT SCHOOLPOWER SPELLPOWER", "sombra")
+    eq(keys("WARRIOR", 3, "TANK"), "AGILITY ARTHAS HEALTHREGEN MAXHEALTH STRENGTH", "tanque (Phalanx en Salud)")
+    eq(keys("MAGE", 1, "CASTER"), "CRIT MANAREGEN SPELLPOWER", "mago arcano")
+    eq(keys("MAGE", 3, "CASTER"), "CRIT MANAREGEN SCHOOLPOWER SPELLPOWER", "mago escarcha")
+    eq(keys("PRIEST", 3, "CASTER"), "CRIT MANAREGEN SCHOOLPOWER SPELLPOWER", "sombra")
     eq(keys("PRIEST", 2, "HEALER"), "CRIT HEALING MANAREGEN", "sacerdote sagrado")
     -- elixir de escuela de RankedBoost primero
     local function school(cls, tab)
@@ -594,6 +610,18 @@ test("rol en las opciones: Auto por talentos; a mano, sin «Todo»", function()
     ElixirBoardCharDB = nil
 end)
 
+test("agilidad de los tanques: opcional (apagada salvo que la actives); para el resto, normal", function()
+    ElixirBoardCharDB = {}
+    EB.SetRole("TANK")
+    assert(not EB.VisibleGroups().AGILITY, "tanque: sin agilidad por defecto")
+    ElixirBoardCharDB.optIn = { AGILITY = true }
+    assert(EB.VisibleGroups().AGILITY, "tanque: con la opción")
+    ElixirBoardCharDB = {}
+    EB.SetRole("MELEE")
+    assert(EB.VisibleGroups().AGILITY, "melee: agilidad normal")
+    ElixirBoardCharDB = nil
+end)
+
 test("sacerdote en Lanzador a mano: escuelas de su árbol sombra", function()
     local none = function() return 0 end
     local spec = EB.SpecForRole("PRIEST", "CASTER", none)
@@ -684,8 +712,10 @@ test("banda: desde fuera, armas y pociones no se saben y no cuentan", function()
     local ok, total = EB.CountOk(rows)
     eq(ok, 1)
     local unknown = 0
-    for _, r in ipairs(rows) do if r.status == "unknown" then unknown = unknown + 1 end end
+    for _, r in ipairs(rows) do if r.status == "unknown" or r.raidOptional then unknown = unknown + 1 end end
     eq(total, #rows - unknown)
+    -- (el Mageblood de los lanzadores: en su panel sí, en el de banda solo informa)
+    eq(byKey.MANAREGEN.raidOptional, true)
 end)
 
 test("banda: mensaje de estado ida y vuelta", function()
