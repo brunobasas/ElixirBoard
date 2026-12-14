@@ -413,19 +413,22 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
             local kit = spec and g.weapon ~= "off" and EB.KitOf(spec)
             if spec then
                 local inKit, front, back = {}, {}, {}
+                local last = {}   -- (`notYet`: aún no existe en el juego, al final)
                 if kit then
                     for _, item in ipairs(kit) do
-                        if inRow[item] then inKit[#inKit + 1] = item end
+                        if inRow[item] and not item.notYet then inKit[#inKit + 1] = item end
                     end
                 end
                 for _, item in ipairs(ordered) do
-                    if not (kit and kit.set[item]) then
+                    if item.notYet then last[#last + 1] = item
+                    elseif not (kit and kit.set[item]) then
                         local list = (item.best and item.best[spec.role]) and front or back
                         list[#list + 1] = item
                     end
                 end
                 for _, item in ipairs(front) do inKit[#inKit + 1] = item end
                 for _, item in ipairs(back) do inKit[#inKit + 1] = item end
+                for _, item in ipairs(last) do inKit[#inKit + 1] = item end
                 ordered = inKit
                 -- Filas de mano: lo que va en esa mano (`hand`) primero
                 if g.weapon then
@@ -656,7 +659,7 @@ function EB.ShoppingNames(state, visible, spec)
     for _, row in ipairs(EB.BuildBoard(state, visible, spec)) do
         local cell = row.cells[1]
         local item = cell and cell.item
-        if item and not item.noAH and not item.boss and cell.count == 0 and not seen[item] then
+        if item and not item.noAH and not item.notYet and not item.boss and cell.count == 0 and not seen[item] then
             seen[item] = true
             local name = state.itemName(item.id)
             if name then names[#names + 1] = name end
@@ -687,13 +690,16 @@ function EB.Shop()
         local ok, s = pcall(api.ConvertToSearchString, SHOP_CALLER, { searchString = name, isExact = true })
         strings[i] = ok and s or name
     end
+    -- Una sola lista, la «ElixirBoard» (sin la temporal de MultiSearch). Auctionator la
+    -- busca al crearla si la subasta está abierta; se abre su pestaña de compras para verla.
     local ok, err = pcall(api.CreateShoppingList, SHOP_CALLER, SHOP_LIST, strings)
     if not ok then p("Auctionator: " .. tostring(err)) return end
     if EB.AuctionHouseOpen() then
-        pcall(api.MultiSearchExact, SHOP_CALLER, names)
-        p(L.SHOP_SEARCHING:format(#names))
+        local tab = rawget(_G, "AuctionatorTabs_Shopping")
+        if tab and tab.Click then pcall(tab.Click, tab) end
+        p(L.SHOP_SEARCHING:format(#names, table.concat(names, ", ")))
     else
-        p(L.SHOP_CREATED:format(#names))
+        p(L.SHOP_CREATED:format(#names, table.concat(names, ", ")))
     end
 end
 

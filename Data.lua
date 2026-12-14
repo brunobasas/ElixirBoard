@@ -67,7 +67,9 @@ EB.ITEM = {
     FLASK_PETRIFICATION = { id = 13506, roles = { TANK = true }, boss = true },
 
     -- Arma (mano derecha): aceites para hechizos, piedras para cuerpo a cuerpo
-    BRILLIANT_WIZARD  = { id = 20749, roles = { CASTER = true } },
+    -- `notYet`: aún no se puede fabricar en Forever (Bruno): sale en su fila, pero al final,
+    -- nunca como recomendado y nunca en la lista de la compra
+    BRILLIANT_WIZARD  = { id = 20749, roles = { CASTER = true }, notYet = true },
     WIZARD_OIL        = { id = 20750, roles = { CASTER = true } },
     LESSER_WIZARD     = { id = 20746, roles = { CASTER = true } },
     BRILLIANT_MANA    = { id = 20748, roles = { HEALER = true } },

@@ -310,7 +310,7 @@ test("RankedBoost por especialización: lo primero de cada fila", function()
     eq(first("MAGE", 1, "CASTER", "FLASK"), I.FLASK_SUPREME)
     eq(first("MAGE", 1, "CASTER", "CRIT"), I.OWL)
     eq(first("MAGE", 1, "CASTER", "FOOD"), I.LOBSTER_STEW)
-    eq(first("MAGE", 1, "CASTER", "WEAPON"), I.BRILLIANT_WIZARD)
+    eq(first("MAGE", 1, "CASTER", "WEAPON"), I.WIZARD_OIL)   -- (Brilliant Wizard Oil aún no existe en Forever)
     eq(first("MAGE", 1, "CASTER", "POTION"), I.MAJOR_SPELLBLAST)
     eq(first("MAGE", 1, "CASTER", "STONES"), I.DEMONIC_RUNE)
     -- healer
@@ -362,6 +362,15 @@ test("lista de la compra: el recomendado de cada fila que no llevas, sin piedras
     assert(set["Item" .. I.FLASK_TITANS.id], "Titans en la lista")
     assert(set["Item" .. I.INSTANT_POISON.id] and set["Item" .. I.DEADLY_POISON.id], "un veneno por mano")
     assert(not set["Item" .. I.MAJOR_HEALTHSTONE.id], "las piedras de salud no se venden")
+end)
+
+test("lo que aún no existe (Brilliant Wizard Oil): al final de su fila y fuera de la compra", function()
+    local spec = EB.Spec("MAGE", 1)
+    local w = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, spec), "WEAPON")
+    eq(w.cells[#w.cells].item, I.BRILLIANT_WIZARD)
+    for _, n in ipairs(EB.ShoppingNames(State(), EB.ROLE_GROUPS.CASTER, spec)) do
+        assert(n ~= "Item" .. I.BRILLIANT_WIZARD.id)
+    end
 end)
 
 test("formato de tiempo", function()
