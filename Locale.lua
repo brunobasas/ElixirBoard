@@ -178,6 +178,8 @@ local en = {
     RAID_SPEC_RESET = "Back to automatic",
     RAID_OFFLINE = "offline",
     RAID_DEAD = "dead",
+    RAID_FAR = "out of range",
+    RAID_NODATA = "no data",
     RAID_FOOTER = "%d of %d with ElixirBoard",
     RAID_EMPTY = "Nobody in the group.",
 }
@@ -357,6 +359,8 @@ local es = {
     RAID_SPEC_RESET = "Volver a automática",
     RAID_OFFLINE = "desconectado",
     RAID_DEAD = "muerto",
+    RAID_FAR = "fuera de alcance",
+    RAID_NODATA = "sin datos",
     RAID_FOOTER = "%d de %d con ElixirBoard",
     RAID_EMPTY = "No hay nadie en el grupo.",
 }

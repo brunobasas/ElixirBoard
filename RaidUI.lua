@@ -5,6 +5,7 @@ local L = EB.L
 
 local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
 local NAME_W, SPEC_W, COUNT_W = 96, 20, 36
+local HEAD_H = 24     -- (tira de iconos de cabecera de las columnas)
 local PER_COL = 20    -- (más de 20: dos columnas de 20; caben los 40 sin rueda)
 local COL_GAP = 16
 local STATUS_TEX = {
@@ -184,6 +185,10 @@ local function GetRow(i)
     r.count:SetWidth(COUNT_W)
     r.count:SetJustifyH("CENTER")
     r.icons = {}
+    -- (sin iconos: «fuera de alcance», «sin datos»...)
+    r.note = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    r.note:SetPoint("LEFT", NAME_W + SPEC_W + COUNT_W, 0)
+    r.note:SetJustifyH("LEFT")
     rowFrames[i] = r
     return r
 end
@@ -193,7 +198,7 @@ local function GetIcon(r, j)
     if b then return b end
     b = CreateFrame("Frame", nil, r)
     b:SetSize(ICON, ICON)
-    b:SetPoint("LEFT", NAME_W + SPEC_W + COUNT_W + (j - 1) * (ICON + GAP), 0)
+    b:SetPoint("LEFT", NAME_W + SPEC_W + COUNT_W + (j - 1) * (ICON + GAP), 0)   -- (columna j)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints()
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -213,20 +218,43 @@ local function PaintIcon(b, r)
     b.icon:SetTexture(tex)
     -- Lo puesto, apagado con su ✓; lo que falta (✗ o amarillo), a todo color para que destaque;
     -- lo que no se sabe, gris
-    b.icon:SetDesaturated(r.status == "unknown")
-    b.icon:SetAlpha(r.status == "active" and 0.4 or r.status == "unknown" and 0.35 or 1)
+    b.icon:SetDesaturated(r.status == "active" or r.status == "unknown")
+    b.icon:SetAlpha(r.status == "active" and 0.3 or r.status == "unknown" and 0.25 or 1)
+    b.mark:SetAlpha(r.status == "active" and 0.6 or 1)
     b.mark:SetTexture(STATUS_TEX[r.status])
     b.mark:SetShown(STATUS_TEX[r.status] ~= nil)
 end
 
+-- Cabecera de cada columna: icono del grupo (el primer objeto) y su nombre al pasar el ratón
+local headers = {}
+local function HeaderOnEnter(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["G_" .. self.key])
+    GameTooltip:Show()
+end
+local GROUP_BY_KEY = {}
+for _, g in ipairs(EB.GROUPS) do GROUP_BY_KEY[g.key] = g end
+local function GetHeader(i)
+    local h = headers[i]
+    if h then return h end
+    h = CreateFrame("Frame", nil, frame)
+    h:SetSize(ICON, ICON)
+    h.icon = h:CreateTexture(nil, "ARTWORK")
+    h.icon:SetAllPoints()
+    h.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    h:EnableMouse(true)
+    h:SetScript("OnEnter", HeaderOnEnter)
+    h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    headers[i] = h
+    return h
+end
+
 local function Paint()
     frame:SetScale(ElixirBoardCharDB.scale or 1)
-    local icons = {}
-    local maxIcons = 1
-    for i, p in ipairs(roster) do
-        icons[i] = p.rows
-        maxIcons = math.max(maxIcons, #icons[i])
-    end
+    local columns = EB.RaidColumns(roster)
+    local colOf = {}
+    for j, k in ipairs(columns) do colOf[k] = j end
+    local maxIcons = math.max(1, #columns)
     local colW = NAME_W + SPEC_W + COUNT_W + maxIcons * (ICON + GAP)
     local cols = #roster > PER_COL and 2 or 1
     local perCol = cols == 2 and math.ceil(#roster / 2) or #roster
@@ -238,7 +266,7 @@ local function Paint()
         local r = GetRow(i)
         local col, line = math.floor((i - 1) / math.max(1, perCol)), (i - 1) % math.max(1, perCol)
         r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP), -30 - line * ROW_H)
+        r:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP), -30 - HEAD_H - line * ROW_H)
         r:SetWidth(colW)
         r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0)
         local color = (RAID_CLASS_COLORS or {})[p.class]
@@ -257,22 +285,48 @@ local function Paint()
         local missing = p.total - p.ok
         local hex = p.total == 0 and "999999" or missing == 0 and "33ff33" or missing <= 2 and "ffd100" or "ff4444"
         r.count:SetText("|cff" .. hex .. p.ok .. "/" .. p.total .. "|r")
-        for j, row in ipairs(icons[i]) do
-            local b = GetIcon(r, j)
-            b.player = p
-            PaintIcon(b, row)
-            b:Show()
+        for _, b in ipairs(r.icons) do b:Hide() end
+        -- Sin nada que enseñar (fuera de alcance sin addon, desconectado): un texto
+        -- (desconectado: ya lo dice el nombre)
+        local note = p.offline and "" or (p.total == 0 and (p.far and L.RAID_FAR or L.RAID_NODATA)) or nil
+        r.note:SetText(note or "")
+        r.note:SetShown(note ~= nil)
+        if not note then
+            for _, row in ipairs(p.rows) do
+                local j = colOf[row.key]
+                if j then
+                    local b = GetIcon(r, j)
+                    b.player = p
+                    PaintIcon(b, row)
+                    b:Show()
+                end
+            end
         end
-        for j = #icons[i] + 1, #r.icons do r.icons[j]:Hide() end
         r:SetAlpha((p.offline or p.dead) and 0.45 or 1)   -- (al final y apagados)
         r:Show()
     end
     for i = shown + 1, #rowFrames do rowFrames[i]:Hide() end
+    -- Cabeceras (una tira por columna de jugadores)
+    local nh = 0
+    for col = 0, cols - 1 do
+        for j, key in ipairs(columns) do
+            nh = nh + 1
+            local h = GetHeader(nh)
+            h.key = key
+            local g = GROUP_BY_KEY[key]
+            local first = g and g.items[1]
+            h.icon:SetTexture(first and EB.API_ItemIcon(first.id) or QUESTION)
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP) + NAME_W + SPEC_W + COUNT_W + (j - 1) * (ICON + GAP), -28)
+            h:Show()
+        end
+    end
+    for i = nh + 1, #headers do headers[i]:Hide() end
     frame:SetWidth(math.max(300, PAD * 2 + cols * colW + (cols - 1) * COL_GAP))
     local footer = string.format(L.RAID_FOOTER, withAddon, #roster)
     if #roster == 0 then footer = L.RAID_EMPTY end
     frame.footer:SetText(footer)
-    frame:SetHeight(30 + math.max(1, perCol) * ROW_H + 26)
+    frame:SetHeight(30 + HEAD_H + math.max(1, perCol) * ROW_H + 26)
 end
 
 function EB.RefreshRaid()

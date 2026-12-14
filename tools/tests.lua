@@ -807,4 +807,12 @@ test("banda: lo que lleva viaja en el mensaje y sin addon no salen armas ni bols
     eq(#vis, 1); eq(vis[1].key, "FLASK")
 end)
 
+test("banda: columnas fijas, frasco primero y comida, pociones y piedra al final", function()
+    local cols = EB.RaidColumns(EB.DemoRaidRoster())
+    eq(cols[1], "FLASK")
+    eq(cols[#cols], "STONES"); eq(cols[#cols - 1], "POTION"); eq(cols[#cols - 2], "FOOD")
+    local seen = {}
+    for _, k in ipairs(cols) do assert(not seen[k], k); seen[k] = true end
+end)
+
 return results

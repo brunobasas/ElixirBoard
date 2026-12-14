@@ -237,6 +237,26 @@ function EB.VisibleOnly(rows)
     return out
 end
 
+-- Columnas del panel, iguales para todos (la misma columna es siempre lo mismo): frasco,
+-- elixires de atributo (orden de Data.lua), arma, mano izquierda, comida, pociones y piedra.
+-- Solo las que tiene alguien de la banda.
+local TAIL = { "WEAPON", "POISON", "FOOD", "POTION", "STONES" }
+function EB.RaidColumns(roster)
+    local present = {}
+    for _, p in ipairs(roster) do
+        for _, r in ipairs(p.rows) do present[r.key] = true end
+    end
+    local tail = {}
+    for _, k in ipairs(TAIL) do tail[k] = true end
+    local cols = {}
+    if present.FLASK then cols[1] = "FLASK" end
+    for _, g in ipairs(EB.GROUPS) do
+        if present[g.key] and g.key ~= "FLASK" and not tail[g.key] then cols[#cols + 1] = g.key end
+    end
+    for _, k in ipairs(TAIL) do if present[k] then cols[#cols + 1] = k end end
+    return cols
+end
+
 -- Orden del panel: primero los que tienen más fallos; muertos y desconectados al final
 -- (con 0/8 parecerían los peores); luego por nombre
 function EB.SortRaid(list)
