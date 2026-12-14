@@ -115,8 +115,7 @@ test("solo salen las filas visibles", function()
 end)
 
 test("Forever: rol con C_SpecializationInfo (sin GetTalentTabInfo)", function()
-    local oldC, oldG = C_SpecializationInfo, GetTalentTabInfo
-    GetTalentTabInfo = nil
+    local oldC = C_SpecializationInfo
     local data = { {"Discipline", 5, "PriestDiscipline"}, {"Holy", 0, "PriestHoly"}, {"Shadow", 31, "PriestShadow"} }
     C_SpecializationInfo = { GetSpecializationInfo = function(i)
         local d = data[i]; return 200 + i, d[1], "", 0, "DAMAGER", 4, d[2], d[3]
@@ -133,7 +132,7 @@ test("Forever: rol con C_SpecializationInfo (sin GetTalentTabInfo)", function()
         eq(EB.TabPoints(2), 15)
         eq(EB.DetectRole("PRIEST"), "HEALER")
     end)
-    C_SpecializationInfo, GetTalentTabInfo = oldC, oldG
+    C_SpecializationInfo = oldC
     if not ok then error(err, 0) end
 end)
 
@@ -340,14 +339,18 @@ test("rol por el fondo del árbol aunque el cliente los ordene distinto", functi
     eq(EB.TreeOf("SHAMAN", 1, function() return "ShamanEnhancedCombat" end), 2)
 end)
 
-test("puntos con las dos firmas de GetTalentTabInfo", function()
-    GetTalentTabInfo = function() return "Arms", "icon", 17, "WarriorArms" end
-    eq(EB.TabPoints(1), 17)
-    GetTalentTabInfo = function() return 161, "Arms", "desc", "icon", 23, "bg", 0, true end
-    eq(EB.TabPoints(1), 23)
-    GetTalentTabInfo = function(t) return 200 + t, "T", "d", "i", ({ 0, 5, 41 })[t], ({ "PriestDiscipline", "PriestHoly", "PriestShadow" })[t] end
-    eq(EB.DetectRole("PRIEST"), "CASTER")
-    GetTalentTabInfo = nil
+test("puntos por C_SpecializationInfo (orden de árboles por el fondo)", function()
+    local old = C_SpecializationInfo
+    local data = { { 0, "PriestDiscipline" }, { 5, "PriestHoly" }, { 41, "PriestShadow" } }
+    C_SpecializationInfo = { GetSpecializationInfo = function(t)
+        return 200 + t, "T", "d", "i", "DAMAGER", 4, data[t][1], data[t][2]
+    end }
+    local ok, err = pcall(function()
+        eq(EB.TabPoints(3), 41)
+        eq(EB.DetectRole("PRIEST"), "CASTER")
+    end)
+    C_SpecializationInfo = old
+    if not ok then error(err, 0) end
 end)
 
 test("formato de tiempo", function()

@@ -249,7 +249,7 @@ local function PaintSpell(b, spellId)
     b:Show()
 end
 
-local GetItemCD = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+local GetItemCD = C_Container and C_Container.GetItemCooldown
 local function SetCellCooldown(b)
     if not b.cd then return end
     local start, duration

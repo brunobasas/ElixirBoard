@@ -405,7 +405,7 @@ local function CreateWindow()
     function f:Refresh()
         self.title:SetText("ElixirBoard - " .. L.OPTIONS)
         for i, b in ipairs(self.categoryButtons) do b.text:SetText(L[CATEGORIES[i].label]) end
-        local version = (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)
+        local version = C_AddOns.GetAddOnMetadata
         local ok, v = pcall(version, "ElixirBoard", "Version")
         if ok and v and v:find("@", 1, true) then v = "dev" end   -- copia sin empaquetar
         self.version:SetText(ok and v and L.VERSION:format(v) or "")

@@ -94,9 +94,9 @@ function EB.DefaultState()
     return state
 end
 
-if not SlashCmdList then return end   -- (pruebas fuera del juego)
-local original = SlashCmdList.ELIXIRBOARD
-SlashCmdList.ELIXIRBOARD = function(msg)
+local original = EB.Slash
+if not original then return end   -- (pruebas fuera del juego)
+function EB.Slash(msg)
     local lower = (msg or ""):lower()
     local p = function(text) print("|cff66ccffElixirBoard|r " .. text) end
     local demo = lower:match("^%s*demo%s*(.-)%s*$")

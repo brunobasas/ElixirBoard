@@ -9,7 +9,6 @@ local L = EB.L
 -- Info de un árbol de talentos: puntos, fondo (p. ej. "PriestShadow") y nombre.
 -- Forever (1.60+) quitó GetTalentTabInfo: se usa C_SpecializationInfo.GetSpecializationInfo
 -- (specId, name, description, icon, role, primaryStat, pointsSpent, background, ...).
--- GetTalentTabInfo queda como respaldo (firma antigua: name, icon, pointsSpent, fileName).
 local function TabInfo(tab)
     local CSI = C_SpecializationInfo
     if CSI and CSI.GetSpecializationInfo then
@@ -18,16 +17,10 @@ local function TabInfo(tab)
             return tonumber(points), type(bg) == "string" and bg or nil, type(name) == "string" and name or nil
         end
     end
-    if GetTalentTabInfo then
-        local ok, a, b, c, d, e, f = pcall(GetTalentTabInfo, tab)
-        if not ok then return nil end
-        if type(a) == "string" then return tonumber(c), type(d) == "string" and d or nil, a end
-        return tonumber(e), type(f) == "string" and f or nil, type(b) == "string" and b or nil
-    end
 end
 EB.TabInfo = TabInfo
 
--- Rango de un talento (nil = no existe): API nueva por tabla o GetTalentInfo antiguo.
+-- Rango de un talento (nil = no existe)
 local function TalentRank(tab, i)
     local CSI = C_SpecializationInfo
     if CSI and CSI.GetTalentInfo then
@@ -36,10 +29,6 @@ local function TalentRank(tab, i)
             if type(r) ~= "table" then return nil end
             return tonumber(r.rank) or 0
         end
-    end
-    if GetTalentInfo then
-        local ok, name, _, _, _, rank = pcall(GetTalentInfo, tab, i)
-        if ok and name then return tonumber(rank) or 0 end
     end
     return nil
 end
@@ -93,11 +82,12 @@ EB.TREE_SPELLS = {
     WARLOCK = { { 18288, 18265, 18220 }, { 18708, 19028 }, { 17877, 17962 } },
 }
 function EB.KnowsSpell(id)
-    if IsPlayerSpell then local ok, r = pcall(IsPlayerSpell, id) if ok and r then return true end end
-    if IsSpellKnown then local ok, r = pcall(IsSpellKnown, id) if ok and r then return true end end
     if C_SpellBook and C_SpellBook.IsSpellKnown then
-        local ok, r = pcall(C_SpellBook.IsSpellKnown, id) if ok and r then return true end
+        local ok, r = pcall(C_SpellBook.IsSpellKnown, id)
+        return ok and r or false
     end
+    -- (respaldo si el cliente no trae C_SpellBook: IsPlayerSpell, obsoleta en la API moderna)
+    if IsPlayerSpell then local ok, r = pcall(IsPlayerSpell, id) if ok and r then return true end end
     return false
 end
 function EB.TreeBySpells(classFile)
@@ -182,24 +172,22 @@ local CAuras = C_UnitAuras or {}
 
 -- Con cargas: 2 aceites de 5 cargas cuentan 10 (lo que no tiene cargas cuenta igual)
 function EB.API_ItemCount(id)
-    return Safe(CItem.GetItemCount, id, false, true) or Safe(GetItemCount, id, false, true) or 0
+    return Safe(CItem.GetItemCount, id, false, true) or 0
 end
 function EB.API_ItemName(id)
-    return Safe(CItem.GetItemNameByID, id) or (Safe(CItem.GetItemInfo, id)) or (Safe(GetItemInfo, id))
+    return Safe(CItem.GetItemNameByID, id) or (Safe(CItem.GetItemInfo, id))
 end
 function EB.API_ItemIcon(id)
-    return Safe(CItem.GetItemIconByID, id) or Safe(GetItemIcon, id)
+    return Safe(CItem.GetItemIconByID, id)
 end
 function EB.API_ItemSpell(id)
-    local name, spellId = Safe(CItem.GetItemSpell, id)
-    if not (name or spellId) then name, spellId = Safe(GetItemSpell, id) end
-    return name, spellId
+    return Safe(CItem.GetItemSpell, id)
 end
 function EB.API_SpellIcon(id)
-    return Safe(CSpell.GetSpellTexture, id) or Safe(GetSpellTexture, id)
+    return Safe(CSpell.GetSpellTexture, id)
 end
 function EB.API_SpellName(id)
-    return Safe(CSpell.GetSpellName, id) or (Safe(GetSpellInfo, id))
+    return Safe(CSpell.GetSpellName, id)
 end
 
 local spellCache = {}
@@ -211,17 +199,14 @@ local function DefaultItemSpell(itemID)
     return name, id
 end
 
--- Buff número i del jugador como { name, spellId, expires, duration } (API nueva o antigua).
+-- Buff número i del jugador como { name, spellId, expires, duration } (C_UnitAuras: Forever no tiene UnitBuff)
 local function BuffAt(i)
     if CAuras.GetBuffDataByIndex then
         local ok, d = pcall(CAuras.GetBuffDataByIndex, "player", i)
         if not ok or not d then return nil end
         return { name = d.name, spellId = d.spellId, expires = d.expirationTime, duration = d.duration }
     end
-    if not UnitBuff then return nil end
-    local ok, name, _, _, _, duration, expires, _, _, _, spellId = pcall(UnitBuff, "player", i)
-    if not ok or not name then return nil end
-    return { name = name, spellId = spellId, expires = expires, duration = duration }
+    return nil
 end
 
 function EB.HasShadowform()
@@ -557,12 +542,6 @@ function EB.IsEngineer()
             end
         end
     end
-    if GetNumSkillLines and GetSkillLineInfo then
-        for i = 1, GetNumSkillLines() do
-            local name = GetSkillLineInfo(i)
-            if ENGINEERING[name or ""] then return true end
-        end
-    end
     return false
 end
 
@@ -572,7 +551,7 @@ local BLUNT = { [4] = true, [5] = true, [10] = true }
 function EB.MainHandKind()
     local id = GetInventoryItemID and GetInventoryItemID("player", 16)
     if not id then return nil end
-    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local info = CItem.GetItemInfoInstant
     if not info then return nil end
     local ok, _, _, _, _, _, classID, subID = pcall(info, id)
     if not ok or classID ~= 2 then return nil end
@@ -614,9 +593,8 @@ function EB.ScanUnknown()
         for _, a in ipairs(item.alt or {}) do known[a] = true end
     end
     local C = C_Container or {}
-    local numSlots = C.GetContainerNumSlots or GetContainerNumSlots
-    local itemID = C.GetContainerItemID or GetContainerItemID
-    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local numSlots, itemID, info = C.GetContainerNumSlots, C.GetContainerItemID, CItem.GetItemInfoInstant
+    if not info then return end
     local seen, n = {}, 0
     for bag = 0, 4 do
         for slot = 1, (numSlots and numSlots(bag) or 0) do
@@ -645,12 +623,9 @@ function EB.Debug()
         p("tab" .. tab, tostring(name), tostring(bg), "pts", tostring(pts), "sum", tostring(EB.TabPoints(tab)),
           "tree", tostring(EB.TreeOf(classFile, tab)))
     end
-    p("api", "C_Item", tostring(C_Item ~= nil), "GetItemCount", tostring(GetItemCount ~= nil),
-      "UnitBuff", tostring(UnitBuff ~= nil), "C_UnitAuras", tostring(C_UnitAuras ~= nil),
-      "GetTalentTabInfo", tostring(GetTalentTabInfo ~= nil),
-      "C_SpecializationInfo", tostring(C_SpecializationInfo ~= nil and C_SpecializationInfo.GetSpecializationInfo ~= nil))
-    p("tree by spells", tostring(EB.TreeBySpells(classFile)), "last", tostring((ElixirBoardCharDB or {}).lastTree),
-      "IsPlayerSpell", tostring(IsPlayerSpell ~= nil), "IsSpellKnown", tostring(IsSpellKnown ~= nil))
+    p("api", "C_Item", tostring(C_Item ~= nil), "C_UnitAuras", tostring(C_UnitAuras ~= nil),
+      "C_SpellBook", tostring(C_SpellBook ~= nil), "C_SpecializationInfo", tostring(C_SpecializationInfo ~= nil and C_SpecializationInfo.GetSpecializationInfo ~= nil))
+    p("tree by spells", tostring(EB.TreeBySpells(classFile)), "last", tostring((ElixirBoardCharDB or {}).lastTree))
     p("Greater Arcane:", EB.API_ItemCount(13454), tostring(EB.API_ItemName(13454)), tostring((EB.API_ItemSpell(13454))))
     if GetWeaponEnchantInfo then p("weapon", tostring(select(1, GetWeaponEnchantInfo())), GetWeaponEnchantInfo()) end
     if EB.lastError then p("|cffff4444error|r", EB.lastError) end
@@ -685,10 +660,10 @@ end
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("BAG_UPDATE")
-events:RegisterEvent("UNIT_AURA")
+events:RegisterUnitEvent("UNIT_AURA", "player")   -- solo el jugador: no despierta con la banda
 events:RegisterEvent("CHARACTER_POINTS_CHANGED")
 events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-pcall(events.RegisterEvent, events, "UNIT_INVENTORY_CHANGED")   -- aceites y piedras
+pcall(events.RegisterUnitEvent, events, "UNIT_INVENTORY_CHANGED", "player")   -- aceites y piedras
 events:RegisterEvent("BAG_UPDATE_COOLDOWN")
 pcall(events.RegisterEvent, events, "PLAYER_TALENT_UPDATE")
 pcall(events.RegisterEvent, events, "ACTIVE_TALENT_GROUP_CHANGED")
@@ -711,7 +686,7 @@ end)
 
 SLASH_ELIXIRBOARD1 = "/eb"
 SLASH_ELIXIRBOARD2 = "/elixirboard"
-SlashCmdList.ELIXIRBOARD = function(msg)
+function EB.Slash(msg)
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
     if msg == "reset" then
         ElixirBoardCharDB.point = nil
@@ -736,3 +711,5 @@ SlashCmdList.ELIXIRBOARD = function(msg)
     end
     if EB.Toggle then EB.Toggle() end
 end
+
+SlashCmdList.ELIXIRBOARD = function(msg) EB.Slash(msg) end   -- (Dev.lua envuelve EB.Slash)
