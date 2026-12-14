@@ -4,6 +4,7 @@
 
 - **Max Health row hidden by default.** Turn it on in Options > Rows if you want it.
 - **Checked against the RankedBoost consumables guide.** Hunters now see Flask of the Titans, tanks get Elixir of Brute Force (Strength row), and rogues and feral druids get Elixir of Ferocity (Crit row: it replaces Mongoose or Grizzly). Magic Resistance Potion added to the situational potions for tanks.
+- **Physical Damage row removed.** It only had low-level items (Elixir of Minor Force, Bogling Root); rows without a raid-level consumable are not shown.
 - **No item in two rows.** Items that fill two stacking slots (Elixir of the Mongoose: Agility and Crit) show only in the first row; the other row still gets its ✓ when the buff is on.
 
 ## 1.0.1

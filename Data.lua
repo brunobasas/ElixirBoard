@@ -209,7 +209,7 @@ EB.GROUPS = {
     { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
     { key = "MANAREGEN",   items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.LESSER_MAGEBLOOD, I.MINOR_MAGEBLOOD, I.WICKED_REGEN }, note = true },
     { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
-    { key = "PHYSDMG",     items = { I.MINOR_FORCE, I.BOGLING_ROOT } },
+    -- (Sin fila de daño físico: solo había Minor Force y Bogling Root, nada de nivel de banda)
     { key = "SCHOOLPOWER", items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
     { key = "FLASK",       items = { I.FLASK_TITANS, I.FLASK_SUPREME, I.FLASK_WISDOM, I.FLASK_N_ACCURACY,
                                      I.FLASK_N_AGGRESSION, I.FLASK_N_PRECISION, I.FLASK_N_SWIFTNESS,
@@ -255,8 +255,8 @@ EB.GROUPS = {
 -- solo salen los objetos de su rol y clase; una fila sin ninguno no sale).
 EB.ROLE_GROUPS = {
     TANK   = { MAXHEALTH = true, ARMOR = true, STRENGTH = true, AGILITY = true, ATTACKPOWER = true, HEALTHREGEN = true },
-    MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true, PHYSDMG = true, POISON = true },
-    RANGED = { AGILITY = true, CRIT = true, ATTACKPOWER = true, PHYSDMG = true, INTELLECT = true, MANAREGEN = true },
+    MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true, POISON = true },
+    RANGED = { AGILITY = true, CRIT = true, ATTACKPOWER = true, INTELLECT = true, MANAREGEN = true },
     CASTER = { SPELLPOWER = true, SCHOOLPOWER = true, CRIT = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true },
     HEALER = { HEALING = true, SCHOOLPOWER = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true, CRIT = true },
 }
