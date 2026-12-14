@@ -670,9 +670,9 @@ SlashCmdList.ELIXIRBOARD = function(msg)
     elseif msg == "options" or msg == "opciones" then
         if EB.ToggleOptions then EB.ToggleOptions() end
         return
-    elseif msg == "test" or msg:match("^test%s") then
+    elseif msg == "test" or msg:match("^test%s") or msg == "demo" or msg:match("^demo%s") then
         -- (si Dev.lua está cargado, él atiende /eb test antes de llegar aquí)
-        print("|cff66ccffElixirBoard|r /eb test: Dev.lua no está cargado. Si acabas de añadirlo, reinicia el juego (un /reload no lee archivos nuevos del .toc).")
+        print("|cff66ccffElixirBoard|r /eb test, /eb demo: Dev.lua no está cargado. Si acabas de añadirlo, reinicia el juego (un /reload no lee archivos nuevos del .toc).")
         return
     elseif msg == "debug" then
         EB.Debug()

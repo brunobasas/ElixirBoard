@@ -3,6 +3,9 @@
 --
 -- /eb test <rol> [clase]: ver el panel de otro rol o clase (no se guarda; /eb test off vuelve).
 --   Roles: tank, melee, ranged, caster, healer. Clase opcional: warrior, rogue, mage... o en español.
+-- /eb demo: para capturas. Finge que llevas de todo y que tienes puesto el mejor de cada fila
+--   (✓, borde verde y cuenta atrás), sin aviso naranja. /eb demo off lo quita. Se puede juntar
+--   con /eb test. Solo cambia lo que se pinta: no toca tus bolsas, buffs ni opciones.
 local _, EB = ...
 local L = EB.L
 
@@ -37,24 +40,65 @@ end
 
 function EB.TestLabel()
     local t = EB.test
-    if not t then return nil end
+    if not t or EB.fake then return nil end   -- (en modo capturas, sin aviso)
     local s = (L["ROLE_" .. t.role] or t.role)
     if t.class then s = s .. " · " .. ((LOCALIZED_CLASS_NAMES_MALE or {})[t.class] or t.class) end
     return "TEST: " .. s
 end
 
+-- Modo capturas: estado falso encima del real
+local FAKE_MIN = { 58, 47, 39, 31, 26, 52, 44, 35, 22, 55, 41, 29 }
+local function FakeCount(id) return 3 + (id * 7) % 17 end
+local realState = EB.DefaultState
+function EB.DefaultState()
+    local state = realState()
+    if not EB.fake then return state end
+    state.count = FakeCount
+    state.weapon = { main = 52 * 60, off = 47 * 60 }
+    -- El mejor de cada fila que deja buff, como si estuviera puesto
+    local now = GetTime and GetTime() or 0
+    local auras = { byId = {}, byName = {} }
+    local plain = { count = FakeCount, itemSpell = state.itemSpell, spellName = state.spellName,
+        itemName = state.itemName, auras = { byId = {}, byName = {} }, weapon = {}, now = now }
+    local rows = EB.BuildBoard(plain, EB.VisibleGroups(), EB.FilterSpec(), nil)
+    for i, row in ipairs(rows) do
+        local g = row.group
+        local cell = row.cells[1]
+        if cell and not g.stock and not g.weapon then
+            local id = cell.item.id
+            local name, spellId = state.itemSpell(id)
+            if g.food then name = state.itemName(id) or name end
+            if name or spellId then
+                local a = { name = name, spellId = spellId, expires = now + FAKE_MIN[(i - 1) % #FAKE_MIN + 1] * 60 }
+                if spellId then auras.byId[spellId] = a end
+                if name then auras.byName[name] = a end
+            end
+        end
+    end
+    state.auras = auras
+    return state
+end
+
 if not SlashCmdList then return end   -- (pruebas fuera del juego)
 local original = SlashCmdList.ELIXIRBOARD
 SlashCmdList.ELIXIRBOARD = function(msg)
-    local args = (msg or ""):lower():match("^%s*test%s*(.-)%s*$")
-    if not args then return original(msg) end
+    local lower = (msg or ""):lower()
     local p = function(text) print("|cff66ccffElixirBoard|r " .. text) end
+    local demo = lower:match("^%s*demo%s*(.-)%s*$")
+    if demo then
+        EB.fake = (demo ~= "off") or nil
+        p(EB.fake and "demo on: everything carried and active (screenshots). /eb demo off to go back" or "demo off")
+        if EB.fake and EB.Toggle then EB.Toggle(true) elseif EB.Refresh then EB.Refresh() end
+        return
+    end
+    local args = lower:match("^%s*test%s*(.-)%s*$")
+    if not args then return original(msg) end
     local test, ok = EB.ParseTest(args)
     if not ok then
         p("/eb test tank|melee|ranged|caster|healer [class] · /eb test off")
         return
     end
     EB.test = test
-    p(test and (EB.TestLabel() .. " (/eb test off)") or "test off")
+    p(test and ("TEST: " .. (L["ROLE_" .. test.role] or test.role) .. " (/eb test off)") or "test off")
     if test and EB.Toggle then EB.Toggle(true) elseif EB.Refresh then EB.Refresh() end
 end

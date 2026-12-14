@@ -160,6 +160,21 @@ test("sin puntos: el árbol sale de los talentos con hechizo y se recuerda", fun
     if not ok then error(err, 0) end
 end)
 
+test("/eb demo (Dev.lua): finge bolsas y buffs del mejor de cada fila", function()
+    EB.fake = true
+    local ok, err = pcall(function()
+        local st = EB.DefaultState()
+        assert(st.count(13454) > 0, "cuenta falsa")
+        local rows = EB.BuildBoard(st, nil, EB.Spec("PRIEST", 3))
+        eq(Row(rows, "POTION").status, "active")
+        local any = false
+        for _, r in ipairs(rows) do if r.aura then any = true end end
+        assert(any, "algún buff falso activo")
+    end)
+    EB.fake = nil
+    if not ok then error(err, 0) end
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")

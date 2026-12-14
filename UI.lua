@@ -320,7 +320,7 @@ local function Refresh()
         frame.testBanner:SetTextColor(1, 0.5, 0.1)
     end
     frame.testBanner:SetText(EB.test and EB.TestLabel and EB.TestLabel() or "")
-    frame.testBanner:SetShown(EB.test ~= nil and EB.TestLabel ~= nil)
+    frame.testBanner:SetShown(EB.test ~= nil and EB.TestLabel ~= nil and EB.TestLabel() ~= nil)
     local y = -28
     local widest = MIN_CELLS
     local anyTimer = false
