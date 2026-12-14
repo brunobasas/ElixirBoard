@@ -75,6 +75,15 @@ local function GroupLabel(key) return L["G_" .. key] end
 local function BuildOptions(cat)
     local list = {}
     if cat == "general" then
+        -- Plegar: lado del botón (el panel encoge hacia el lado contrario, que no se mueve)
+        list[#list + 1] = { kind = "segmented", label = L.OPT_COLLAPSE, desc = L.OPT_COLLAPSE_DESC,
+            choices = { { true, L.OPT_LEFT }, { false, L.OPT_RIGHT } },
+            get = function() return DB().buttonLeft or false end,
+            set = function(v)
+                DB().buttonLeft = v or nil
+                if EB.Reanchor then EB.Reanchor() end
+                if EB.Refresh then EB.Refresh() end
+            end }
         list[#list + 1] = { label = L.OPT_LOCK, desc = L.OPT_LOCK_DESC,
             get = function() return DB().locked end, set = function(on) SetFlag("locked", on) end }
         list[#list + 1] = { label = L.OPT_MINIMAP, desc = L.OPT_MINIMAP_DESC,
@@ -95,16 +104,6 @@ local function BuildOptions(cat)
             get = function() return DB().scale or 1 end,
             set = function(v) DB().scale = (v ~= 1) and v or nil if EB.Refresh then EB.Refresh() end end,
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
-        -- Lado del botón de plegar: el panel encoge hacia el lado contrario, que no se mueve
-        for _, side in ipairs({ { false, "OPT_BTN_RIGHT" }, { true, "OPT_BTN_LEFT" } }) do
-            list[#list + 1] = { radio = true, label = L[side[2]], desc = L[side[2] .. "_DESC"],
-                get = function() return (DB().buttonLeft or false) == side[1] end,
-                set = function()
-                    DB().buttonLeft = side[1] or nil
-                    if EB.Reanchor then EB.Reanchor() end
-                    if EB.Refresh then EB.Refresh() end
-                end }
-        end
     elseif cat == "role" then
         local _, classFile = UnitClass("player")
         local detected = EB.DetectSpec(classFile)
@@ -249,17 +248,90 @@ local function CreateSlider(page)
     return row
 end
 
+-- Un selector de dos o más botones (segmentado): nombre y botones en la misma línea, qué hace debajo
+local SEG_W, SEG_H = 74, 22
+local function CreateSegmented(page)
+    local row = CreateFrame("Frame", nil, page)
+    row:SetSize(CONTENT_W, 50)
+    row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    row.label:SetPoint("TOPLEFT", 32, -8)
+    row.label:SetJustifyH("LEFT")
+    row.desc = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.desc:SetPoint("TOPLEFT", 32, -8 - SEG_H - 4)
+    row.desc:SetWidth(DESC_W)
+    row.desc:SetJustifyH("LEFT")
+    row.desc:SetTextColor(0.78, 0.74, 0.66)
+    row.buttons = {}
+    local function Button(i)
+        local b = row.buttons[i]
+        if b then return b end
+        b = CreateFrame("Button", nil, row, "BackdropTemplate")
+        b:SetSize(SEG_W, SEG_H)
+        b:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true, tileSize = 16, edgeSize = 10,
+            insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        })
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.text:SetPoint("CENTER")
+        b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+        b:SetScript("OnClick", function(self)
+            row.option.set(self.value)
+            row.Refresh()
+        end)
+        row.buttons[i] = b
+        return b
+    end
+    function row.Refresh()
+        local o = row.option
+        row.label:SetText(o.label)
+        row.desc:SetText(o.desc or "")
+        local cur = o.get()
+        for _, b in ipairs(row.buttons) do b:Hide() end
+        for i, c in ipairs(o.choices) do
+            local b = Button(i)
+            b.value = c[1]
+            b.text:SetText(c[2])
+            b:ClearAllPoints()
+            -- (pegados: un solo control con dos mitades)
+            if i == 1 then b:SetPoint("LEFT", row.label, "RIGHT", 14, 0)
+            else b:SetPoint("LEFT", row.buttons[i - 1], "RIGHT", -2, 0) end
+            local on = c[1] == cur
+            b:SetBackdropColor(on and 0.68 or 0.12, on and 0.52 or 0.10, on and 0.20 or 0.08, on and 0.9 or 0.8)
+            b:SetBackdropBorderColor(0.52, 0.38, 0.17, 1)
+            if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end
+            b:Show()
+        end
+        return 8 + SEG_H + 4 + (o.desc and (tonumber(row.desc:GetStringHeight()) or 0) or 0) + 4
+    end
+    return row
+end
+
 -- Las filas de una página, una debajo de otra (se rehacen al abrirla: la clase o el
 -- idioma pueden haber cambiado)
 local function RefreshPage(page)
     local options = BuildOptions(page.key)
     page.checks = page.checks or {}
     page.sliders = page.sliders or {}
+    page.segs = page.segs or {}
     for _, w in ipairs(page.checks) do w:Hide() w.label:Hide() w.desc:Hide() end
     for _, w in ipairs(page.sliders) do w:Hide() end
-    local y, nc, ns = -6, 0, 0
+    for _, w in ipairs(page.segs) do w:Hide() end
+    local y, nc, ns, ng = -6, 0, 0, 0
     for _, o in ipairs(options) do
-        if o.kind == "slider" then
+        if o.kind == "segmented" then
+            ng = ng + 1
+            local row = page.segs[ng] or CreateSegmented(page)
+            page.segs[ng] = row
+            row.option = o
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 6, y)
+            local h = row.Refresh()
+            row:SetHeight(h)
+            row:Show()
+            y = y - h - 14
+        elseif o.kind == "slider" then
             ns = ns + 1
             local row = page.sliders[ns] or CreateSlider(page)
             page.sliders[ns] = row
