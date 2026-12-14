@@ -250,15 +250,15 @@ local function PlaceShop()
     if shopBtn:IsShown() then ShowShopTip() else HideShopTip() end
 end
 -- Panel de banda (Opciones > Banda, apagado por defecto): botón de corona junto al de
--- plegar (o al de la compra), estando en grupo (sin hacer falta ser líder). En el modo pequeño vertical no
--- cabe: queda /eb raid y el ready check.
+-- plegar (o al de la compra), estando en grupo (sin hacer falta ser líder). En el modo pequeño
+-- vertical el panel se ensancha un poco para que quepa.
 local raidBtn = CreateFrame("Button", nil, frame)
 raidBtn:SetSize(16, 16)
 raidBtn:SetNormalTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
 raidBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
 raidBtn:Hide()
 function EB.PaintRaidButton()
-    local show = EB.RaidPanelAllowed and EB.RaidPanelAllowed() and not (ElixirBoardCharDB.compact and not EB.Horizontal())
+    local show = EB.RaidPanelAllowed and EB.RaidPanelAllowed()
     raidBtn:ClearAllPoints()
     local nextTo = shopBtn:IsShown() and shopBtn or sizeBtn
     if EB.Horizontal() then
@@ -679,7 +679,7 @@ local function Refresh()
     for i = #rows + 1, #rowFrames do rowFrames[i]:Hide() end
     if #rows == 0 then y = y - 20 end
     -- (el sitio de la cuenta atrás solo si alguna fila la lleva)
-    frame:SetWidth((compact and COMPACT_W or FrameWidth(widest)) + (anyTimer and (TIMER_W - GAP) or 0))
+    frame:SetWidth((compact and (COMPACT_W + (raidBtn:IsShown() and 20 or 0)) or FrameWidth(widest)) + (anyTimer and (TIMER_W - GAP) or 0))
     EB.UpdateTimers()
     frame:SetHeight(-y + PAD - ROW_GAP + 4)
     if EB.RefreshOptions then EB.RefreshOptions() end
