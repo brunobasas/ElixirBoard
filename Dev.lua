@@ -157,7 +157,6 @@ function EB.DemoRaidRoster()
         for _, r in ipairs(rows) do
             if r.key == "STONES" and #list % 4 == 1 and r.status == "active" then r.status = "missing" end
         end
-        EB.ApplyOptional(rows)
         if how == "most" then
             for j = #rows, 1, -1 do
                 if rows[j].status == "active" then rows[j].status = "missing" break end
@@ -174,6 +173,8 @@ function EB.DemoRaidRoster()
                 end
             end
         end
+        EB.ApplyBag(rows, bag)
+        EB.ApplyOptional(rows)
         local p = { name = name, class = classFile, choice = choice, source = source, spec = spec, rows = rows, bag = bag,
             hasAddon = hasAddon, dead = how == "dead", offline = how == "offline", far = how == "far" }
         p.ok, p.total = EB.CountOk(rows)

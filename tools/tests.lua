@@ -843,4 +843,20 @@ test("banda: sin piedra de salud no es un fallo", function()
     eq(ok2, 1); eq(total2, 1)
 end)
 
+test("banda: el líder elige qué es obligatorio y qué pociones valen", function()
+    ElixirBoardCharDB = {}
+    eq(EB.RaidRequired("STONES"), false); eq(EB.RaidRequired("POTION"), true)
+    ElixirBoardCharDB = { raidReq = { STONES = true, FOOD = false } }
+    local rows = EB.ApplyOptional({ { key = "STONES", status = "missing" }, { key = "FOOD", status = "missing" } })
+    eq(rows[1].status, "missing"); eq(rows[2].status, "optional")
+    -- (solo vale la Healthstone: con Dark Rune en la bolsa, falta)
+    ElixirBoardCharDB = { raidReq = { STONES = true }, raidItemsOff = { [20520] = true } }
+    local st = { { key = "STONES", status = "active", stock = true, items = { 20520, 9421 } } }
+    EB.ApplyBag(st, { { id = 20520, n = 3 } })
+    eq(st[1].status, "missing")
+    EB.ApplyBag(st, { { id = 20520, n = 3 }, { id = 9421, n = 1 } })
+    eq(st[1].status, "active"); eq(st[1].icon, 9421)
+    ElixirBoardCharDB = nil
+end)
+
 return results

@@ -157,6 +157,40 @@ local function BuildOptions(cat)
         list[#list + 1] = { label = L.OPT_RAID_CLASSBG, desc = L.OPT_RAID_CLASSBG_DESC, small = true,
             get = function() return not DB().raidNoClassBg end,
             set = function(on) DB().raidNoClassBg = (not on) or nil if EB.RefreshRaid then EB.RefreshRaid() end end }
+        -- Qué exige el líder: cada columna obligatoria o solo informativa; en Pociones y
+        -- Piedra, además, qué objetos cuentan
+        local stockItems = {}
+        for _, g in ipairs(EB.GROUPS) do
+            if g.key == "POTION" or g.key == "STONES" then
+                stockItems[g.key] = {}
+                for _, item in ipairs(g.items) do
+                    if not item.boss then table.insert(stockItems[g.key], item) end
+                end
+            end
+        end
+        for _, cat in ipairs(EB.RAID_CATEGORIES) do
+            if cat.key ~= "EXTRAS" then
+                list[#list + 1] = { label = string.format(L.OPT_RAID_REQ, L[cat.label]),
+                    desc = cat.key == "FLASK" and L.OPT_RAID_REQ_DESC or nil, small = true,
+                    get = function() return EB.RaidRequired(cat.key) end,
+                    set = function(on)
+                        DB().raidReq = DB().raidReq or {}
+                        DB().raidReq[cat.key] = on and true or false
+                        if EB.RefreshRaid then EB.RefreshRaid() end
+                    end }
+                for _, item in ipairs(stockItems[cat.key] or {}) do
+                    local icon = EB.API_ItemIcon(item.id)
+                    list[#list + 1] = { small = true,
+                        label = "      " .. (icon and ("|T" .. icon .. ":16|t ") or "") .. (EB.API_ItemName(item.id) or ("item:" .. item.id)),
+                        get = function() return EB.RaidItemAccepted(item.id) end,
+                        set = function(on)
+                            DB().raidItemsOff = DB().raidItemsOff or {}
+                            DB().raidItemsOff[item.id] = (not on) or nil
+                            if EB.RefreshRaid then EB.RefreshRaid() end
+                        end }
+                end
+            end
+        end
         list[#list + 1] = { label = L.OPT_RAID_SHARE, desc = L.OPT_RAID_SHARE_DESC,
             get = function() return not DB().noShare end,
             set = function(on) DB().noShare = (not on) or nil end }

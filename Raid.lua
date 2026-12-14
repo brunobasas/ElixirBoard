@@ -50,12 +50,42 @@ function EB.Summarize(state, spec, remote)
     return out
 end
 
--- Filas informativas en el panel de banda: la piedra de salud depende de que haya brujo, así
--- que no tenerla nunca es un fallo. Si no la lleva: "optional" (celda vacía, no cuenta).
-EB.RAID_OPTIONAL = { STONES = true }
+-- Qué exige el líder (Opciones > Banda). Cada columna puede ser obligatoria o informativa:
+-- una informativa nunca pone ✗ ni cuenta; si no la lleva, "optional" (celda vacía).
+-- Por defecto todo obligatorio menos Piedra (la piedra de salud depende de que haya brujo).
+-- ElixirBoardCharDB.raidReq[columna] = true/false (nil = por defecto).
+EB.RAID_REQUIRED_DEFAULT = { FLASK = true, ELIXIRS = true, WEAPON = true, FOOD = true, POTION = true, STONES = false, EXTRAS = false }
+function EB.RaidRequired(cat)
+    local v = ((ElixirBoardCharDB or {}).raidReq or {})[cat]
+    if v == nil then v = EB.RAID_REQUIRED_DEFAULT[cat] end
+    return v and true or false
+end
+function EB.RaidRowRequired(rowKey) return EB.RaidRequired(EB.RaidCategory(rowKey)) end
+-- Pociones y piedras que cuentan (ElixirBoardCharDB.raidItemsOff[id] = true: esa no vale)
+function EB.RaidItemAccepted(id) return not ((ElixirBoardCharDB or {}).raidItemsOff or {})[id] end
+
 function EB.ApplyOptional(rows)
     for _, r in ipairs(rows) do
-        if EB.RAID_OPTIONAL[r.key] and (r.status == "missing" or r.status == "unknown") then r.status = "optional" end
+        if not EB.RaidRowRequired(r.key) and (r.status == "missing" or r.status == "unknown") then r.status = "optional" end
+    end
+    return rows
+end
+
+-- Pociones y piedras con lo que manda su addon: cuenta solo si lleva alguna de las que el
+-- líder acepta (y ese es el icono que se ve)
+function EB.ApplyBag(rows, bag)
+    if not bag then return rows end
+    for _, r in ipairs(rows) do
+        if r.stock then
+            local inRow = {}
+            for _, id in ipairs(r.items or {}) do inRow[id] = true end
+            local found
+            for _, b in ipairs(bag) do
+                if inRow[b.id] and b.n > 0 and EB.RaidItemAccepted(b.id) then found = b.id break end
+            end
+            if found then r.status, r.icon = "active", found
+            elseif r.status ~= "unknown" or #bag > 0 then r.status = "missing" end
+        end
     end
     return rows
 end
@@ -65,7 +95,7 @@ end
 function EB.CountOk(rows)
     local ok, total = 0, 0
     for _, r in ipairs(rows) do
-        if r.status ~= "unknown" and r.status ~= "optional" and not EB.RAID_OPTIONAL[r.key] then
+        if r.status ~= "unknown" and r.status ~= "optional" and EB.RaidRowRequired(r.key) then
             total = total + 1
             if r.status == "active" then ok = ok + 1 end
         end
@@ -418,8 +448,19 @@ local function AuraSig(auras)
     return n .. ":" .. sum
 end
 
+-- (lo que exige el líder también entra en la firma: cambiar una opción lo recalcula todo)
+local function SettingsSig()
+    local db = ElixirBoardCharDB or {}
+    local parts = {}
+    for k, v in pairs(db.raidReq or {}) do parts[#parts + 1] = k .. tostring(v) end
+    for k, v in pairs(db.raidItemsOff or {}) do parts[#parts + 1] = k .. tostring(v) end
+    table.sort(parts)
+    return table.concat(parts, ",")
+end
+
 function EB.RaidRoster()
     local list = {}
+    local settingsSig = SettingsSig()
     local overrides = (ElixirBoardCharDB or {}).raidSpecs or {}
     for _, unit in ipairs(EB.GroupUnits()) do
         local name = Short(UnitName(unit))
@@ -433,7 +474,7 @@ function EB.RaidRoster()
             if UnitIsUnit and UnitIsUnit(unit, "player") then sent = MyStatusCached() end
             local auras = EB.ReadAuras(unit)
             local assigned = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
-            local sig = table.concat({ classFile, tostring(overrides[name]), tostring(sent), tostring(sent and sent.time),
+            local sig = table.concat({ classFile, settingsSig, tostring(overrides[name]), tostring(sent), tostring(sent and sent.time),
                 tostring(p.offline), tostring(p.dead), tostring(p.far), tostring(assigned), AuraSig(auras) }, "|")
             local cached = rosterCache[name]
             if cached and cached.sig == sig then
@@ -452,6 +493,7 @@ function EB.RaidRoster()
                 if p.offline then for _, r in ipairs(p.rows) do r.status = "unknown" end end
                 -- Sin el addon, armas y bolsas no se ven: esas filas no salen (no «?»)
                 if not sent then p.rows = EB.VisibleOnly(p.rows) end
+                EB.ApplyBag(p.rows, sent and sent.bag)
                 EB.ApplyOptional(p.rows)
                 p.bag = sent and sent.bag or nil
                 p.ok, p.total = EB.CountOk(p.rows)
