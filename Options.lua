@@ -147,7 +147,7 @@ local function BuildOptions(cat)
                 set = function() EB.SetSpecChoice(c.key) end }
         end
     elseif cat == "raid" then
-        -- Panel de banda: apagado por defecto. Compartir mi estado: activado (lo pide quien abre el panel)
+        -- Panel de banda: apagado por defecto. (Compartir mi estado no es opcional: siempre, solo al grupo y nunca en combate)
         list[#list + 1] = { label = L.OPT_RAID, desc = L.OPT_RAID_DESC,
             get = function() return DB().raidPanel end,
             set = function(on) SetFlag("raidPanel", on) if EB.PaintRaidButton then EB.PaintRaidButton() end end }
@@ -191,9 +191,6 @@ local function BuildOptions(cat)
                 end
             end
         end
-        list[#list + 1] = { label = L.OPT_RAID_SHARE, desc = L.OPT_RAID_SHARE_DESC,
-            get = function() return not DB().noShare end,
-            set = function(on) DB().noShare = (not on) or nil end }
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }

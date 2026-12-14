@@ -393,11 +393,10 @@ local function Send(msg, channel)
     pcall(C_ChatInfo.SendAddonMessage, EB.COMM_PREFIX, msg, channel)
 end
 
--- Mandar mi estado (no en combate: se manda al salir). Compartir viene activado; se puede
--- apagar en Opciones > Banda (ElixirBoardCharDB.noShare).
+-- Mandar mi estado: siempre que lleves el addon (sin opción: así el líder puede contar con
+-- ello), solo a tu grupo y nunca en combate (se manda al salir)
 local lastSent, sharePending = 0, false
 function EB.ShareStatus(force)
-    if (ElixirBoardCharDB or {}).noShare then return end
     if InCombat() then sharePending = true return end
     local now = GetTime()
     if not force and now - lastSent < 5 then return end
