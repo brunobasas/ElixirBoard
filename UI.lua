@@ -118,12 +118,43 @@ shopBtn:SetNormalTexture("Interface\\Icons\\INV_Misc_Coin_01")
 shopBtn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 shopBtn:Hide()
 local ahOpen = false
+-- Aviso de la primera vez (globo de ayuda de Blizzard con flecha al botón). Se guarda en
+-- ElixirBoardCharDB.shopTipSeen al cerrarlo con la X o al pulsar el botón.
+local function ShopTipSeen()
+    ElixirBoardCharDB.shopTipSeen = true
+end
+local function ShowShopTip()
+    local HT = rawget(_G, "HelpTip")
+    if ElixirBoardCharDB.shopTipSeen or not HT or not HT.Show or not shopBtn:IsVisible() then return end
+    if HT.IsShowing and HT:IsShowing(frame, L.SHOP_FIRST) then return end
+    pcall(HT.Show, HT, frame, {
+        text = L.SHOP_FIRST,
+        buttonStyle = HT.ButtonStyle and HT.ButtonStyle.Close,
+        targetPoint = HT.Point and HT.Point.TopEdgeCenter,
+        alignment = HT.Alignment and HT.Alignment.Center,
+        autoHorizontalSlide = true,
+        onAcknowledgeCallback = ShopTipSeen,
+        onHideCallback = function(acknowledged, _, reason)
+            -- (X o clic: visto; si se esconde porque cierras la subasta, sale la próxima vez)
+            if acknowledged or reason == (HT.HideReason and HT.HideReason.Closed) then ShopTipSeen() end
+        end,
+    }, shopBtn)
+end
+local function HideShopTip()
+    local HT = rawget(_G, "HelpTip")
+    if HT and HT.Hide then pcall(HT.Hide, HT, frame, L.SHOP_FIRST) end
+end
 local function PlaceShop()
     shopBtn:ClearAllPoints()
     shopBtn:SetPoint("RIGHT", sizeBtn, EB.ButtonLeft() and "RIGHT" or "LEFT", EB.ButtonLeft() and 22 or -4, 0)
     shopBtn:SetShown(ahOpen and EB.HasAuctionator())
+    if shopBtn:IsShown() then ShowShopTip() else HideShopTip() end
 end
-shopBtn:SetScript("OnClick", function() EB.Shop() end)
+shopBtn:SetScript("OnClick", function()
+    ShopTipSeen()
+    HideShopTip()
+    EB.Shop()
+end)
 shopBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine(L.SHOP)
