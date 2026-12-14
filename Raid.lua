@@ -50,11 +50,22 @@ function EB.Summarize(state, spec, remote)
     return out
 end
 
--- Cuántas filas están bien y cuántas se conocen (las "unknown" no cuentan)
+-- Filas informativas en el panel de banda: la piedra de salud depende de que haya brujo, así
+-- que no tenerla nunca es un fallo. Si no la lleva: "optional" (celda vacía, no cuenta).
+EB.RAID_OPTIONAL = { STONES = true }
+function EB.ApplyOptional(rows)
+    for _, r in ipairs(rows) do
+        if EB.RAID_OPTIONAL[r.key] and (r.status == "missing" or r.status == "unknown") then r.status = "optional" end
+    end
+    return rows
+end
+
+-- Cuántas filas están bien y cuántas se conocen (ni las "unknown" ni las opcionales cuentan,
+-- aunque las lleve)
 function EB.CountOk(rows)
     local ok, total = 0, 0
     for _, r in ipairs(rows) do
-        if r.status ~= "unknown" then
+        if r.status ~= "unknown" and r.status ~= "optional" and not EB.RAID_OPTIONAL[r.key] then
             total = total + 1
             if r.status == "active" then ok = ok + 1 end
         end
@@ -256,7 +267,7 @@ end
 function EB.RaidCategory(rowKey) return CATEGORY_OF[rowKey] or "ELIXIRS" end
 
 -- Peor estado primero: falta, lo lleva sin usar, no se sabe, puesto
-local WORST = { missing = 4, ready = 3, unknown = 2, active = 1 }
+local WORST = { missing = 4, ready = 3, unknown = 2, active = 1, optional = 0 }
 
 -- Celdas de un jugador: { [categoría] = { status, icon, buffSpell, rows = { filas } } }
 function EB.RaidCells(p)
@@ -441,6 +452,7 @@ function EB.RaidRoster()
                 if p.offline then for _, r in ipairs(p.rows) do r.status = "unknown" end end
                 -- Sin el addon, armas y bolsas no se ven: esas filas no salen (no «?»)
                 if not sent then p.rows = EB.VisibleOnly(p.rows) end
+                EB.ApplyOptional(p.rows)
                 p.bag = sent and sent.bag or nil
                 p.ok, p.total = EB.CountOk(p.rows)
                 p.hasAddon = sent ~= nil

@@ -331,7 +331,7 @@ local function Paint()
                     local b = GetIcon(r, j)
                     b.player = p
                     PaintIcon(b, cell, p.dead)
-                    b:Show()
+                    b:SetShown(cell.status ~= "optional")   -- (piedra que no lleva: vacía)
                 end
             end
         end

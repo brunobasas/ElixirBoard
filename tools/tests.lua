@@ -829,4 +829,18 @@ test("banda: marca junto al nombre (todo, falta, sin datos)", function()
     for _, c in ipairs(EB.RAID_CATEGORIES) do assert(EB.L[c.label] ~= c.label, c.label) end
 end)
 
+test("banda: sin piedra de salud no es un fallo", function()
+    local rows = EB.ApplyOptional({ { key = "FLASK", status = "active" }, { key = "STONES", status = "missing" },
+        { key = "POTION", status = "missing" } })
+    eq(rows[2].status, "optional"); eq(rows[3].status, "missing")
+    local ok, total = EB.CountOk(rows)
+    eq(ok, 1); eq(total, 2)
+    local p = { rows = { { key = "FLASK", status = "active" }, { key = "STONES", status = "optional" } }, total = 1, ok = 1 }
+    eq(EB.RaidVerdict(p), "ok")
+    eq(#EB.AnnounceLines({ { name = "A", rows = { { label = "STONES", status = "optional" } } } }), 0)
+    eq(EB.RaidCells(p).STONES.status, "optional")
+    local ok2, total2 = EB.CountOk({ { key = "STONES", status = "active" }, { key = "FLASK", status = "active" } })
+    eq(ok2, 1); eq(total2, 1)
+end)
+
 return results

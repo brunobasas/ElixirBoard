@@ -153,6 +153,11 @@ function EB.DemoRaidRoster()
                 r.icon = r.items[#r.items]
             end
         end
+        -- (algunos sin piedra de salud: la columna es informativa, no les hace fallar)
+        for _, r in ipairs(rows) do
+            if r.key == "STONES" and #list % 4 == 1 and r.status == "active" then r.status = "missing" end
+        end
+        EB.ApplyOptional(rows)
         if how == "most" then
             for j = #rows, 1, -1 do
                 if rows[j].status == "active" then rows[j].status = "missing" break end
