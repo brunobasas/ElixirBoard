@@ -8,6 +8,7 @@
 - **Raid-level only.** Lower ranks removed: Arcane/Lesser/Minor Arcane Elixir, Elixir of Intellect and Lesser Intellect, Fortitude/Lesser/Minor Fortitude, Lesser/Minor Mageblood, Lesser Wizard Oil, Solid Sharpening and Weight Stones, Great Rage Potion, Greater Healthstone and the low Troll's Blood ranks.
 - **Druids can pick Tank** in Options > Role (feral tanks).
 - **Rogues, hunters and druids: one "Agility + 2% Crit" row.** Elixir of the Mongoose fills both, so they now share a row. Warriors and paladins keep them separate. Elixir of the Owl and of the Sages only show for casters and healers.
+- **Gift of Arthas** for tanks, in its own row (Enemy Damage Taken).
 - **No item in two rows.** Items that fill two stacking slots (Elixir of the Mongoose: Agility and Crit) show only in the first row; the other row still gets its ✓ when the buff is on.
 
 ## 1.0.1
