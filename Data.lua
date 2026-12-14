@@ -199,7 +199,7 @@ EB.GROUPS = {
       ext = { 1459, 1460, 1461, 10156, 10157, 23028 } },          -- Intelecto Arcano, Luminosidad Arcana
     { key = "SPIRIT",      items = { I.GREATER_SPIRIT }, note = true, classBuff = true,
       ext = { 14752, 14818, 14819, 27841, 27681 } },              -- Espíritu Divino, Rezo de Espíritu
-    { key = "MAXHEALTH",   items = { I.PHALANX, I.GREATER_FORT, I.FORTITUDE, I.LESSER_FORT, I.MINOR_FORT }, note = true,
+    { key = "MAXHEALTH",   optIn = true, items = { I.PHALANX, I.GREATER_FORT, I.FORTITUDE, I.LESSER_FORT, I.MINOR_FORT }, note = true,
       classBuff = true, ext = { 1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564 } },   -- Palabra de poder/Rezo de entereza
     { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
     { key = "MANAREGEN",   items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.LESSER_MAGEBLOOD, I.MINOR_MAGEBLOOD, I.WICKED_REGEN }, note = true },

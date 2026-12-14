@@ -1,5 +1,9 @@
 # ElixirBoard
 
+## 1.0.2
+
+- **Max Health row hidden by default.** Turn it on in Options > Rows if you want it.
+
 ## 1.0.1
 
 - **Role no longer changes when you die.** If the game doesn't give talent points, the role now comes from the talents you know (Mind Flay, Shadowform, Mortal Strike...) and the last tree detected. Before, a Shadow priest who died (and lost Shadowform) was shown the Healer rows.
