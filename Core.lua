@@ -643,6 +643,60 @@ function EB.ScanUnknown()
     if n == 0 then print("|cff66ccffElixirBoard|r " .. L.SCAN_NONE) end
 end
 
+---------------------------------------------------------------------------
+-- Lista de la compra en Auctionator (opcional: solo si Auctionator está cargado)
+---------------------------------------------------------------------------
+local SHOP_CALLER, SHOP_LIST = "ElixirBoard", "ElixirBoard"
+
+-- Lo que te falta: el recomendado (el primero) de cada fila a la vista del que no llevas
+-- ninguno. Sin lo que no se vende en la subasta (piedras de salud, gemas de maná), sin
+-- situacionales y sin repetir (la misma piedra en las dos manos). Devuelve nombres.
+function EB.ShoppingNames(state, visible, spec)
+    local names, seen = {}, {}
+    for _, row in ipairs(EB.BuildBoard(state, visible, spec)) do
+        local cell = row.cells[1]
+        local item = cell and cell.item
+        if item and not item.noAH and not item.boss and cell.count == 0 and not seen[item] then
+            seen[item] = true
+            local name = state.itemName(item.id)
+            if name then names[#names + 1] = name end
+        end
+    end
+    return names
+end
+
+local function Auctionator()
+    local A = rawget(_G, "Auctionator")   -- (dependencia opcional)
+    return A and A.API and A.API.v1
+end
+function EB.HasAuctionator() return Auctionator() ~= nil end
+function EB.AuctionHouseOpen()
+    local ah, old = rawget(_G, "AuctionHouseFrame"), rawget(_G, "AuctionFrame")
+    return (ah and ah:IsShown()) or (old and old:IsShown()) or false
+end
+
+-- Crea (o rehace) la lista «ElixirBoard» en Auctionator y, con la subasta abierta, la busca
+function EB.Shop()
+    local p = function(text) print("|cff66ccffElixirBoard|r " .. text) end
+    local api = Auctionator()
+    if not api then p(L.SHOP_NO_AUCTIONATOR) return end
+    local names = EB.ShoppingNames(EB.DefaultState(), EB.VisibleGroups(), EB.FilterSpec())
+    if #names == 0 then p(L.SHOP_NOTHING) return end
+    local strings = {}
+    for i, name in ipairs(names) do
+        local ok, s = pcall(api.ConvertToSearchString, SHOP_CALLER, { searchString = name, isExact = true })
+        strings[i] = ok and s or name
+    end
+    local ok, err = pcall(api.CreateShoppingList, SHOP_CALLER, SHOP_LIST, strings)
+    if not ok then p("Auctionator: " .. tostring(err)) return end
+    if EB.AuctionHouseOpen() then
+        pcall(api.MultiSearchExact, SHOP_CALLER, names)
+        p(L.SHOP_SEARCHING:format(#names))
+    else
+        p(L.SHOP_CREATED:format(#names))
+    end
+end
+
 -- /eb debug: lo mínimo para saber por qué no sale algo.
 function EB.Debug()
     local p = function(...) print("|cff66ccffElixirBoard|r", ...) end
@@ -722,6 +776,9 @@ function EB.Slash(msg)
     if msg == "reset" then
         ElixirBoardCharDB.point = nil
         if EB.ResetPosition then EB.ResetPosition() end
+        return
+    elseif msg == "shop" or msg == "compra" then
+        EB.Shop()
         return
     elseif msg == "scan" then
         EB.ScanUnknown()

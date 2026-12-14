@@ -110,6 +110,35 @@ sizeBtn:SetScript("OnEnter", function(self)
 end)
 sizeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+-- Lista de la compra (Auctionator): solo con la subasta abierta y Auctionator cargado,
+-- junto al botón de plegar. Fuera de la subasta el panel no cambia.
+local shopBtn = CreateFrame("Button", nil, frame)
+shopBtn:SetSize(18, 18)
+shopBtn:SetNormalTexture("Interface\\Icons\\INV_Misc_Coin_01")
+shopBtn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+shopBtn:Hide()
+local ahOpen = false
+local function PlaceShop()
+    shopBtn:ClearAllPoints()
+    shopBtn:SetPoint("RIGHT", sizeBtn, EB.ButtonLeft() and "RIGHT" or "LEFT", EB.ButtonLeft() and 22 or -4, 0)
+    shopBtn:SetShown(ahOpen and EB.HasAuctionator())
+end
+shopBtn:SetScript("OnClick", function() EB.Shop() end)
+shopBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L.SHOP)
+    GameTooltip:AddLine(L.SHOP_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+shopBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+local ahWatch = CreateFrame("Frame")
+ahWatch:RegisterEvent("AUCTION_HOUSE_SHOW")
+ahWatch:RegisterEvent("AUCTION_HOUSE_CLOSED")
+ahWatch:SetScript("OnEvent", function(_, event)
+    ahOpen = event == "AUCTION_HOUSE_SHOW"
+    PlaceShop()
+end)
+
 
 ---------------------------------------------------------------------------
 -- Celdas y filas
@@ -347,6 +376,7 @@ local function Refresh()
     frame:SetScale(ElixirBoardCharDB.scale or 1)
     if not anchored then anchored = EB.Reanchor(true) or false end
     SizeArrows()
+    PlaceShop()
 
     local rows = EB.BuildBoard(state, EB.VisibleGroups(), EB.FilterSpec(), EB.HideMissing())
     -- Modo prueba (Dev.lua, solo en la copia de desarrollo): un aviso naranja encima del panel

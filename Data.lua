@@ -160,11 +160,11 @@ EB.ITEM = {
     MAJOR_MENDERS     = { id = 250949, roles = { HEALER = true }, best = { HEALER = true } },
     MAJOR_REJUV       = { id = 18253, roles = { CASTER = true, HEALER = true } },   -- vida y maná
     -- No comparten la de las pociones: piedra de salud, runas y gema de maná
-    MAJOR_HEALTHSTONE = { id = 9421, alt = { 19012, 19013 } },
+    MAJOR_HEALTHSTONE = { id = 9421, alt = { 19012, 19013 }, noAH = true },   -- (`noAH`: no se vende en la subasta)
     GREATER_HEALTHSTONE = { id = 5510, alt = { 19010, 19011 } },
     DEMONIC_RUNE      = { id = 12662, noClasses = { WARRIOR = true, ROGUE = true }, best = { CASTER = true } },
     DARK_RUNE         = { id = 20520, noClasses = { WARRIOR = true, ROGUE = true }, best = { HEALER = true } },
-    MANA_RUBY         = { id = 8008, alt = { 8007 }, classes = { MAGE = true } },
+    MANA_RUBY         = { id = 8008, alt = { 8007 }, classes = { MAGE = true }, noAH = true },
 
     -- Para jefes concretos (`boss`: se esconden en las opciones). Son pociones: van en la fila de pociones
     GREATER_FIRE_PROT   = { id = 13457, boss = true },
