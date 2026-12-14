@@ -156,7 +156,8 @@ EB.ITEM = {
     MIGHTY_RAGE       = { id = 13442, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true, PALADIN = true, SHAMAN = true } },   -- en Forever da +60 fuerza a todos
     GREAT_RAGE        = { id = 5633, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true } },
     STONESHIELD       = { id = 13455, roles = { TANK = true }, best = { TANK = true } },
-    MAJOR_MANA        = { id = 13444, noClasses = { WARRIOR = true, ROGUE = true } },
+    -- `mana`: solo para quien usa maná (no guerrero, pícaro ni druida en oso o gato)
+    MAJOR_MANA        = { id = 13444, mana = true },
     MAJOR_HEALING     = { id = 13446 },
     MAJOR_DISC_HEAL   = { id = 241650 },
     MAJOR_MENDERS     = { id = 250949, roles = { HEALER = true }, best = { HEALER = true } },
@@ -164,8 +165,8 @@ EB.ITEM = {
     -- No comparten la de las pociones: piedra de salud, runas y gema de maná
     MAJOR_HEALTHSTONE = { id = 9421, alt = { 19012, 19013 }, noAH = true },   -- (`noAH`: no se vende en la subasta)
     GREATER_HEALTHSTONE = { id = 5510, alt = { 19010, 19011 } },
-    DEMONIC_RUNE      = { id = 12662, noClasses = { WARRIOR = true, ROGUE = true }, best = { CASTER = true } },
-    DARK_RUNE         = { id = 20520, noClasses = { WARRIOR = true, ROGUE = true }, best = { HEALER = true } },
+    DEMONIC_RUNE      = { id = 12662, mana = true, best = { CASTER = true } },
+    DARK_RUNE         = { id = 20520, mana = true, best = { HEALER = true } },
     MANA_RUBY         = { id = 8008, alt = { 8007 }, classes = { MAGE = true }, noAH = true },
 
     -- Para jefes concretos (`boss`: se esconden en las opciones). Son pociones: van en la fila de pociones

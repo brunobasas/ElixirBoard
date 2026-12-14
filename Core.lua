@@ -333,6 +333,13 @@ function EB.KitOf(spec)
     return kitCache[list]
 end
 
+-- ¿Usa maná? Guerrero y pícaro nunca; el druida tampoco en oso o gato (rol tanque o melee)
+function EB.UsesMana(spec)
+    if spec.class == "WARRIOR" or spec.class == "ROGUE" then return false end
+    if spec.class == "DRUID" and (spec.role == "MELEE" or spec.role == "TANK") then return false end
+    return true
+end
+
 -- ¿Sale este objeto para esta especialización? (sin `spec`: todos)
 function EB.ItemFits(item, spec)
     if not spec then return true end
@@ -348,6 +355,7 @@ function EB.ItemFits(item, spec)
     end
     if item.classes and not item.classes[spec.class] then return false end
     if item.noClasses and item.noClasses[spec.class] then return false end
+    if item.mana and not EB.UsesMana(spec) then return false end
     if item.schools then
         for school in pairs(item.schools) do
             if spec.schools and spec.schools[school] then return true end

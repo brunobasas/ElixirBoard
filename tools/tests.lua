@@ -374,6 +374,18 @@ test("lista de la compra: pociones y runas, todas las de tu rol", function()
     assert(not set["Item" .. I.MANA_RUBY.id] and not set["Item" .. I.GREATER_FIRE_PROT.id])
 end)
 
+test("sin maná: guerrero, pícaro y druida oso/gato no ven pociones de maná ni runas", function()
+    for _, c in ipairs({ { "WARRIOR", 1, "MELEE" }, { "ROGUE", 1, "MELEE" }, { "DRUID", 2, "MELEE" }, { "DRUID", 2, "TANK" } }) do
+        local spec = EB.Spec(c[1], c[2]); spec.role = c[3]
+        local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS[c[3]], spec)
+        assert(not Cell(Row(rows, "POTION"), I.MAJOR_MANA), c[1] .. c[3])
+        local st = Row(rows, "STONES")
+        assert(not (st and (Cell(st, I.DEMONIC_RUNE) or Cell(st, I.DARK_RUNE))), c[1] .. c[3] .. " runas")
+    end
+    assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.RANGED, EB.Spec("HUNTER", 2)), "POTION"), I.MAJOR_MANA), "cazador sí")
+    assert(Cell(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, EB.Spec("PALADIN", 3)), "POTION"), I.MAJOR_MANA), "retri sí")
+end)
+
 test("lo que aún no existe (Brilliant Wizard Oil): al final de su fila y fuera de la compra", function()
     local spec = EB.Spec("MAGE", 1)
     local w = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, spec), "WEAPON")
