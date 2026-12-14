@@ -247,7 +247,8 @@ EB.GROUPS = {
     { key = "CHILI",       optIn = true, food = true, note = true, items = { I.DRAGONBREATH_CHILI } },
     { key = "BLASTED",     optIn = true, note = true,
       items = { I.ROIDS, I.SCORPOK, I.LUNG_JUICE, I.CEREBRAL_CORTEX, I.GIZZARD_GUM } },
-    { key = "ZANZA",       items = { I.SPIRIT_ZANZA, I.SWIFTNESS_ZANZA, I.SHEEN_ZANZA } },
+    -- Zanza: de Zul'Gurub, que aún no está en Forever: escondida hasta activarla en Opciones > Filas
+    { key = "ZANZA",       optIn = true, items = { I.SPIRIT_ZANZA, I.SWIFTNESS_ZANZA, I.SHEEN_ZANZA } },
     -- `stock`: no es un buff; la fila está bien si llevas alguna (sin choques entre ellas)
     -- Una fila por reutilización compartida (Wowhead Forever): todas las pociones van
     -- juntas (2 min); piedras de salud, runas y gemas de maná comparten otra (2 min).

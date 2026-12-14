@@ -3,7 +3,7 @@
 ## Notes: Raid buff checklist: elixirs, flasks, food, oils, poisons and potions for your role, what's active, what you carry and what won't stack. One click to use.
 ## Notes-esES: Lista de buffs de banda: elixires, frascos, comida, aceites, venenos y pociones para tu rol, qué tienes activo, qué llevas y qué no stackea. Un clic para usarlo.
 ## Author: Bruno
-## Version: 1.0.4
+## Version: 1.0.5
 ## Category: Buffs & Debuffs
 ## X-Curse-Project-ID: 1873247
 ## SavedVariablesPerCharacter: ElixirBoardCharDB
