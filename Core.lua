@@ -375,6 +375,9 @@ end
 function EB.BuildBoard(state, visible, spec, hideMissing)
     local occ = EB.Occupants(state)
     local rows = {}
+    -- Un objeto solo sale en una fila: la primera en la que encaja (el Mongoose, que ocupa
+    -- Agilidad y Crítico, sale en Agilidad; Crítico queda con ✓ si está puesto)
+    local shownIn = {}
     for _, g in ipairs(EB.GROUPS) do
         if (not visible or visible[g.key]) and EB.GroupFits(g, spec) then
             local row = { key = g.key, group = g, cells = {}, status = "missing" }
@@ -396,9 +399,13 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
                 ordered = front
             end
             local anyFits = false
+            local mine, dupFits = {}, false
             for _, item in ipairs(ordered) do
-                if EB.ItemFits(item, spec) then
+                local fits = EB.ItemFits(item, spec)
+                if fits and shownIn[item] then dupFits = true end
+                if fits and not shownIn[item] then
                     anyFits = true
+                    mine[#mine + 1] = item
                     local cell = { item = item, count = ItemCount(item, state), clashes = {} }
                     local seen = {}
                     for _, key in ipairs(item.groups) do
@@ -429,7 +436,10 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
             if g.stock and row.status == "ready" then row.status = "active" end
             -- Lo ocupa un buff de clase (Intelecto Arcano, Espíritu Divino): ✓ con su icono
             if o and o.ext and o.aura and o.aura.spellId and g.classBuff then row.buffSpell = o.aura.spellId end
-            if anyFits then rows[#rows + 1] = row end
+            if anyFits or (dupFits and row.status == "active") then
+                rows[#rows + 1] = row
+                for _, item in ipairs(mine) do shownIn[item] = g.key end
+            end
         end
     end
     return rows

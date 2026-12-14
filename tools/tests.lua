@@ -75,7 +75,11 @@ end)
 
 test("Greater Fortitude activo: Phalanx choca aunque Armadura esté libre", function()
     local rows = EB.BuildBoard(State({ [250329] = 1 }, { [250335] = true }))
-    local armor = Row(rows, "ARMOR")
+    -- Phalanx sale solo en su primera fila (Vida máxima), y ahí avisa del choque
+    eq(#Cell(Row(rows, "MAXHEALTH"), I.PHALANX).clashes, 1)
+    assert(not Cell(Row(rows, "ARMOR"), I.PHALANX), "no se repite en Armadura")
+    -- Con Vida máxima oculta, sale en Armadura
+    local armor = Row(EB.BuildBoard(State({ [250329] = 1 }, { [250335] = true }), { ARMOR = true }), "ARMOR")
     eq(#Cell(armor, I.PHALANX).clashes, 1)
     eq(armor.status, "missing", "el único de armadura que tienes chocaría")
 end)
@@ -173,6 +177,28 @@ test("/eb demo (Dev.lua): finge bolsas y buffs del mejor de cada fila", function
     end)
     EB.fake = nil
     if not ok then error(err, 0) end
+end)
+
+test("ningún objeto sale en dos filas", function()
+    for _, cls in ipairs({ "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }) do
+        for tab = 1, 3 do
+            local spec = EB.Spec(cls, tab); spec.showBoss = true; spec.engineer = true
+            local seen = {}
+            for _, r in ipairs(EB.BuildBoard(State(), nil, spec)) do
+                for _, c in ipairs(r.cells) do
+                    assert(not seen[c.item], cls .. tab .. ": " .. tostring(c.item.id) .. " en " .. tostring(seen[c.item]) .. " y " .. r.key)
+                    seen[c.item] = r.key
+                end
+            end
+        end
+    end
+end)
+
+test("Mongoose puesto: sale en Agilidad y Crítico queda con ✓ sin repetirlo", function()
+    local rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), nil, EB.Spec("ROGUE", 1))
+    assert(Cell(Row(rows, "AGILITY"), I.MONGOOSE))
+    local crit = Row(rows, "CRIT")
+    eq(crit.status, "active"); assert(not Cell(crit, I.MONGOOSE))
 end)
 
 test("rol por talentos", function()
@@ -310,7 +336,7 @@ test("orden de mejor a peor según el rol", function()
     eq(first(EB.BuildBoard(State(), nil, EB.Spec("PRIEST", 3)), "FLASK"), I.FLASK_SUPREME)
     eq(first(EB.BuildBoard(State(), nil, EB.Spec("PRIEST", 1)), "FLASK"), I.FLASK_WISDOM)
     eq(first(EB.BuildBoard(State(), nil, EB.Spec("WARRIOR", 3)), "FLASK"), I.FLASK_TITANS)
-    eq(first(EB.BuildBoard(State(), nil, EB.Spec("ROGUE", 1)), "CRIT"), I.MONGOOSE)
+    eq(first(EB.BuildBoard(State(), nil, EB.Spec("ROGUE", 1)), "AGILITY"), I.MONGOOSE)
 end)
 
 test("comida: Lobster Stew primero para lanzador, se detecta por el nombre del plato", function()
