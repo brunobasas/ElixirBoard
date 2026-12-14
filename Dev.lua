@@ -73,10 +73,13 @@ function EB.DefaultState()
         if first[id] or id % 3 == 0 then return FakeCount(id) end
         return 0
     end
+    local covered = {}
     for i, row in ipairs(rows) do
         local g = row.group
         local cell = row.cells[1]
-        if cell and not g.stock and not g.weapon then
+        -- (una fila ya cubierta por un objeto de otra, p. ej. Crítico por el Mongoose, no se finge)
+        if cell and not g.stock and not g.weapon and not covered[g.key] then
+            for _, k in ipairs(cell.item.groups or {}) do covered[k] = true end
             local id = cell.item.id
             local name, spellId = state.itemSpell(id)
             if g.food then name = state.itemName(id) or name end

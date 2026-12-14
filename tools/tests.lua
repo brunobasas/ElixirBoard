@@ -241,6 +241,20 @@ test("/eb demo: healer ve algún objeto en gris", function()
     if not ok then error(err, 0) end
 end)
 
+test("/eb demo: con el Mongoose puesto no finge otro de crítico", function()
+    EB.fake = true
+    local oldT = EB.test
+    EB.test = { role = "RANGED", class = "HUNTER" }
+    local ok, err = pcall(function()
+        local spec = EB.TestSpec(EB.test, "HUNTER")
+        local rows = EB.BuildBoard(EB.DefaultState(), EB.VisibleGroups(), spec)
+        assert(Cell(Row(rows, "AGILITY"), I.MONGOOSE).active, "Mongoose activo")
+        for _, c in ipairs(Row(rows, "CRIT").cells) do assert(not c.active, "otro de crítico activo") end
+    end)
+    EB.fake, EB.test = nil, oldT
+    if not ok then error(err, 0) end
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")
