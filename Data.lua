@@ -192,9 +192,9 @@ EB.ITEM = {
     -- `rowLabel`: la fila se llama como la escuela de su primer elixir («Shadow Power»...)
     SHADOW_POWER        = { id = 9264, schools = { SHADOW = true }, rowLabel = "SHADOWPOWER" },
     FROST_POWER         = { id = 17708, schools = { FROST = true }, rowLabel = "FROSTPOWER" },
-    -- (21546 se llama «Elixir of Holy Power» en los datos de Forever, pero la guía de Wowhead
-    -- Forever lo pone en Fuego: es el Greater Firepower de Classic)
-    HOLY_POWER          = { id = 21546, schools = { FIRE = true }, rowLabel = "FIREPOWER" },
+    -- (21546 era el Greater Firepower de Classic; en Forever es «Elixir of Holy Power»:
+    -- +40 daño Sagrado, según su ficha de Wowhead Forever)
+    HOLY_POWER          = { id = 21546, schools = { HOLY = true }, rowLabel = "HOLYPOWER" },
     FIRE_POWER          = { id = 6373, schools = { FIRE = true }, rowLabel = "FIREPOWER" },
     NATURE_POWER        = { id = 250343, schools = { NATURE = true }, rowLabel = "NATUREPOWER" },
 }
@@ -277,7 +277,7 @@ local TANK_KIT  = { I.FLASK_TITANS, I.PHALANX, I.TROLLS_BLOOD, I.BRUTE_FORCE, I.
                     I.STONESHIELD, I.GREATER_FIRE_PROT }
 -- Paladín protección: amenaza con daño Sagrado, así que además Greater Arcane (fila de poder
 -- con hechizos). La comida de aguante sigue primero; la de poder con hechizos sale detrás.
-local PROT_PALADIN_KIT = { I.FLASK_TITANS, I.PHALANX, I.GREATER_ARCANE, I.TROLLS_BLOOD, I.BRUTE_FORCE,
+local PROT_PALADIN_KIT = { I.FLASK_TITANS, I.PHALANX, I.GREATER_ARCANE, I.HOLY_POWER, I.TROLLS_BLOOD, I.BRUTE_FORCE,
                            I.TURTLE_STEW, I.STONESHIELD, I.GREATER_FIRE_PROT }
 local HEAL_KIT  = { I.FLASK_WISDOM, I.GREATER_CLERIC, I.GREATER_MAGEBLOOD, I.OWL, I.SAGES_TEA,
                     I.BRILLIANT_MANA, I.MAJOR_MENDERS, I.MAJOR_MANA, I.DARK_RUNE }
@@ -307,7 +307,7 @@ EB.KITS = {
 -- Filas que ve cada rol. Además, todos ven las de COMMON_GROUPS (dentro de cada fila
 -- solo salen los objetos de su rol y clase; una fila sin ninguno no sale).
 EB.ROLE_GROUPS = {
-    TANK   = { MAXHEALTH = true, ARMOR = true, SPELLPOWER = true, STRENGTH = true, AGILITY = true, ATTACKPOWER = true, HEALTHREGEN = true, ARTHAS = true },
+    TANK   = { MAXHEALTH = true, ARMOR = true, SPELLPOWER = true, SCHOOLPOWER = true, STRENGTH = true, AGILITY = true, ATTACKPOWER = true, HEALTHREGEN = true, ARTHAS = true },
     MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true },
     RANGED = { AGILITY = true, CRIT = true, ATTACKPOWER = true, INTELLECT = true, MANAREGEN = true },
     CASTER = { SPELLPOWER = true, SCHOOLPOWER = true, CRIT = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true },
@@ -353,7 +353,7 @@ EB.EXTRA_ICONS = { DRUID = { TANK = "Ability_Racial_BearForm" } }
 -- Escuelas de cada especialización: deciden qué elixires de poder de escuela salen
 -- (un objeto con `schools` solo sale si la especialización tiene alguna de ellas).
 EB.CLASS_SCHOOLS = {
-    PALADIN = { { HOLY = true }, {}, {} },
+    PALADIN = { { HOLY = true }, { HOLY = true }, {} },
     PRIEST  = { {}, { HOLY = true }, { SHADOW = true } },
     SHAMAN  = { { NATURE = true, FIRE = true, FROST = true }, {}, {} },
     MAGE    = { { ARCANE = true }, { FIRE = true }, { FROST = true } },
