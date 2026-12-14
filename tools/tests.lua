@@ -201,6 +201,12 @@ test("Mongoose puesto: sale en Agilidad y Crítico queda con ✓ sin repetirlo",
     eq(crit.status, "active"); assert(not Cell(crit, I.MONGOOSE))
 end)
 
+test("caster: el Mongoose sale en Crítico y no hay fila de Agilidad", function()
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, EB.Spec("MAGE", 1))
+    assert(not Row(rows, "AGILITY"), "sin Agilidad")
+    assert(Cell(Row(rows, "CRIT"), I.MONGOOSE), "Mongoose en Crítico")
+end)
+
 test("rol por talentos", function()
     local function pts(a, b, c) local t = { a, b, c }; return function(i) return t[i] end end
     eq(EB.DetectRole("WARRIOR", pts(5, 11, 31)), "TANK")
