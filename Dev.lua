@@ -100,10 +100,13 @@ end
 -- Banda falsa para /eb raid demo: nombre, clase, especialización, de dónde sale la spec
 -- ("addon", "guess") y cómo va ("all", "most", "bags", "half", "none", "dead", "offline", "far")
 -- (40, como una banda llena: se reparten clases, specs y casos)
-local DEMO_NAMES = { "Ana", "Leo", "Iria", "Bruma", "Teo", "Nora", "Sol", "Max", "Lara", "Gael",
-    "Vera", "Hugo", "Alba", "Iker", "Noa", "Dario", "Lia", "Pablo", "Olga", "Pau",
-    "Rocio", "Unai", "Eva", "Marc", "Nil", "Sara", "Joel", "Ines", "Aitor", "Mar",
-    "Rui", "Clara", "Enzo", "Lola", "Biel", "Zoe", "Iago", "Ona", "Raul", "Ada" }
+-- (en Forever los nombres son de dos palabras, algunos largos: para ver que caben)
+local FIRST = { "Ashen", "Brightwater", "Cinder", "Dawnwhisper", "Emberfall", "Frostvale", "Gloomhollow", "Hollowbrook",
+    "Ironleaf", "Jadewind" }
+local LAST = { "Stormcaller", "Oakshield", "Duskmantle", "Grimvale", "Silverthorn", "Ravenmoor", "Thistledown",
+    "Blackwater", "Sunforge", "Mistral", "Wolfsbane", "Embercrest", "Stonehelm" }
+local DEMO_NAMES = {}
+for i = 1, 40 do DEMO_NAMES[i] = FIRST[(i - 1) % #FIRST + 1] .. " " .. LAST[(i * 3 - 1) % #LAST + 1] end
 local DEMO_SPECS = {
     { "WARRIOR", "3" }, { "WARRIOR", "2" }, { "WARRIOR", "2" }, { "ROGUE", "2" }, { "ROGUE", "1" },
     { "MAGE", "3" }, { "MAGE", "2" }, { "WARLOCK", "3" }, { "WARLOCK", "1" }, { "PRIEST", "2" },

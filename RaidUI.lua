@@ -4,7 +4,7 @@ local _, EB = ...
 local L = EB.L
 
 local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
-local NAME_W, SPEC_W, COUNT_W = 114, 20, 36
+local NAME_W, SPEC_W, COUNT_W = 150, 20, 36   -- (nombres de dos palabras: si no caben, «...» y entero al pasar el ratón)
 local CELL_W = 46   -- (ancho de cada columna: cabe su nombre encima)
 local MARK_W = 18   -- (✓ / ✗ / ? delante del nombre)
 local VERDICT_TEX = {
@@ -127,6 +127,8 @@ local function NameOnEnter(self)
     if not p then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(p.name)
+    if p.offline then GameTooltip:AddLine(L.RAID_OFFLINE, 0.6, 0.6, 0.6)
+    elseif p.dead then GameTooltip:AddLine(L.RAID_DEAD, 1, 0.3, 0.3) end
     GameTooltip:AddLine(p.ok .. "/" .. p.total, 1, 1, 1)
     AddBag(p)
     GameTooltip:Show()
@@ -177,6 +179,7 @@ local function GetRow(i)
     r.name:SetPoint("LEFT", MARK_W, 0)
     r.name:SetWidth(NAME_W - MARK_W)
     r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
     r.hit = CreateFrame("Frame", nil, r)   -- (ratón sobre el nombre: lo que lleva)
     r.hit:SetPoint("TOPLEFT")
     r.hit:SetSize(NAME_W, ROW_H)
@@ -274,8 +277,10 @@ local function Paint()
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP), -30 - HEAD_H - line * ROW_H)
         r:SetWidth(colW)
-        r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0)
+        -- Fondo con el color de su clase, suave (como MRT); alternando un poco para seguir la fila
         local color = (RAID_CLASS_COLORS or {})[p.class]
+        if color then r.bg:SetColorTexture(color.r, color.g, color.b, line % 2 == 1 and 0.16 or 0.11)
+        else r.bg:SetColorTexture(1, 1, 1, line % 2 == 1 and 0.04 or 0) end
         local name = p.name
         if p.offline then name = name .. " |cff999999(" .. L.RAID_OFFLINE .. ")|r"
         elseif p.dead then name = name .. " |cffff4444(" .. L.RAID_DEAD .. ")|r" end
