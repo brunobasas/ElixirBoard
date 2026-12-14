@@ -4,7 +4,14 @@ local _, EB = ...
 local L = EB.L
 
 local ROW_H, ICON, GAP, PAD = 20, 18, 2, 10
-local NAME_W, SPEC_W, COUNT_W = 96, 20, 36
+local NAME_W, SPEC_W, COUNT_W = 114, 20, 36
+local CELL_W = 46   -- (ancho de cada columna: cabe su nombre encima)
+local MARK_W = 18   -- (✓ / ✗ / ? delante del nombre)
+local VERDICT_TEX = {
+    ok      = "Interface\\RaidFrame\\ReadyCheck-Ready",
+    missing = "Interface\\RaidFrame\\ReadyCheck-NotReady",
+    unknown = "Interface\\RaidFrame\\ReadyCheck-Waiting",
+}
 local HEAD_H = 24     -- (tira de iconos de cabecera de las columnas)
 local PER_COL = 20    -- (más de 20: dos columnas de 20; caben los 40 sin rueda)
 local COL_GAP = 16
@@ -164,8 +171,11 @@ local function GetRow(i)
     r.bg:SetAllPoints()
     r.bg:SetColorTexture(1, 1, 1, i % 2 == 0 and 0.04 or 0)
     r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    r.name:SetPoint("LEFT", 0, 0)
-    r.name:SetWidth(NAME_W)
+    r.verdict = r:CreateTexture(nil, "OVERLAY")
+    r.verdict:SetSize(16, 16)
+    r.verdict:SetPoint("LEFT", 0, 0)
+    r.name:SetPoint("LEFT", MARK_W, 0)
+    r.name:SetWidth(NAME_W - MARK_W)
     r.name:SetJustifyH("LEFT")
     r.hit = CreateFrame("Frame", nil, r)   -- (ratón sobre el nombre: lo que lleva)
     r.hit:SetPoint("TOPLEFT")
@@ -201,7 +211,7 @@ local function GetIcon(r, j)
     if b then return b end
     b = CreateFrame("Frame", nil, r)
     b:SetSize(ICON, ICON)
-    b:SetPoint("LEFT", NAME_W + SPEC_W + COUNT_W + (j - 1) * (ICON + GAP), 0)   -- (columna j)
+    b:SetPoint("LEFT", NAME_W + SPEC_W + COUNT_W + (j - 1) * CELL_W + (CELL_W - ICON) / 2, 0)   -- (columna j)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints()
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -231,24 +241,16 @@ end
 
 -- Cabecera de cada columna: icono del grupo (el primer objeto) y su nombre al pasar el ratón
 local headers = {}
-local function HeaderOnEnter(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine(L[self.cat.label])
-    GameTooltip:Show()
-end
-local GROUP_BY_KEY = {}
-for _, g in ipairs(EB.GROUPS) do GROUP_BY_KEY[g.key] = g end
 local function GetHeader(i)
     local h = headers[i]
     if h then return h end
+    -- (texto, como MRT: «Frasco», «Elixires»...)
     h = CreateFrame("Frame", nil, frame)
-    h:SetSize(ICON, ICON)
-    h.icon = h:CreateTexture(nil, "ARTWORK")
-    h.icon:SetAllPoints()
-    h.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    h:EnableMouse(true)
-    h:SetScript("OnEnter", HeaderOnEnter)
-    h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    h:SetSize(CELL_W, 14)
+    h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    h.text:SetAllPoints()
+    h.text:SetJustifyH("CENTER")
+    h.text:SetWordWrap(false)
     headers[i] = h
     return h
 end
@@ -259,11 +261,11 @@ local function Paint()
     local colOf = {}
     for j, c in ipairs(columns) do colOf[c.key] = j end
     local maxIcons = math.max(1, #columns)
-    local colW = NAME_W + SPEC_W + COUNT_W + maxIcons * (ICON + GAP)
+    local colW = NAME_W + SPEC_W + COUNT_W + maxIcons * CELL_W
     local cols = #roster > PER_COL and 2 or 1
     local perCol = cols == 2 and math.ceil(#roster / 2) or #roster
     local shown = #roster
-    local withAddon = 0
+    local withAddon, ready, counted = 0, 0, 0
     for _, p in ipairs(roster) do if p.hasAddon then withAddon = withAddon + 1 end end
     for i = 1, shown do
         local p = roster[i]
@@ -282,6 +284,11 @@ local function Paint()
         r.name:SetAlpha((p.offline or p.far) and 0.5 or 1)
         r.spec.player = p
         r.hit.player = p
+        local verdict = EB.RaidVerdict(p)
+        if verdict == "ok" then ready = ready + 1 end
+        if verdict then counted = counted + 1 end
+        r.verdict:SetTexture(verdict and VERDICT_TEX[verdict] or nil)
+        r.verdict:SetShown(verdict ~= nil)
         local c = { class = p.class, tree = p.spec.tab or 1, role = p.spec.role }
         c.extra = p.choice and p.choice:find(":", 1, true) ~= nil
         r.spec.icon:SetTexture(EB.ChoiceIcon(c))
@@ -317,11 +324,9 @@ local function Paint()
             nh = nh + 1
             local h = GetHeader(nh)
             h.cat = cat
-            local g = GROUP_BY_KEY[cat.iconGroup]
-            local first = g and g.items[1]
-            h.icon:SetTexture(first and EB.API_ItemIcon(first.id) or QUESTION)
+            h.text:SetText(L[cat.label])
             h:ClearAllPoints()
-            h:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP) + NAME_W + SPEC_W + COUNT_W + (j - 1) * (ICON + GAP), -28)
+            h:SetPoint("TOPLEFT", PAD + col * (colW + COL_GAP) + NAME_W + SPEC_W + COUNT_W + (j - 1) * CELL_W, -32)
             h:Show()
         end
     end
@@ -330,6 +335,9 @@ local function Paint()
     local footer = string.format(L.RAID_FOOTER, withAddon, #roster)
     if #roster == 0 then footer = L.RAID_EMPTY end
     frame.footer:SetText(footer)
+    -- Arriba, cuántos llevan todo (sin contar desconectados), como el «7/20» de MRT
+    local hex = (counted > 0 and ready == counted) and "33ff33" or "ffd100"
+    frame.title:SetText(L.RAID_TITLE .. "   |cff" .. hex .. ready .. "/" .. counted .. "|r")
     frame:SetHeight(30 + HEAD_H + math.max(1, perCol) * ROW_H + 26)
 end
 

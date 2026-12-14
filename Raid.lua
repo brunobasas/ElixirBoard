@@ -241,12 +241,12 @@ end
 -- arma (y mano izquierda), comida, pociones, piedra/runas y extras. Cada celda junta las
 -- filas de ese tipo y enseña la peor (el detalle, al pasar el ratón).
 EB.RAID_CATEGORIES = {
-    { key = "FLASK",   label = "G_FLASK",   iconGroup = "FLASK" },
+    { key = "FLASK",   label = "RAID_COL_FLASK",   iconGroup = "FLASK" },
     { key = "ELIXIRS", label = "RAID_COL_ELIXIRS", iconGroup = "SPELLPOWER" },
-    { key = "WEAPON",  label = "G_WEAPON",  iconGroup = "WEAPON" },
-    { key = "FOOD",    label = "G_FOOD",    iconGroup = "FOOD" },
-    { key = "POTION",  label = "G_POTION",  iconGroup = "POTION" },
-    { key = "STONES",  label = "G_STONES",  iconGroup = "STONES" },
+    { key = "WEAPON",  label = "RAID_COL_WEAPON",  iconGroup = "WEAPON" },
+    { key = "FOOD",    label = "RAID_COL_FOOD",    iconGroup = "FOOD" },
+    { key = "POTION",  label = "RAID_COL_POTION",  iconGroup = "POTION" },
+    { key = "STONES",  label = "RAID_COL_STONES",  iconGroup = "STONES" },
     { key = "EXTRAS",  label = "RAID_COL_EXTRAS", iconGroup = "ZANZA" },
 }
 local CATEGORY_OF = { FLASK = "FLASK", WEAPON = "WEAPON", POISON = "WEAPON", FOOD = "FOOD", POTION = "POTION", STONES = "STONES" }
@@ -285,6 +285,18 @@ function EB.RaidColumns(roster)
         if present[c.key] then cols[#cols + 1] = c end
     end
     return cols
+end
+
+-- Veredicto de un jugador, para la marca junto al nombre (como el ready check de MRT):
+-- "ok" (lleva todo), "missing" (le falta algo), "unknown" (no hay datos de todo) o nil (desconectado)
+function EB.RaidVerdict(p)
+    if p.offline then return nil end
+    local unknown = p.total == 0
+    for _, r in ipairs(p.rows) do
+        if r.status == "missing" or r.status == "ready" then return "missing" end
+        if r.status == "unknown" then unknown = true end
+    end
+    return unknown and "unknown" or "ok"
 end
 
 -- Orden del panel: primero los que tienen más fallos; muertos y desconectados al final

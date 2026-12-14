@@ -820,4 +820,13 @@ test("banda: columnas por tipo y cada celda enseña la peor", function()
     eq(cells.WEAPON.status, "unknown"); eq(#cells.WEAPON.rows, 2)
 end)
 
+test("banda: marca junto al nombre (todo, falta, sin datos)", function()
+    eq(EB.RaidVerdict({ total = 2, ok = 2, rows = { { status = "active" }, { status = "active" } } }), "ok")
+    eq(EB.RaidVerdict({ total = 2, ok = 1, rows = { { status = "active" }, { status = "ready" } } }), "missing")
+    eq(EB.RaidVerdict({ total = 1, ok = 1, rows = { { status = "active" }, { status = "unknown" } } }), "unknown")
+    eq(EB.RaidVerdict({ total = 0, ok = 0, rows = {} }), "unknown")
+    eq(EB.RaidVerdict({ total = 0, ok = 0, rows = {}, offline = true }), nil)
+    for _, c in ipairs(EB.RAID_CATEGORIES) do assert(EB.L[c.label] ~= c.label, c.label) end
+end)
+
 return results
