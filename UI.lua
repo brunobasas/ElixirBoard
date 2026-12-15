@@ -834,14 +834,22 @@ loader:SetScript("OnEvent", function()
     -- Por defecto: cuenta atrás y esconder en combate activados (false = apagado a mano)
     if ElixirBoardCharDB.showTimers == nil then ElixirBoardCharDB.showTimers = true end
     if ElixirBoardCharDB.hideInCombat == nil then ElixirBoardCharDB.hideInCombat = true end
-    if p then
-        frame:ClearAllPoints()
-        frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
-    end
     -- (de la 1.0.5 en pruebas: buttonLeft → collapseSide)
     if ElixirBoardCharDB.buttonLeft then ElixirBoardCharDB.collapseSide = "left" end
     ElixirBoardCharDB.buttonLeft = nil
-    anchored = EB.Reanchor(true) or false
+    if p then
+        frame:ClearAllPoints()
+        frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+        -- El ancla guardada ya es la buena: el lado sale de ella. No se vuelve a calcular
+        -- aquí, porque el panel aún tiene el tamaño de un panel grande y no el suyo (plegado,
+        -- su centro caía en la otra mitad, cambiaba de esquina y se movía en cada login)
+        local point = tostring(p[1])
+        autoLeft = point:find("RIGHT", 1, true) ~= nil
+        autoBottom = point:find("BOTTOM", 1, true) ~= nil
+        anchored = true
+    else
+        anchored = EB.Reanchor(true) or false
+    end
     SizeArrows()
     pcall(CreateMinimapButton)
     if ElixirBoardCharDB.shown ~= false then EB.Toggle(true) end

@@ -9,6 +9,7 @@
 - **Protection potions for the raid.** In Onyxia and Molten Core the raid panel adds a Fire Protection column, and Nature in AQ40; pick another school or none in Options > Raid. Your own panel shows that raid's protection potion in the Potions row while you are inside (Options > Rows to turn it off).
 - **Background opacity.** Options > General has a slider for the background of the panel and the raid panel (100% is the old look).
 - **What's new window.** Big updates show a small window with the news once per account. Tick "Don't show what's new again" to stop it (back on in Options > General), or open it any time with `/eb whatsnew`.
+- **The panel keeps its place.** A collapsed (compact) panel no longer moves every time you log in.
 - **Mana regen row for all casters.** Shadow priests, mages, warlocks, elemental shamans and balance druids now see a Mana Regen row with Greater Mageblood first. It's on by default; turn it off in Options > Rows if you don't use it.
 - **Agility row for tanks (optional).** Warriors, Protection paladins and bear druids can turn on an Agility row in Options > Rows, with Elixir of the Mongoose first (armor, dodge and crit), then Greater Agility and Cunning. It's off by default, so tanks who don't use it never see it as missing.
 - **Hunters: optional mana rows.** Hunters can turn on a Mana Regen row (Greater Mageblood first) and a Weapon row with Brilliant Mana Oil in Options > Rows. Both are off by default and never count as missing on the raid panel. Major Mana Potion was already in the Potions row.
