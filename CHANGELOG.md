@@ -6,6 +6,10 @@
 - **Protection potion from the raid panel.** The potion school the raid panel asks for is now picked in the raid panel header, right before each boss. Options > Raid only keeps the panel settings and a button to open the requirements.
 - **Background opacity works on every window.** The panel, the raid panel and the requirements window now have a plain black background: 100% is solid black and 80% is the default. If you had moved the slider before, your value is kept.
 - **Cleaner 2% Critical row.** Each elixir only shows for the stat it helps: rogues and hunters no longer see Elixir of the Grizzly (Strength) or the Whale (tanks), and casters only see the Owl and the Sages.
+- **Closer to the RankedBoost raid lists.** Elemental shamans only see Elixir of Nature Power in their school row, every warlock spec only Elixir of Shadow Power, and feral cat druids no longer get Mighty Rage Potion among their potions.
+- **Removed option:** "Protection for the current raid" in Options > Rows. The protection potion is now picked by hand in the raid panel header; boss potions on your own panel still follow "Situational consumables".
+- **Raid requirements start from each spec's defaults.** The old "Required: column" choices and the potions switched off in Options > Raid are reset, so every class and spec starts with what its own panel shows.
+- A "What's new" window introduces the raid requirements (`/eb novedades` to open it again).
 
 ## 1.1.2
 

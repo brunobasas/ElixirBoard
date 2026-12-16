@@ -344,7 +344,7 @@ end
 -- ¿Sale este objeto para esta especialización? (sin `spec`: todos)
 function EB.ItemFits(item, spec)
     if not spec then return true end
-    if item.boss and not spec.showBoss and item.id ~= spec.zoneProt then return false end
+    if item.boss and not spec.showBoss then return false end
     if item.engineer and not spec.engineer then return false end
     if item.edge and spec.weaponKind and item.edge ~= spec.weaponKind then return false end
     if item.roles and not item.roles[spec.role] then
@@ -355,6 +355,9 @@ function EB.ItemFits(item, spec)
         if not extra then return false end
     end
     if item.classes and not item.classes[spec.class] then return false end
+    for _, n in ipairs(item.notFor or {}) do
+        if n.class == spec.class and n.role == spec.role then return false end
+    end
     if item.noClasses and item.noClasses[spec.class] then return false end
     if item.mana and not EB.UsesMana(spec) then return false end
     if item.schools then
@@ -682,8 +685,6 @@ end
 function EB.FilterSpec()
     local spec = EB.CurrentSpec()
     spec.showBoss = (ElixirBoardCharDB or {}).showBoss
-    -- La protección que pide esta banda (Fuego en Onyxia...): sale aunque estén apagadas
-    spec.zoneProt = not (ElixirBoardCharDB or {}).noZoneProt and EB.ZoneProtItem and EB.ZoneProtItem() or nil
     spec.engineer = EB.IsEngineer()
     spec.weaponKind = not EB.test and EB.MainHandKind() or nil   -- (en prueba: piedras de los dos tipos)
     -- Mano izquierda: solo con un arma ahí (en prueba: los melee la ven, para las capturas)
@@ -890,6 +891,10 @@ events:SetScript("OnEvent", function(_, event, arg1)
         if arg1 == "ElixirBoard" then
             EB.freshInstall = ElixirBoardCharDB == nil and ElixirBoardDB == nil   -- (para las novedades)
             ElixirBoardCharDB = ElixirBoardCharDB or { shown = true }
+            -- (1.2.0) Lo de banda se decide en la ventana de Requisitos: se olvidan los
+            -- «Obligatorio: columna» y pociones apagadas de antes, sin opción para deshacerlos
+            ElixirBoardCharDB.raidReq, ElixirBoardCharDB.raidItemsOff = nil, nil
+            ElixirBoardCharDB.noZoneProt = nil
         end
         return
     end

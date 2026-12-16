@@ -18,6 +18,16 @@ local MEDIA = "Interface\\AddOns\\ElixirBoard\\Media\\"
 -- `image`: { file, w, h } la textura (lienzo de 1024x512) y el tamaño útil dentro de él
 EB.WHATS_NEW = {
     {
+        version = "1.2.0",
+        title = "WN_120_TITLE",
+        image = { file = MEDIA .. "whatsnew_reqs", w = 800, h = 512 },
+        items = {
+            { icon = "Interface\\WorldMap\\Gear_64.png", coords = { 0, 0.5, 0, 0.5 }, gold = true, text = "WN_120_1" },
+            { icon = "Interface\\RaidFrame\\ReadyCheck-Ready", text = "WN_120_2" },
+            { icon = "Interface\\Icons\\INV_Potion_24", text = "WN_120_3" },
+        },
+    },
+    {
         version = "1.1.0",
         title = "WN_110_TITLE",
         image = { file = MEDIA .. "whatsnew_raid", w = 800, h = 512 },
@@ -165,6 +175,10 @@ function EB.ShowWhatsNew(v)
         local it = v.items[i]
         if it then
             l.icon:SetTexture(it.icon)
+            -- (`coords`: un trozo de una hoja de iconos; `gold`: teñido como el engranaje del panel)
+            l.icon:SetTexCoord(unpack(it.coords or { 0, 1, 0, 1 }))
+            l.icon:SetDesaturated(it.gold and true or false)
+            if it.gold then l.icon:SetVertexColor(0.88, 0.72, 0.38) else l.icon:SetVertexColor(1, 1, 1) end
             l.icon:ClearAllPoints()
             l.icon:SetPoint("TOPLEFT", PAD, -y)
             l.text:ClearAllPoints()

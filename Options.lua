@@ -191,9 +191,6 @@ local function BuildOptions(cat)
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
-        list[#list + 1] = { label = L.OPT_ZONEPROT, desc = L.OPT_ZONEPROT_DESC,
-            get = function() return not DB().noZoneProt end,
-            set = function(on) DB().noZoneProt = (not on) or nil if EB.Refresh then EB.Refresh() end end }
         local role = EB.CurrentRole()
         for _, g in ipairs(EB.GROUPS) do
             if EB.IsOptIn(g, role) then

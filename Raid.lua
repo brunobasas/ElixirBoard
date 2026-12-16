@@ -18,14 +18,6 @@ EB.PROT_POTIONS = { FIRE = 13457, FROST = 13456, NATURE = 13458, SHADOW = 13459,
 -- Las pequeñas (sin «Greater»; Arcano no tiene). Con «cualquiera» valen; con «Greater», no
 -- cuentan, pero se ve que la lleva.
 EB.PROT_LESSER = { FIRE = 6049, FROST = 6050, NATURE = 6052, SHADOW = 6048 }
--- instanceID (8º valor de GetInstanceInfo) → escuela
-EB.PROT_ZONES = { [249] = "FIRE", [409] = "FIRE", [531] = "NATURE" }
-
-function EB.ZoneSchool(instanceID) return instanceID and EB.PROT_ZONES[instanceID] or nil end
-local function CurrentInstanceID()
-    if not GetInstanceInfo then return nil end
-    return (select(8, GetInstanceInfo()))
-end
 -- La escuela que pide el líder: la elegida en el panel de banda u Opciones > Banda (sin Auto).
 -- ElixirBoardCharDB.raidProt: "FIRE" (solo la Greater) o "FIRE:any" (también la pequeña).
 -- Devuelve la escuela y si vale la pequeña.
@@ -36,11 +28,6 @@ function EB.RaidProtSchool()
     local school, any = choice:match("^(%u+)(:?a?n?y?)$")
     if not school or not EB.PROT_POTIONS[school] then return nil end
     return school, any == ":any" and EB.PROT_LESSER[school] ~= nil
-end
--- La poción de la banda en la que estás (para el panel de cada uno), o nil
-function EB.ZoneProtItem(instanceID)
-    local school = EB.ZoneSchool(instanceID or CurrentInstanceID())
-    return school and EB.PROT_POTIONS[school] or nil
 end
 
 -- Añade la fila PROT de un jugador: puesta (su buff), o en bolsas si lo manda su addon.

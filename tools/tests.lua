@@ -997,7 +997,6 @@ test("banda: protección elegida por el líder (sin Auto) y columna aparte", fun
     local saved = ElixirBoardCharDB.raidProt
     ElixirBoardCharDB.raidProt = nil
     eq(EB.RaidProtSchool(249), nil)         -- (sin elegir: ninguna, también en Onyxia)
-    eq(EB.ZoneSchool(249), "FIRE"); eq(EB.ZoneSchool(531), "NATURE")   -- (el panel de cada uno)
     ElixirBoardCharDB.raidProt = "SHADOW"; eq(EB.RaidProtSchool(249), "SHADOW")
     ElixirBoardCharDB.raidProt = "none";   eq(EB.RaidProtSchool(249), nil)
     ElixirBoardCharDB.raidProt = saved
@@ -1012,11 +1011,11 @@ test("banda: protección elegida por el líder (sin Auto) y columna aparte", fun
     -- sin addon y sin el buff: no hay fila (sale «-»); sin escuela, nada
     eq(#EB.AddProtRow({}, "FIRE", { byId = {}, byName = {} }, spell, nil), 0)
     eq(#EB.AddProtRow({}, nil, nil, spell, {}), 0)
-    -- en el panel de cada uno, la de la banda sale aunque las de jefe estén apagadas
+    -- en el panel de cada uno, las de jefe solo salen con la opción
     local item = { id = fire, boss = true }
     local spec = EB.Spec("WARRIOR", 3)
     eq(EB.ItemFits(item, spec), false)
-    spec.zoneProt = fire
+    spec.showBoss = true
     eq(EB.ItemFits(item, spec), true)
 end)
 
@@ -1111,5 +1110,19 @@ test("requisitos: se guarda solo lo que cambia", function()
     ElixirBoardDB = nil
 end)
 
+test("RankedBoost: elemental solo Nature, brujos solo Shadow, gato sin Mighty Rage", function()
+        local function Has(spec, key, item)
+        local r = Row(EB.BuildBoard(State(), nil, spec), key)
+        for _, c in ipairs(r and r.cells or {}) do if c.item == item then return true end end
+        return false
+    end
+    local ele = EB.Spec("SHAMAN", 1)
+    eq(Has(ele, "SCHOOLPOWER", I.NATURE_POWER), true)
+    eq(Has(ele, "SCHOOLPOWER", I.FIRE_POWER), false); eq(Has(ele, "SCHOOLPOWER", I.FROST_POWER), false)
+    local destro = EB.Spec("WARLOCK", 3)
+    eq(Has(destro, "SCHOOLPOWER", I.SHADOW_POWER), true); eq(Has(destro, "SCHOOLPOWER", I.FIRE_POWER), false)
+    eq(EB.ItemFits(I.MIGHTY_RAGE, EB.Spec("DRUID", 2)), false)
+    eq(EB.ItemFits(I.MIGHTY_RAGE, EB.Spec("WARRIOR", 2)), true)
+end)
 
 return results

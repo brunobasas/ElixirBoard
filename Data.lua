@@ -155,7 +155,8 @@ EB.ITEM = {
     -- de mejor a peor según el rol (tabla de Wowhead Forever que pasó Bruno)
     MAJOR_SPELLBLAST  = { id = 250937, roles = { CASTER = true }, best = { CASTER = true } },
     MAJOR_FRENZY      = { id = 250943, alt = { 250940 }, roles = { MELEE = true, RANGED = true }, best = { MELEE = true, RANGED = true } },
-    MIGHTY_RAGE       = { id = 13442, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true, PALADIN = true, SHAMAN = true } },   -- en Forever da +60 fuerza a todos
+    MIGHTY_RAGE       = { id = 13442, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true, PALADIN = true, SHAMAN = true },
+                          notFor = { { class = "DRUID", role = "MELEE" } } },   -- (gato: RankedBoost solo lleva Major Frenzy)   -- en Forever da +60 fuerza a todos
     GREAT_RAGE        = { id = 5633, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, DRUID = true } },
     STONESHIELD       = { id = 13455, roles = { TANK = true }, best = { TANK = true } },
     -- `mana`: solo para quien usa maná (no guerrero, pícaro ni druida en oso o gato)
@@ -365,9 +366,9 @@ EB.EXTRA_ICONS = { DRUID = { TANK = "Ability_Racial_BearForm" } }
 EB.CLASS_SCHOOLS = {
     PALADIN = { { HOLY = true }, { HOLY = true }, {} },
     PRIEST  = { {}, { HOLY = true }, { SHADOW = true } },
-    SHAMAN  = { { NATURE = true, FIRE = true, FROST = true }, {}, {} },
+    SHAMAN  = { { NATURE = true }, {}, {} },   -- (RankedBoost: Nature Power)
     MAGE    = { { ARCANE = true }, { FIRE = true }, { FROST = true } },
-    WARLOCK = { { SHADOW = true }, { SHADOW = true }, { SHADOW = true, FIRE = true } },
+    WARLOCK = { { SHADOW = true }, { SHADOW = true }, { SHADOW = true } },   -- (RankedBoost: Shadow Power en las tres)
     DRUID   = { { NATURE = true, ARCANE = true }, {}, {} },
 }
 
