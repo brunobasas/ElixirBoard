@@ -215,9 +215,9 @@ EB.GROUPS = {
     -- (melee: en el panel de banda solo informa; RankedBoost no la pone entre las imprescindibles)
     { key = "ATTACKPOWER", raidOptionalFor = { MELEE = true }, items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
     -- Paladín Reprensión: daño Sagrado (no está en la lista de RankedBoost; a petición de un
-    -- usuario). Opcional: apagada hasta activarla en Opciones > Filas. `dev`: aún solo en la
-    -- copia de desarrollo (EB.devBuild), para probarla antes de publicarla
-    { key = "HOLYRET",     dev = true, classes = { PALADIN = true }, optInFor = { MELEE = true }, noKit = true,
+    -- usuario). Opcional: apagada hasta activarla en Opciones > Filas
+    -- (`dev = true` en una fila: solo sale en la copia de desarrollo, EB.devBuild)
+    { key = "HOLYRET",     classes = { PALADIN = true }, optInFor = { MELEE = true }, noKit = true,
       items = { I.HOLY_POWER, I.LOBSTER_STEW, I.BAKED_SALMON } },
     { key = "SPELLPOWER",  raidOptionalFor = { TANK = true }, items = { I.GREATER_ARCANE } },
     { key = "HEALING",     items = { I.GREATER_CLERIC }, note = true },

@@ -1136,9 +1136,9 @@ test("Reprensión: fila opcional de daño Sagrado (Holy Power y comida de poder 
     -- sin activarla no sale; un guerrero no la tiene
     eq(Row(EB.BuildBoard(State(), { FOOD = true }, ret), "HOLYRET"), nil)
     eq(Row(EB.BuildBoard(State(), { HOLYRET = true }, EB.Spec("WARRIOR", 2)), "HOLYRET"), nil)
-    -- solo en la copia de desarrollo
+    -- publicada: sale también fuera de la copia de desarrollo
     EB.devBuild = nil
-    eq(Row(EB.BuildBoard(State(), { HOLYRET = true }, ret), "HOLYRET"), nil)
+    eq(Row(EB.BuildBoard(State(), { HOLYRET = true }, ret), "HOLYRET") ~= nil, true)
     EB.devBuild = true
 end)
 

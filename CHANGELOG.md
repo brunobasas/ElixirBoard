@@ -1,5 +1,9 @@
 # ElixirBoard
 
+## 1.2.1
+
+- **Holy damage row for Retribution paladins.** A new optional row with Elixir of Holy Power and the spell power foods (Lobster Stew, Baked Salmon). It's off by default, because the Retribution raid list we follow doesn't include them; turn it on in Options > Rows. Thanks for the suggestion!
+
 ## 1.2.0
 
 - **Raid requirements per spec.** A new window, opened with the gear in the raid panel header (or `/eb requisitos`), lets the raid leader decide what each class and spec must bring to pass the check. Pick the class and spec at the top; each row shows its items like the addon panel. The mark on the left switches the row between Required, Info and No, and clicking an item decides whether it counts (green outline) or not. A player wearing an item you don't accept shows "Not accepted". It only changes the raid check on your computer; nothing is sent to the raid.
