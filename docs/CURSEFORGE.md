@@ -90,6 +90,8 @@ Click the **potion on the minimap** (or type **/eb**). Right-click it, or type *
 
 Missing a consumable, or something shows for the wrong spec? Tell me on **[Discord](https://discord.gg/jVAK7DvtMu)** or in the comments. `/eb scan` lists the consumables in your bags that ElixirBoard doesn't know yet.
 
+I'm a solo developer building and maintaining ElixirBoard in my free time. If it saved you a wipe, you can **[☕ buy me a coffee](https://buymeacoffee.com/brunobasas)**. It's always free, and it always will be.
+
 ---
 
 *ElixirBoard was developed with AI assistance (Claude by Anthropic); every change is reviewed and tested in game by the author.*

@@ -32,6 +32,10 @@ Enlaza la carpeta en Interface\AddOns (cmd como administrador):
 `Data.lua`: grupos, objetos (IDs de Forever sacados de los datos de Crafter's Journal) y filas por rol.
 El buff de cada objeto se busca en el juego con `GetItemSpell`, así que no hay lista de hechizos aparte.
 
+## Support
+
+I'm a solo developer building and maintaining ElixirBoard in my free time. If it saved you a wipe, you can [☕ buy me a coffee](https://buymeacoffee.com/brunobasas). It's always free, and it always will be. (Only here and on CurseForge: Blizzard's add-on policy doesn't allow donation requests inside the game.)
+
 ## Publicar
 
 Al subir una etiqueta `vX.Y.Z` a GitHub, `.github/workflows/release.yml` empaqueta el addon
