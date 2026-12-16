@@ -1,5 +1,10 @@
 # ElixirBoard
 
+## 1.2.3
+
+- Raid panel: a player with everything now shows "Has everything" in their name tooltip (it wrongly said "Everyone has their buffs.").
+- Raid panel: players with ElixirBoard on another realm are now recognised. `/eb debug` also shows the addon messages sent and who they came from.
+
 ## 1.2.2
 
 - **Raid panel: the player tooltip says what's missing.** Hovering a name now lists only the columns that fail and what each one needs (for example "Elixirs: Elixir of the Mongoose", or "Food: ... (In bags)"), instead of the potions they carry. Players with everything show "Has everything". The bag contents are still in each column's tooltip.

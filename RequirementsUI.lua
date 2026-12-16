@@ -321,10 +321,11 @@ function EB.RefreshRequirements()
     local rows, spec, rule = EB.RequirementRows(selClass, selChoice)
     for _, r in ipairs(rowFrames) do r:Hide() end
     local y = 0
+    local role = spec and spec.role   -- (sin especialización no hay filas)
     for i, row in ipairs(rows) do
         local r = GetRow(i)
-        r.group, r.role = row.group, spec.role
-        r.mode = EB.RaidRowMode(rule, row.group, spec.role)
+        r.group, r.role = row.group, role
+        r.mode = EB.RaidRowMode(rule, row.group, role)
         r.mark.tex:SetTexture(MODE_TEX[r.mode])
         r.label:SetText(L["G_" .. (row.label or row.key)])
         if r.mode == "req" then r.label:SetTextColor(1, 1, 1)

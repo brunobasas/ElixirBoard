@@ -278,7 +278,7 @@ local function NameOnEnter(self)
     -- (el objeto recomendado, o el que lleva si no vale; «en bolsas» si lo tiene sin usar)
     local missing = EB.MissingSummary(p)
     if #missing == 0 then
-        if p.total > 0 and not p.offline then GameTooltip:AddLine(L.RAID_ALL_OK, 0.2, 1, 0.2) end
+        if p.total > 0 and not p.offline then GameTooltip:AddLine(L.RAID_PLAYER_ALL_OK, 0.2, 1, 0.2) end
     else
         GameTooltip:AddLine(L.RAID_MISSING_HEAD, 1, 0.3, 0.3)
         for _, c in ipairs(missing) do
