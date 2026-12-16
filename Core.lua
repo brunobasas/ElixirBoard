@@ -827,6 +827,14 @@ function EB.Debug()
     p("tree by spells", tostring(EB.TreeBySpells(classFile)), "last", tostring((ElixirBoardCharDB or {}).lastTree))
     p("Greater Arcane:", EB.API_ItemCount(13454), tostring(EB.API_ItemName(13454)), tostring((EB.API_ItemSpell(13454))))
     if GetWeaponEnchantInfo then p("weapon", tostring(select(1, GetWeaponEnchantInfo())), GetWeaponEnchantInfo()) end
+    local st = EB.commStats
+    if st then
+        local names = {}
+        for name, kind in pairs(st.got) do names[#names + 1] = name .. "(" .. kind .. ")" end
+        table.sort(names)
+        p("addon msgs: prefix", tostring(st.registered), "sent", st.sent, "last", tostring(st.lastResult),
+          "from", st.gotCount .. ":", table.concat(names, " "))
+    end
     if EB.lastError then p("|cffff4444error|r", EB.lastError) end
 end
 

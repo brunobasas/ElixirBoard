@@ -598,9 +598,10 @@ if not CreateFrame then return end
 
 EB.raidData = {}   -- [nombre] = { choice, offHand, rows, time }
 
+-- Nombre sin reino, igual para quien manda el mensaje ("Nombre-Reino") y para UnitName
+-- (Ambiguate deja el reino a los de otro reino y entonces no casaban con la lista)
 local function Short(name)
     if not name then return nil end
-    if Ambiguate then return Ambiguate(name, "none") end
     return (name:gsub("%-.*$", ""))
 end
 EB.ShortName = Short
@@ -628,10 +629,14 @@ function EB.RaidPanelAllowed()
     return (IsInRaid and IsInRaid() and (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player"))) and true or false
 end
 
+-- Para /eb debug: qué se manda y de quién llega (¿hay más gente con el addon?)
+EB.commStats = { sent = 0, got = {}, gotCount = 0 }
 local function Send(msg, channel)
     channel = channel or Channel()
     if not (channel and C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
-    pcall(C_ChatInfo.SendAddonMessage, EB.COMM_PREFIX, msg, channel)
+    local ok, result = pcall(C_ChatInfo.SendAddonMessage, EB.COMM_PREFIX, msg, channel)
+    EB.commStats.sent = EB.commStats.sent + 1
+    EB.commStats.lastResult = ok and tostring(result) or ("error: " .. tostring(result))
 end
 
 -- Mandar mi estado: siempre que lleves el addon (sin opción: así el líder puede contar con
@@ -783,7 +788,10 @@ function EB.RequestRaidRefresh()
 end
 
 local comm = CreateFrame("Frame")
-if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(EB.COMM_PREFIX) end
+if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+    local ok, result = pcall(C_ChatInfo.RegisterAddonMessagePrefix, EB.COMM_PREFIX)
+    EB.commStats.registered = ok and tostring(result) or ("error: " .. tostring(result))
+end
 comm:RegisterEvent("CHAT_MSG_ADDON")
 comm:RegisterEvent("READY_CHECK")
 comm:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -793,6 +801,11 @@ comm:SetScript("OnEvent", function(_, event, prefix, msg, _, sender)
     if event == "CHAT_MSG_ADDON" then
         if prefix ~= EB.COMM_PREFIX then return end
         local name = Short(sender)
+        if name then
+            local st = EB.commStats
+            if not st.got[name] then st.gotCount = st.gotCount + 1 end
+            st.got[name] = msg:sub(1, 2)
+        end
         if msg:sub(1, 1) == "Q" then
             -- (cada uno contesta con un pequeño retraso al azar: no todos a la vez)
             C_Timer.After(math.random() * 2, function() EB.ShareStatus() end)
