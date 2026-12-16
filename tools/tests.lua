@@ -202,10 +202,20 @@ test("Mongoose puesto: sale en una sola fila con ✓", function()
     assert(not Row(rows, "AGILITY")); eq(Row(rows, "CRIT").status, "active")
 end)
 
-test("caster: el Mongoose sale en Crítico y no hay fila de Agilidad", function()
+test("caster: en Crítico solo los de lanzador (Owl, Sages) y no hay fila de Agilidad", function()
     local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.CASTER, EB.Spec("MAGE", 1))
     assert(not Row(rows, "AGILITY"), "sin Agilidad")
-    assert(Cell(Row(rows, "CRIT"), I.MONGOOSE), "Mongoose en Crítico")
+    local crit = Row(rows, "CRIT")
+    assert(Cell(crit, I.OWL) and Cell(crit, I.SAGES))
+    assert(not Cell(crit, I.MONGOOSE) and not Cell(crit, I.GRIZZLY) and not Cell(crit, I.WHALE))
+end)
+
+test("pícaro y cazador: Agilidad + 2% crítico sin Grizzly (Fuerza) ni Whale (tanque)", function()
+    for _, s in ipairs({ { "ROGUE", 2, "MELEE" }, { "HUNTER", 2, "RANGED" } }) do
+        local row = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS[s[3]], EB.Spec(s[1], s[2])), "AGILITY")
+        assert(Cell(row, I.MONGOOSE) and Cell(row, I.GREATER_AGILITY), s[1])
+        assert(not Cell(row, I.GRIZZLY) and not Cell(row, I.WHALE), s[1])
+    end
 end)
 
 test("RankedBoost: Titans para cazador, Brute Force para tanque, Ferocity para pícaro", function()
@@ -434,11 +444,11 @@ end)
 
 test("lista de la compra: el fijado manda en su fila", function()
     local old = ElixirBoardCharDB
-    ElixirBoardCharDB = { pins = { CRIT = I.MONGOOSE.id } }
+    ElixirBoardCharDB = { pins = { CRIT = I.SAGES.id } }
     local ok, err = pcall(function()
         local set = {}
         for _, n in ipairs(EB.ShoppingNames(State(), EB.ROLE_GROUPS.HEALER, EB.Spec("PALADIN", 1))) do set[n] = true end
-        assert(set["Item" .. I.MONGOOSE.id] and not set["Item" .. I.OWL.id])
+        assert(set["Item" .. I.SAGES.id] and not set["Item" .. I.OWL.id])
     end)
     ElixirBoardCharDB = old
     if not ok then error(err, 0) end

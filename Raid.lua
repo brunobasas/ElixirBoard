@@ -191,6 +191,8 @@ function EB.SetRaidRowMode(classFile, choice, g, role, mode)
     rule.rows = rule.rows or {}
     if mode == EB.RaidRowDefault(g, role) then mode = nil end
     rule.rows[g.key] = mode
+    -- (fila combinada: «Agilidad + 2% crítico» manda también en la de 2% crítico, que va dentro)
+    if g.merge and g.merge.classes[classFile] then rule.rows[g.merge.key] = mode end
     ElixirBoardDB.raidRules[key] = rule
     EB.CleanRaidRule(key)
 end

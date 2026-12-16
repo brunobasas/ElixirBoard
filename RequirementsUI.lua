@@ -262,6 +262,9 @@ function EB.RequirementRows(classFile, choice)
     local rows, seen = {}, {}
     for _, r in ipairs(EB.BuildBoard(state, EB.EssentialGroups(spec.role, shown), spec)) do
         rows[#rows + 1] = r; seen[r.key] = true
+        -- (fila combinada, «Agilidad + 2% crítico»: la de 2% crítico va dentro, no aparte)
+        local m = r.group.merge
+        if m and m.classes[classFile] then seen[m.key] = true end
     end
     local opt = {}
     for k in pairs(EB.ROLE_GROUPS[spec.role] or {}) do opt[k] = not seen[k] or nil end

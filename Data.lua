@@ -11,8 +11,10 @@ local _, EB = ...
 EB.ITEM = {
     JUJU_POWER        = { id = 12451 },
     GREATER_STRENGTH  = { id = 9206 },
-    GRIZZLY           = { id = 250351, best = { MELEE = true } },
-    MONGOOSE          = { id = 13452, best = { MELEE = true, RANGED = true } },
+    -- (fila «2% crítico»: cada elixir solo para quien usa su atributo. Grizzly = Fuerza: no
+    -- para pícaros ni cazadores; Mongoose = Agilidad: físicos; Whale: tanques; Owl/Sages: lanzadores)
+    GRIZZLY           = { id = 250351, roles = { MELEE = true, TANK = true }, noClasses = { ROGUE = true, HUNTER = true }, best = { MELEE = true } },
+    MONGOOSE          = { id = 13452, roles = { MELEE = true, RANGED = true, TANK = true }, best = { MELEE = true, RANGED = true } },
     GREATER_AGILITY   = { id = 9187 },
     CUNNING           = { id = 250328 },
     -- RankedBoost: Ferocity para pícaros y ferales, sustituye a Mongoose o Grizzly (va en Crítico,
@@ -21,7 +23,7 @@ EB.ITEM = {
     BRUTE_FORCE       = { id = 13453, roles = { TANK = true, MELEE = true }, best = { TANK = true } },
     OWL               = { id = 250337, roles = { CASTER = true, HEALER = true }, best = { CASTER = true, HEALER = true } },
     SAGES             = { id = 250338, roles = { CASTER = true, HEALER = true }, best = { CASTER = true, HEALER = true } },
-    WHALE             = { id = 250348, best = { TANK = true } },
+    WHALE             = { id = 250348, roles = { TANK = true }, best = { TANK = true } },
     JUJU_MIGHT        = { id = 12460 },
     WINTERFALL        = { id = 12820 },
     DISTILLED_FW      = { id = 246948, best = { MELEE = true } },
