@@ -25,4 +25,5 @@ RaidUI.lua
 WhatsNew.lua
 #@do-not-package@
 Dev.lua
+RequirementsUI.lua
 #@end-do-not-package@

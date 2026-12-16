@@ -91,124 +91,14 @@ end
 -- banda y qué objetos valen. Solo cambia el check de banda en este PC (ElixirBoardDB.raidRules).
 ---------------------------------------------------------------------------
 local BuildRequirements
-local reqClass, reqChoice   -- (la clase y especialización que se están editando)
 
-local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
-local function ClassIcon(classFile)
-    local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[classFile]
-    if coords then
-        return string.format("|TInterface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES:18:18:0:0:256:256:%d:%d:%d:%d|t",
-            coords[1] * 256, coords[2] * 256, coords[3] * 256, coords[4] * 256)
-    end
-    local icons = EB.SPEC_ICONS[classFile]
-    return icons and ("|TInterface\\Icons\\" .. icons[1] .. ":18|t") or classFile:sub(1, 2)
-end
-local function ClassName(classFile)
-    return (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[classFile]) or classFile
-end
-
--- Filas de una especialización tal como las ve el panel de banda: las que cuentan y luego las
--- opcionales (cada objeto, en su primera fila). Las que el líder pone en «No» siguen saliendo
--- aquí, para poder volver a activarlas.
-local function RequirementRows(classFile, choice)
-    local spec = EB.SpecFromChoice(classFile, choice)
-    if not spec then return {} end
-    spec.offHand = spec.role == "MELEE" or spec.role == "TANK"
-    local none = function() return nil end
-    local state = { count = function() return 0 end, itemSpell = none, spellName = none,
-        itemName = EB.API_ItemName or none, auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
-    local rule = EB.RaidRule(classFile, choice)
-    local shown = { rows = {} }
-    for k, m in pairs(rule and rule.rows or {}) do if m ~= "off" then shown.rows[k] = m end end
-    local rows, seen = {}, {}
-    for _, r in ipairs(EB.BuildBoard(state, EB.EssentialGroups(spec.role, shown), spec)) do
-        rows[#rows + 1] = r; seen[r.key] = true
-    end
-    local opt = {}
-    for k in pairs(EB.ROLE_GROUPS[spec.role] or {}) do opt[k] = not seen[k] or nil end
-    for _, r in ipairs(EB.BuildBoard(state, opt, spec)) do
-        if not seen[r.key] then rows[#rows + 1] = r; seen[r.key] = true end
-    end
-    return rows, spec, rule
-end
-
-local function RefreshRaidRules()
-    if EB.RefreshRaid then EB.RefreshRaid() end
-    if EB.RefreshOptions then EB.RefreshOptions() end
-end
-
+-- La página solo explica y abre la ventana de Requisitos (RequirementsUI.lua), más grande y
+-- con el aspecto del panel
 function BuildRequirements(list)
-    if not reqClass then
-        local _, classFile = UnitClass("player")
-        reqClass = EB.CLASS_TREES[classFile] and classFile or "WARRIOR"
-        local cur = EB.CurrentChoice()
-        reqChoice = cur and cur.key or "1"
-    end
-    -- Clase: una tira de iconos
-    local classChoices = {}
-    for _, c in ipairs(CLASS_ORDER) do classChoices[#classChoices + 1] = { c, ClassIcon(c), ClassName(c) } end
-    list[#list + 1] = { kind = "segmented", label = L.OPT_REQ_CLASS, desc = L.OPT_REQ_DESC, choices = classChoices, segW = 30,
-        get = function() return reqClass end,
-        set = function(v)
-            if v == reqClass then return end
-            reqClass, reqChoice = v, "1"
-            RefreshRaidRules()
-        end }
-    -- Especialización: sus iconos; debajo, el nombre y si tiene cambios
-    local specChoices, current = {}, nil
-    for _, c in ipairs(EB.SpecChoices(reqClass)) do
-        local mark = EB.HasRaidRule(reqClass, c.key) and " *" or ""
-        specChoices[#specChoices + 1] = { c.key, "|T" .. EB.ChoiceIcon(c) .. ":18|t" .. mark, EB.ChoiceName(c) }
-        if c.key == reqChoice then current = c end
-    end
-    if not current then current = EB.SpecChoices(reqClass)[1]; reqChoice = current and current.key or "1" end
-    list[#list + 1] = { kind = "segmented", label = L.OPT_REQ_SPEC, segW = 40, choices = specChoices,
-        desc = current and (EB.ChoiceName(current) .. " (" .. L["ROLE_" .. current.role] .. ")"
-            .. (EB.HasRaidRule(reqClass, reqChoice) and (" - " .. L.OPT_REQ_CHANGED) or "")) or nil,
-        get = function() return reqChoice end,
-        set = function(v)
-            if v == reqChoice then return end
-            reqChoice = v
-            RefreshRaidRules()
-        end }
-    -- Una línea por fila: Exigida / Info / No y, debajo, qué objetos valen
-    local rows, spec, rule = RequirementRows(reqClass, reqChoice)
-    if not spec then return end
-    local modes = { { "req", L.OPT_REQ_REQ, L.OPT_REQ_REQ_TIP }, { "info", L.OPT_REQ_INFO, L.OPT_REQ_INFO_TIP },
-                    { "off", L.OPT_REQ_OFF, L.OPT_REQ_OFF_TIP } }
-    local classFile, choice = reqClass, reqChoice
-    for _, row in ipairs(rows) do
-        local g = row.group
-        local mode = EB.RaidRowMode(rule, g, spec.role)
-        list[#list + 1] = { kind = "segmented", label = L["G_" .. (row.label or row.key)], choices = modes, segW = 62,
-            desc = g.weapon and L.OPT_REQ_WEAPON or nil,
-            get = function() return EB.RaidRowMode(EB.RaidRule(classFile, choice), g, spec.role) end,
-            set = function(v)
-                EB.SetRaidRowMode(classFile, choice, g, spec.role, v)
-                RefreshRaidRules()
-            end }
-        -- (armas: no se puede saber qué aceite o piedra lleva otro; sin lista de objetos)
-        if mode ~= "off" and not g.weapon then
-            for _, cell in ipairs(row.cells) do
-                local id = cell.item.id
-                local icon = EB.API_ItemIcon(id)
-                list[#list + 1] = { small = true,
-                    label = "      " .. (icon and ("|T" .. icon .. ":16|t ") or "") .. (EB.API_ItemName(id) or ("item:" .. id)),
-                    get = function() return EB.RaidRuleAccepts(EB.RaidRule(classFile, choice), row.key, id) end,
-                    set = function(on)
-                        EB.SetRaidRuleItem(classFile, choice, row.key, id, on)
-                        RefreshRaidRules()
-                    end }
-            end
-        end
-    end
-    list[#list + 1] = { kind = "segmented", label = L.OPT_REQ_RESET, segW = 90,
-        choices = { { "reset", L.OPT_REQ_RESET_BTN } },
+    list[#list + 1] = { kind = "segmented", label = L.OPT_REQ_OPEN, desc = L.OPT_REQ_DESC, segW = 90,
+        choices = { { "open", L.OPT_REQ_OPEN_BTN } },
         get = function() return nil end,
-        set = function()
-            EB.ResetRaidRule(classFile, choice)
-            RefreshRaidRules()
-        end }
+        set = function() if EB.OpenRequirements then EB.OpenRequirements() end end }
 end
 
 local function BuildOptions(cat)

@@ -29,7 +29,7 @@ def main():
         chunk("ElixirBoard", eb)
     # Options.lua, UI.lua y RaidUI.lua necesitan el juego: solo se comprueba que compilan.
     syntax_fail = []
-    for name in ("Options.lua", "UI.lua", "RaidUI.lua"):
+    for name in ("Options.lua", "UI.lua", "RaidUI.lua", "RequirementsUI.lua"):
         ok, err = lua.eval("function(src, n) local f, e = loadstring(src, '@' .. n); return f ~= nil, e end")(
             (ROOT / name).read_text(encoding="utf-8"), name)
         if not ok:

@@ -96,6 +96,7 @@ protBtn.arrow:SetRotation(-math.pi / 2)
 protBtn.arrow:SetPoint("LEFT", protBtn.text, "RIGHT", 2, 0)
 protBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
 protBtn:SetPoint("RIGHT", announceBtn, "LEFT", -8, 0)
+EB.RaidHeaderAnchor = protBtn   -- (el botón de Requisitos, en pruebas, va a su izquierda)
 local function SetRaidProt(v)
     ElixirBoardCharDB.raidProt = v
     EB.RefreshRaid()
