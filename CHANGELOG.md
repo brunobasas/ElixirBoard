@@ -6,3 +6,28 @@
 - **Protection potion from the raid panel.** The potion school the raid panel asks for is now picked in the raid panel header, right before each boss. Options > Raid only keeps the panel settings and a button to open the requirements.
 - **Background opacity works on every window.** The panel, the raid panel and the requirements window now have a plain black background: 100% is solid black and 80% is the default. If you had moved the slider before, your value is kept.
 - **Cleaner 2% Critical row.** Each elixir only shows for the stat it helps: rogues and hunters no longer see Elixir of the Grizzly (Strength) or the Whale (tanks), and casters only see the Owl and the Sages.
+
+## 1.1.2
+
+- **Fairer raid panel for melee.** The Attack Power row (Juju Might, Winterfall Firewater, Distilled Firewater) still shows on melee players' own panel, but on the raid panel it's only informative, like the casters' Mageblood. Melee now need one elixir (Grizzly or Mongoose) to be ready, matching the raid consumable lists for WoW Forever.
+
+## 1.1.1
+
+- **Small protection potions count too.** For each school the raid leader can ask for the Greater potion only or for any (Fire, Frost, Nature and Shadow have a small one), in Options > Raid. With "any", the small one or the Greater passes. With "Greater", a player who only carries the small one is still marked as missing, but the tooltip says "Only the small one" so you can tell them apart from someone with nothing.
+- **Raid panel tooltips:** "Also carries" only lists items of that column (a Dark Rune no longer shows under Protection).
+- **Raid panel: no automatic protection potion.** The Protection column no longer picks a school by itself in Onyxia, Molten Core or AQ40. It's None by default, and the raid leader chooses the school in Options > Raid before each boss.
+- **Protection paladins on the raid panel:** Greater Arcane Elixir and Elixir of Holy Power still show on their own panel, but on the raid panel they're only informative, like the casters' Mageblood: a Prot paladin without them is no longer marked as missing.
+
+## 1.1.0
+
+- **New: raid panel.** A crown button on the panel (or `/eb raid`) lists the whole raid, up to 40 players in two columns: a ✓ or ✗ next to each name for the essentials of their spec, a ready count at the top, and grouped columns (Flask, Elixirs, Weapon, Food, Potions, Protection, Stone, Extras) where each cell shows the worst state. Hover a cell for the detail of each row; hold Shift for the item tooltip. Rows are tinted with the class colour (Options > Raid), and dead or offline players go to the bottom.
+  - Raid leaders and assistants get the crown automatically; anyone can turn it on in Options > Raid > "Raid panel for everyone". It opens on ready check (can be turned off) and one button announces in raid chat who is missing what.
+  - Players running ElixirBoard share their exact spec, weapon enchants (both hands for dual wielders) and the potions and stones they carry. For everyone else the spec is guessed from class, buffs and assigned role (click their spec icon to fix it), and weapons and bags show "-".
+  - The leader chooses which columns are required and which potions and stones count (Options > Raid). Healthstones are informative by default, and optional rows (like the casters' Mana Regen) never count as missing.
+- **Protection potions for the raid.** In Onyxia and Molten Core the raid panel adds a Fire Protection column, and Nature in AQ40; pick another school or none in Options > Raid. Your own panel shows that raid's protection potion in the Potions row while you are inside (Options > Rows to turn it off).
+- **Background opacity.** Options > General has a slider for the background of the panel and the raid panel (100% is the old look).
+- **What's new window.** Big updates show a small window with the news once per account. Tick "Don't show what's new again" to stop it (back on in Options > General), or open it any time with `/eb whatsnew`.
+- **The panel keeps its place.** A collapsed (compact) panel no longer moves every time you log in.
+- **Mana regen row for all casters.** Shadow priests, mages, warlocks, elemental shamans and balance druids now see a Mana Regen row with Greater Mageblood first. It's on by default; turn it off in Options > Rows if you don't use it.
+- **Agility row for tanks (optional).** Warriors, Protection paladins and bear druids can turn on an Agility row in Options > Rows, with Elixir of the Mongoose first (armor, dodge and crit), then Greater Agility and Cunning. It's off by default, so tanks who don't use it never see it as missing.
+- **Hunters: optional mana rows.** Hunters can turn on a Mana Regen row (Greater Mageblood first) and a Weapon row with Brilliant Mana Oil in Options > Rows. Both are off by default and never count as missing on the raid panel. Major Mana Potion was already in the Potions row.
