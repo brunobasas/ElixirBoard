@@ -1021,4 +1021,16 @@ test("banda: una fila raidOptional nunca cuenta ni pone ✗", function()
     eq(ok, 1); eq(total, 1)
 end)
 
+test("banda: el Poder de ataque de los melee solo informa", function()
+    local state = { count = function() return 0 end, itemSpell = function(id) return "b" .. id, 900000 + id end,
+        spellName = function() end, itemName = function(id) return "I" .. id end,
+        auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
+    for _, s in ipairs({ { "WARRIOR", "2" }, { "ROGUE", "2" } }) do
+        local byKey = {}
+        for _, r in ipairs(EB.Summarize(state, EB.SpecFromChoice(s[1], s[2]), false)) do byKey[r.key] = r end
+        assert(byKey.ATTACKPOWER, s[1])
+        eq(EB.RaidRowRequired(byKey.ATTACKPOWER), false)
+    end
+end)
+
 return results

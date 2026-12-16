@@ -1,5 +1,9 @@
 # ElixirBoard
 
+## 1.1.2
+
+- **Fairer raid panel for melee.** The Attack Power row (Juju Might, Winterfall Firewater, Distilled Firewater) still shows on melee players' own panel, but on the raid panel it's only informative, like the casters' Mageblood. Melee now need one elixir (Grizzly or Mongoose) to be ready, matching the raid consumable lists for WoW Forever.
+
 ## 1.1.1
 
 - **Small protection potions count too.** For each school the raid leader can ask for the Greater potion only or for any (Fire, Frost, Nature and Shadow have a small one), in Options > Raid. With "any", the small one or the Greater passes. With "Greater", a player who only carries the small one is still marked as missing, but the tooltip says "Only the small one" so you can tell them apart from someone with nothing.

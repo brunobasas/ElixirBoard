@@ -209,7 +209,8 @@ EB.GROUPS = {
       -- Pícaro, cazador y druida: una sola fila «Agilidad + 2% crítico» (el Mongoose ocupa las dos)
       merge = { key = "CRIT", label = "AGICRIT", classes = { ROGUE = true, HUNTER = true, DRUID = true } } },
     { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.FEROCITY, I.OWL, I.SAGES, I.WHALE }, note = true },
-    { key = "ATTACKPOWER", items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
+    -- (melee: en el panel de banda solo informa; RankedBoost no la pone entre las imprescindibles)
+    { key = "ATTACKPOWER", raidOptionalFor = { MELEE = true }, items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
     { key = "SPELLPOWER",  raidOptionalFor = { TANK = true }, items = { I.GREATER_ARCANE } },
     { key = "HEALING",     items = { I.GREATER_CLERIC }, note = true },
     { key = "INTELLECT",   items = { I.GREATER_INTELLECT }, note = true, classBuff = true,
