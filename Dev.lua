@@ -12,6 +12,10 @@
 local _, EB = ...
 local L = EB.L
 
+-- Copia de desarrollo: lo que aún se está probando sale solo aquí (p. ej. el desplegable de
+-- protección del panel de banda). En la versión publicada este archivo no está.
+EB.devBuild = true
+
 local ROLES = { tank = "TANK", tanque = "TANK", melee = "MELEE", ranged = "RANGED", distancia = "RANGED",
     caster = "CASTER", lanzador = "CASTER", healer = "HEALER", heal = "HEALER", sanador = "HEALER" }
 local CLASSES = { guerrero = "WARRIOR", paladin = "PALADIN", ["paladín"] = "PALADIN", cazador = "HUNTER",
