@@ -2,6 +2,7 @@
 
 ## 1.1.1
 
+- **Small protection potions count too.** For each school the raid leader can ask for the Greater potion only or for any (Fire, Frost, Nature and Shadow have a small one), in Options > Raid. With "any", the small one or the Greater passes. With "Greater", a player who only carries the small one is still marked as missing, but the tooltip says "Only the small one" so you can tell them apart from someone with nothing.
 - **Raid panel tooltips:** "Also carries" only lists items of that column (a Dark Rune no longer shows under Protection).
 - **Raid panel: no automatic protection potion.** The Protection column no longer picks a school by itself in Onyxia, Molten Core or AQ40. It's None by default, and the raid leader chooses the school in Options > Raid before each boss.
 - **Protection paladins on the raid panel:** Greater Arcane Elixir and Elixir of Holy Power still show on their own panel, but on the raid panel they're only informative, like the casters' Mageblood: a Prot paladin without them is no longer marked as missing.

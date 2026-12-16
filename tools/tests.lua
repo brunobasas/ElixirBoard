@@ -959,6 +959,29 @@ test("banda: el «También lleva» solo con objetos de esa columna", function()
     assert(EB.RaidCategoryItems("POTION")[EB.ITEM.MAJOR_MANA.id])
 end)
 
+test("banda: protección pequeña: vale con «cualquiera»; con «Greater» falla pero se ve", function()
+    ElixirBoardCharDB = ElixirBoardCharDB or {}
+    local saved = ElixirBoardCharDB.raidProt
+    ElixirBoardCharDB.raidProt = "FIRE:any"
+    local s, any = EB.RaidProtSchool(); eq(s, "FIRE"); eq(any, true)
+    ElixirBoardCharDB.raidProt = "FIRE"
+    s, any = EB.RaidProtSchool(); eq(s, "FIRE"); eq(any, false)
+    ElixirBoardCharDB.raidProt = "ARCANE:any"   -- (sin pequeña: solo la Greater)
+    s, any = EB.RaidProtSchool(); eq(s, "ARCANE"); eq(any, false)
+    ElixirBoardCharDB.raidProt = saved
+    local small, big = EB.PROT_LESSER.FIRE, EB.PROT_POTIONS.FIRE
+    local function row(bag, anyOk)
+        local rows = EB.AddProtRow({}, "FIRE", nil, nil, bag, false, anyOk)
+        return rows[1]
+    end
+    local r = row({ { id = small, n = 2 } }, true); eq(r.status, "active"); eq(r.icon, small)
+    r = row({ { id = small, n = 2 } }, false); eq(r.status, "missing"); eq(r.lesserOnly, true); eq(r.icon, small)
+    r = row({ { id = big, n = 1 } }, false); eq(r.status, "active"); eq(r.icon, big)
+    r = row({ { id = big, n = 1 }, { id = small, n = 3 } }, true); eq(r.icon, big)
+    r = row({}, true); eq(r.status, "missing")
+    assert(EB.RaidCategoryItems("PROT", { r })[small])
+end)
+
 test("banda: protección elegida por el líder (sin Auto) y columna aparte", function()
     ElixirBoardCharDB = ElixirBoardCharDB or {}
     local saved = ElixirBoardCharDB.raidProt

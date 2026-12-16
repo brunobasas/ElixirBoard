@@ -11,10 +11,13 @@ local PROTO = "1"
 -- Protección de la banda: en algunas bandas hace falta una poción de protección (Fuego en
 -- Onyxia y Molten Core, Naturaleza en AQ40). Sale como columna aparte en el panel de banda
 -- y como objeto de la fila Pociones en el panel de cada uno, solo dentro de esa banda.
--- ElixirBoardCharDB.raidProt: nil = automática (según la banda), "none" o una escuela.
+-- ElixirBoardCharDB.raidProt: nil o "none" = ninguna, "FIRE" (Greater) o "FIRE:any" (también la pequeña).
 ---------------------------------------------------------------------------
 EB.PROT_SCHOOLS = { "FIRE", "FROST", "NATURE", "SHADOW", "ARCANE" }
 EB.PROT_POTIONS = { FIRE = 13457, FROST = 13456, NATURE = 13458, SHADOW = 13459, ARCANE = 13461 }
+-- Las pequeñas (sin «Greater»; Arcano no tiene). Con «cualquiera» valen; con «Greater», no
+-- cuentan, pero se ve que la lleva.
+EB.PROT_LESSER = { FIRE = 6049, FROST = 6050, NATURE = 6052, SHADOW = 6048 }
 -- instanceID (8º valor de GetInstanceInfo) → escuela
 EB.PROT_ZONES = { [249] = "FIRE", [409] = "FIRE", [531] = "NATURE" }
 
@@ -23,12 +26,16 @@ local function CurrentInstanceID()
     if not GetInstanceInfo then return nil end
     return (select(8, GetInstanceInfo()))
 end
--- La escuela que pide el líder: la elegida en el panel de banda u Opciones > Banda (sin Auto)
+-- La escuela que pide el líder: la elegida en el panel de banda u Opciones > Banda (sin Auto).
+-- ElixirBoardCharDB.raidProt: "FIRE" (solo la Greater) o "FIRE:any" (también la pequeña).
+-- Devuelve la escuela y si vale la pequeña.
 function EB.RaidProtSchool()
     local choice = (ElixirBoardCharDB or {}).raidProt
     -- (sin Auto: sin elegir = ninguna; el líder elige la escuela antes de cada jefe)
     if choice == nil or choice == "none" then return nil end
-    return choice
+    local school, any = choice:match("^(%u+)(:?a?n?y?)$")
+    if not school or not EB.PROT_POTIONS[school] then return nil end
+    return school, any == ":any" and EB.PROT_LESSER[school] ~= nil
 end
 -- La poción de la banda en la que estás (para el panel de cada uno), o nil
 function EB.ZoneProtItem(instanceID)
@@ -38,17 +45,33 @@ end
 
 -- Añade la fila PROT de un jugador: puesta (su buff), o en bolsas si lo manda su addon.
 -- Sin addon y sin el buff: no se sabe (no cuenta). Va después de ApplyBag.
-function EB.AddProtRow(rows, school, auras, itemSpell, bag, offline)
+-- `any`: también vale la pequeña. Con solo la Greater pedida, quien lleva la pequeña falla,
+-- pero su icono es el de la pequeña y `lesserOnly` lo dice en el tooltip.
+function EB.AddProtRow(rows, school, auras, itemSpell, bag, offline, any)
     local id = school and EB.PROT_POTIONS[school]
     if not id then return rows end
-    local r = { key = "PROT", label = "PROT_" .. school, items = { id }, icon = id, stock = true }
-    local name, spellId
-    if itemSpell then name, spellId = itemSpell(id) end
-    if auras and ((spellId and auras.byId[spellId]) or (name and auras.byName[name])) then
+    local lesser = EB.PROT_LESSER[school]
+    local r = { key = "PROT", label = "PROT_" .. school, items = { id, lesser }, icon = id, stock = true }
+    local function Worn(itemId)
+        if not (auras and itemSpell and itemId) then return false end
+        local name, spellId = itemSpell(itemId)
+        return (spellId and auras.byId[spellId]) or (name and auras.byName[name]) or false
+    end
+    local function InBag(itemId)
+        for _, b in ipairs(bag or {}) do if itemId and b.id == itemId and b.n > 0 then return true end end
+        return false
+    end
+    -- (las dos pociones dan el mismo buff en algunos clientes: la Greater manda)
+    if Worn(id) then
         r.status, r.worn = "active", true
+    elseif bag and InBag(id) then
+        r.status = "active"
+    elseif lesser and (Worn(lesser) or InBag(lesser)) then
+        r.icon = lesser
+        r.worn = Worn(lesser) and true or nil
+        if any then r.status = "active" else r.status, r.lesserOnly = "missing", true end
     elseif bag then
         r.status = "missing"
-        for _, b in ipairs(bag) do if b.id == id and b.n > 0 then r.status = "active" end end
     else
         return rows   -- (sin addon y sin el buff: no se sabe; la celda sale con «-»)
     end
@@ -292,9 +315,10 @@ function EB.MyStatus()
     local inBag = {}
     for _, b in ipairs(bag) do inBag[b.id] = true end
     for _, school in ipairs(EB.PROT_SCHOOLS) do
-        local id = EB.PROT_POTIONS[school]
-        local n = not inBag[id] and state.count(id) or 0
-        if n > 0 then bag[#bag + 1] = { id = id, n = n } end
+        for _, id in ipairs({ EB.PROT_POTIONS[school], EB.PROT_LESSER[school] }) do
+            local n = not inBag[id] and state.count(id) or 0
+            if n > 0 then bag[#bag + 1] = { id = id, n = n } end
+        end
     end
     local c = EB.CurrentChoice()
     return EB.EncodeStatus(c and c.key or tostring(spec.tab or 1), spec.offHand, rows, carries, bag)
@@ -554,14 +578,14 @@ local function SettingsSig()
     for k, v in pairs(db.raidReq or {}) do parts[#parts + 1] = k .. tostring(v) end
     for k, v in pairs(db.raidItemsOff or {}) do parts[#parts + 1] = k .. tostring(v) end
     table.sort(parts)
-    parts[#parts + 1] = "prot" .. tostring(EB.RaidProtSchool())
+    parts[#parts + 1] = "prot" .. tostring((ElixirBoardCharDB or {}).raidProt)
     return table.concat(parts, ",")
 end
 
 function EB.RaidRoster()
     local list = {}
     local settingsSig = SettingsSig()
-    local protSchool = EB.RaidProtSchool()
+    local protSchool, protAny = EB.RaidProtSchool()
     local overrides = (ElixirBoardCharDB or {}).raidSpecs or {}
     for _, unit in ipairs(EB.GroupUnits()) do
         local name = Short(UnitName(unit))
@@ -596,7 +620,7 @@ function EB.RaidRoster()
                 -- Sin el addon, armas y bolsas no se ven: esas filas no salen (no «?»)
                 if not sent then p.rows = EB.VisibleOnly(p.rows) end
                 EB.ApplyBag(p.rows, sent and sent.bag)
-                EB.AddProtRow(p.rows, protSchool, auras, EB.API_ItemSpell, sent and sent.bag, p.offline)
+                EB.AddProtRow(p.rows, protSchool, auras, EB.API_ItemSpell, sent and sent.bag, p.offline, protAny)
                 EB.ApplyOptional(p.rows)
                 p.bag = sent and sent.bag or nil
                 p.ok, p.total = EB.CountOk(p.rows)

@@ -105,11 +105,11 @@ local function PaintProtButton()
     -- (en pruebas: solo en la copia de desarrollo, con Dev.lua)
     protBtn:SetShown(EB.devBuild == true)
     if not protBtn:IsShown() then return end
-    local school = EB.RaidProtSchool()
+    local school, any = EB.RaidProtSchool()
     local id = school and EB.PROT_POTIONS[school]
     protBtn.icon:SetTexture(id and EB.API_ItemIcon(id) or "Interface\\Icons\\INV_Potion_25")
     protBtn.icon:SetDesaturated(id == nil)
-    local name = school and L["RAID_PROT_" .. school] or L.RAID_PROT_NONE
+    local name = school and (L["RAID_PROT_" .. school] .. " (" .. (any and L.PROT_ANY or L.PROT_GREATER) .. ")") or L.RAID_PROT_NONE
     protBtn.text:SetText(name)
     protBtn:SetWidth(16 + 4 + (protBtn.text:GetStringWidth() or 0) + 14)
 end
@@ -122,9 +122,14 @@ protBtn:SetScript("OnClick", function(self)
         -- (sin Auto: sin elegir = ninguna)
         root:CreateRadio(L.OPT_PROT_NONE, function() return current == nil or current == "none" end, function() SetRaidProt("none") end)
         for _, school in ipairs(EB.PROT_SCHOOLS) do
-            local id = EB.PROT_POTIONS[school]
-            root:CreateRadio("|T" .. tostring(EB.API_ItemIcon(id) or 134400) .. ":16|t " .. L["G_PROT_" .. school],
+            local id, lesser = EB.PROT_POTIONS[school], EB.PROT_LESSER[school]
+            root:CreateRadio("|T" .. tostring(EB.API_ItemIcon(id) or 134400) .. ":16|t " .. L["G_PROT_" .. school] .. " (" .. L.PROT_GREATER .. ")",
                 function() return current == school end, function() SetRaidProt(school) end)
+            if lesser then
+                local key = school .. ":any"
+                root:CreateRadio("|T" .. tostring(EB.API_ItemIcon(lesser) or 134400) .. ":16|t " .. L["G_PROT_" .. school] .. " (" .. L.PROT_ANY .. ")",
+                    function() return current == key end, function() SetRaidProt(key) end)
+            end
         end
     end)
 end)
@@ -161,6 +166,7 @@ local roster = {}
 local function StatusText(r)
     if r.status == "active" then return "|cff33ff33" .. L.RAID_ST_ACTIVE .. "|r" end
     if r.status == "ready" then return "|cffffd100" .. L.RAID_ST_READY .. "|r" end
+    if r.lesserOnly then return "|cffff4444" .. L.RAID_ST_LESSER .. "|r" end
     if r.status == "missing" then return "|cffff4444" .. L.RAID_ST_MISSING .. "|r" end
     if r.status == "optional" then return "|cff999999" .. L.RAID_ST_OPTIONAL .. "|r" end
     return "|cff999999" .. L.RAID_ST_UNKNOWN .. "|r"
