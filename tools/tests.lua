@@ -331,6 +331,14 @@ test("RankedBoost por especialización: lo primero de cada fila", function()
     end
     local mr; for _, g in ipairs(EB.GROUPS) do if g.key == "MANAREGEN" then mr = g end end
     assert(EB.IsRaidOptional(mr, "CASTER")); assert(not EB.IsRaidOptional(mr, "HEALER"))
+    -- pala protección: Greater Arcane y Holy Power salen en su panel, pero en el de banda solo informan
+    for _, r in ipairs(EB.Summarize(EB.DefaultState(), EB.Spec("PALADIN", 2), false)) do
+        if r.key == "SPELLPOWER" or r.key == "SCHOOLPOWER" then assert(r.raidOptional, r.key) end
+        if r.key == "ARMOR" then assert(not r.raidOptional) end
+    end
+    for _, r in ipairs(EB.Summarize(EB.DefaultState(), EB.Spec("MAGE", 3), false)) do
+        if r.key == "SPELLPOWER" or r.key == "SCHOOLPOWER" then assert(not r.raidOptional, "mago: obligatorio") end
+    end
     local hp = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("PALADIN", 2)), "SCHOOLPOWER")
     eq(hp.cells[1].item, I.HOLY_POWER); eq(hp.label, "HOLYPOWER")
     eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.TANK, EB.Spec("WARRIOR", 3)), "SCHOOLPOWER"), nil)

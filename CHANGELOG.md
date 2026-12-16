@@ -1,5 +1,9 @@
 # ElixirBoard
 
+## 1.1.1
+
+- **Protection paladins on the raid panel:** Greater Arcane Elixir and Elixir of Holy Power still show on their own panel, but on the raid panel they're only informative, like the casters' Mageblood: a Prot paladin without them is no longer marked as missing.
+
 ## 1.1.0
 
 - **New: raid panel.** A crown button on the panel (or `/eb raid`) lists the whole raid, up to 40 players in two columns: a ✓ or ✗ next to each name for the essentials of their spec, a ready count at the top, and grouped columns (Flask, Elixirs, Weapon, Food, Potions, Protection, Stone, Extras) where each cell shows the worst state. Hover a cell for the detail of each row; hold Shift for the item tooltip. Rows are tinted with the class colour (Options > Raid), and dead or offline players go to the bottom.

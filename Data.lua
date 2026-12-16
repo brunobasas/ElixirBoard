@@ -210,7 +210,7 @@ EB.GROUPS = {
       merge = { key = "CRIT", label = "AGICRIT", classes = { ROGUE = true, HUNTER = true, DRUID = true } } },
     { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.FEROCITY, I.OWL, I.SAGES, I.WHALE }, note = true },
     { key = "ATTACKPOWER", items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
-    { key = "SPELLPOWER",  items = { I.GREATER_ARCANE } },
+    { key = "SPELLPOWER",  raidOptionalFor = { TANK = true }, items = { I.GREATER_ARCANE } },
     { key = "HEALING",     items = { I.GREATER_CLERIC }, note = true },
     { key = "INTELLECT",   items = { I.GREATER_INTELLECT }, note = true, classBuff = true,
       ext = { 1459, 1460, 1461, 10156, 10157, 23028 } },          -- Intelecto Arcano, Luminosidad Arcana
@@ -223,7 +223,7 @@ EB.GROUPS = {
     { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
     { key = "ARTHAS",      optIn = true, items = { I.GIFT_OF_ARTHAS }, noKit = true },   -- (de la tabla de Bruno, no de RankedBoost)
     -- (Sin fila de daño físico: solo había Minor Force y Bogling Root, nada de nivel de banda)
-    { key = "SCHOOLPOWER", items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
+    { key = "SCHOOLPOWER", raidOptionalFor = { TANK = true }, items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
     { key = "FLASK",       items = { I.FLASK_TITANS, I.FLASK_SUPREME, I.FLASK_WISDOM, I.FLASK_N_ACCURACY,
                                      I.FLASK_N_AGGRESSION, I.FLASK_N_PRECISION, I.FLASK_N_SWIFTNESS,
                                      I.FLASK_CHROMATIC, I.FLASK_PETRIFICATION } },
