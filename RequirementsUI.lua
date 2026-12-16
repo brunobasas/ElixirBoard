@@ -370,12 +370,13 @@ function EB.ToggleRequirements()
     if frame:IsShown() then frame:Hide() else EB.OpenRequirements() end
 end
 
--- Botón en la cabecera del panel de banda (a la izquierda del de protección)
+-- Botón en la cabecera del panel de banda (engranaje, a la izquierda del de protección)
 if EB.RaidHeaderAnchor then
     local b = CreateFrame("Button", nil, EB.RaidHeaderAnchor:GetParent())
     b:SetSize(18, 18)
-    b:SetNormalTexture("Interface\\Icons\\INV_Misc_Note_01")
-    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    -- (el engranaje de Crafter's Journal, el mismo dibujo que en Opciones)
+    if EB.StyleGear then EB.StyleGear(b)
+    else b:SetNormalTexture("Interface\\Icons\\INV_Misc_Note_01") end
     b:SetPoint("RIGHT", EB.RaidHeaderAnchor, "LEFT", -8, 0)
     b:SetScript("OnClick", function() EB.ToggleRequirements() end)
     b:SetScript("OnEnter", function(self) Tip(self, L.REQ_TITLE, L.REQ_BTN_TIP) end)
