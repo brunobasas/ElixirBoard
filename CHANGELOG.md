@@ -2,6 +2,7 @@
 
 ## 1.1.1
 
+- **Raid panel: no automatic protection potion.** The Protection column no longer picks a school by itself in Onyxia, Molten Core or AQ40. It's None by default, and the raid leader chooses the school in Options > Raid before each boss.
 - **Protection paladins on the raid panel:** Greater Arcane Elixir and Elixir of Holy Power still show on their own panel, but on the raid panel they're only informative, like the casters' Mageblood: a Prot paladin without them is no longer marked as missing.
 
 ## 1.1.0

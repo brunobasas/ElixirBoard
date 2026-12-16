@@ -129,11 +129,11 @@ DEMO_RAID[11][5], DEMO_RAID[31][5] = "all", "half"
 DEMO_RAID[17][5] = "offline"   -- (y que siga habiendo alguien desconectado)
 EB.DEMO_RAID = DEMO_RAID
 
--- En la demo, «Automática» hace como si estuvierais en Onyxia (Fuego)
+-- En la demo, la elegida (sin Auto: sin elegir, ninguna)
 function EB.DemoProtSchool()
     local choice = (ElixirBoardCharDB or {}).raidProt
-    if choice == "none" then return nil end
-    return choice or "FIRE"
+    if choice == nil or choice == "none" then return nil end
+    return choice
 end
 
 function EB.DemoRaidRoster()

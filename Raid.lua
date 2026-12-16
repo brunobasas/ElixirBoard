@@ -23,12 +23,12 @@ local function CurrentInstanceID()
     if not GetInstanceInfo then return nil end
     return (select(8, GetInstanceInfo()))
 end
--- La escuela que pide el líder: la elegida en Opciones > Banda, o la de la banda en la que estás
-function EB.RaidProtSchool(instanceID)
+-- La escuela que pide el líder: la elegida en el panel de banda u Opciones > Banda (sin Auto)
+function EB.RaidProtSchool()
     local choice = (ElixirBoardCharDB or {}).raidProt
-    if choice == "none" then return nil end
-    if choice then return choice end
-    return EB.ZoneSchool(instanceID or CurrentInstanceID())
+    -- (sin Auto: sin elegir = ninguna; el líder elige la escuela antes de cada jefe)
+    if choice == nil or choice == "none" then return nil end
+    return choice
 end
 -- La poción de la banda en la que estás (para el panel de cada uno), o nil
 function EB.ZoneProtItem(instanceID)

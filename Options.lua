@@ -183,11 +183,17 @@ local function BuildOptions(cat)
         -- Protección que se pide (columna Protección): automática según la banda, ninguna o una escuela
         local protChoices = { { nil, "OPT_PROT_AUTO" }, { "none", "OPT_PROT_NONE" } }
         for _, school in ipairs(EB.PROT_SCHOOLS) do protChoices[#protChoices + 1] = { school, "G_PROT_" .. school } end
+        -- (sin Auto: Ninguna es lo de por defecto)
+        table.remove(protChoices, 1)
         for i, ch in ipairs(protChoices) do
             list[#list + 1] = { radio = true, small = i > 1,
                 label = (i == 1 and (L.OPT_PROT .. ": ") or "") .. L[ch[2]],
-                desc = i == 1 and L.OPT_PROT_DESC or nil,
-                get = function() return DB().raidProt == ch[1] end,
+                desc = i == 1 and L.OPT_PROT_DESC_DEV or nil,
+                get = function()
+                    local v = DB().raidProt
+                    if v == nil then v = "none" end
+                    return v == ch[1]
+                end,
                 set = function()
                     DB().raidProt = ch[1]
                     if EB.RefreshRaid then EB.RefreshRaid() end

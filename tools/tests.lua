@@ -951,13 +951,12 @@ test("novedades: versiones y qué entrada sale", function()
     end
 end)
 
-test("banda: protección según la banda y columna aparte", function()
+test("banda: protección elegida por el líder (sin Auto) y columna aparte", function()
     ElixirBoardCharDB = ElixirBoardCharDB or {}
     local saved = ElixirBoardCharDB.raidProt
     ElixirBoardCharDB.raidProt = nil
-    eq(EB.RaidProtSchool(249), "FIRE")      -- (Onyxia)
-    eq(EB.RaidProtSchool(531), "NATURE")    -- (AQ40)
-    eq(EB.RaidProtSchool(533), nil)
+    eq(EB.RaidProtSchool(249), nil)         -- (sin elegir: ninguna, también en Onyxia)
+    eq(EB.ZoneSchool(249), "FIRE"); eq(EB.ZoneSchool(531), "NATURE")   -- (el panel de cada uno)
     ElixirBoardCharDB.raidProt = "SHADOW"; eq(EB.RaidProtSchool(249), "SHADOW")
     ElixirBoardCharDB.raidProt = "none";   eq(EB.RaidProtSchool(249), nil)
     ElixirBoardCharDB.raidProt = saved

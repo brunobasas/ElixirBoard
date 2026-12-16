@@ -79,7 +79,7 @@ local announceBtn = HeaderButton("Interface\\Icons\\Ability_Warrior_RallyingCry"
 announceBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -4, 0)
 
 -- EN PRUEBAS (solo con Dev.lua, EB.devBuild): protección que se pide (columna Protección), a mano antes de cada jefe: icono de la poción y
--- nombre corto; al pulsar, menú Auto / Ninguna / escuelas. Es el mismo ajuste que
+-- nombre corto; al pulsar, menú Ninguna / escuelas. Es el mismo ajuste que
 -- Opciones > Banda (ElixirBoardCharDB.raidProt).
 local protBtn = CreateFrame("Button", nil, frame)
 protBtn:SetHeight(18)
@@ -105,13 +105,12 @@ local function PaintProtButton()
     -- (en pruebas: solo en la copia de desarrollo, con Dev.lua)
     protBtn:SetShown(EB.devBuild == true)
     if not protBtn:IsShown() then return end
-    local choice = ElixirBoardCharDB.raidProt
     local school = EB.RaidProtSchool()
     local id = school and EB.PROT_POTIONS[school]
     protBtn.icon:SetTexture(id and EB.API_ItemIcon(id) or "Interface\\Icons\\INV_Potion_25")
     protBtn.icon:SetDesaturated(id == nil)
     local name = school and L["RAID_PROT_" .. school] or L.RAID_PROT_NONE
-    protBtn.text:SetText(choice == nil and string.format(L.RAID_PROT_AUTO, name) or name)
+    protBtn.text:SetText(name)
     protBtn:SetWidth(16 + 4 + (protBtn.text:GetStringWidth() or 0) + 14)
 end
 protBtn:SetScript("OnClick", function(self)
@@ -120,8 +119,8 @@ protBtn:SetScript("OnClick", function(self)
     if not (MU and MU.CreateContextMenu) then EB.OpenOptions("raid") return end
     local current = ElixirBoardCharDB.raidProt
     MU.CreateContextMenu(self, function(_, root)
-        root:CreateRadio(L.OPT_PROT_AUTO, function() return current == nil end, function() SetRaidProt(nil) end)
-        root:CreateRadio(L.OPT_PROT_NONE, function() return current == "none" end, function() SetRaidProt("none") end)
+        -- (sin Auto: sin elegir = ninguna)
+        root:CreateRadio(L.OPT_PROT_NONE, function() return current == nil or current == "none" end, function() SetRaidProt("none") end)
         for _, school in ipairs(EB.PROT_SCHOOLS) do
             local id = EB.PROT_POTIONS[school]
             root:CreateRadio("|T" .. tostring(EB.API_ItemIcon(id) or 134400) .. ":16|t " .. L["G_PROT_" .. school],
