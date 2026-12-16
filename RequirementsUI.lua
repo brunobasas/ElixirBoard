@@ -1,5 +1,4 @@
--- EN PRUEBAS (solo en la copia de desarrollo: su línea del .toc va dentro de
--- #@do-not-package@ y .pkgmeta lo ignora). Ventana «Requisitos de banda»: por clase y
+-- Ventana «Requisitos de banda»: por clase y
 -- especialización, qué filas exige el panel de banda y qué objetos valen.
 -- Se parece al panel del addon: una fila por grupo con sus iconos. Arriba, las clases y las
 -- especializaciones. Icono con marco verde = vale; clic = deja de valer (gris) y al revés.

@@ -78,7 +78,7 @@ local announceBtn = HeaderButton("Interface\\Icons\\Ability_Warrior_RallyingCry"
     function() EB.AnnounceRaid() end)
 announceBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -4, 0)
 
--- EN PRUEBAS (solo con Dev.lua, EB.devBuild): protección que se pide (columna Protección), a mano antes de cada jefe: icono de la poción y
+-- Protección que se pide (columna Protección), a mano antes de cada jefe: icono de la poción y
 -- nombre corto; al pulsar, menú Ninguna / escuelas. Es el mismo ajuste que
 -- Opciones > Banda (ElixirBoardCharDB.raidProt).
 local protBtn = CreateFrame("Button", nil, frame)
@@ -96,16 +96,13 @@ protBtn.arrow:SetRotation(-math.pi / 2)
 protBtn.arrow:SetPoint("LEFT", protBtn.text, "RIGHT", 2, 0)
 protBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
 protBtn:SetPoint("RIGHT", announceBtn, "LEFT", -8, 0)
-EB.RaidHeaderAnchor = protBtn   -- (el botón de Requisitos, en pruebas, va a su izquierda)
+EB.RaidHeaderAnchor = protBtn   -- (el botón de Requisitos va a su izquierda)
 local function SetRaidProt(v)
     ElixirBoardCharDB.raidProt = v
     EB.RefreshRaid()
     if EB.RefreshOptions then EB.RefreshOptions() end
 end
 local function PaintProtButton()
-    -- (en pruebas: solo en la copia de desarrollo, con Dev.lua)
-    protBtn:SetShown(EB.devBuild == true)
-    if not protBtn:IsShown() then return end
     local school, any = EB.RaidProtSchool()
     local id = school and EB.PROT_POTIONS[school]
     protBtn.icon:SetTexture(id and EB.API_ItemIcon(id) or "Interface\\Icons\\INV_Potion_25")

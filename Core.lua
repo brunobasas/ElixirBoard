@@ -922,7 +922,7 @@ function EB.Slash(msg)
         -- (si Dev.lua está cargado, él atiende /eb test antes de llegar aquí)
         print("|cff66ccffElixirBoard|r /eb test, /eb demo: Dev.lua no está cargado. Si acabas de añadirlo, reinicia el juego (un /reload no lee archivos nuevos del .toc).")
         return
-    elseif (msg == "req" or msg == "requisitos") and EB.OpenRequirements then   -- (en pruebas: solo copia de desarrollo)
+    elseif (msg == "req" or msg == "requisitos") and EB.OpenRequirements then
         EB.OpenRequirements()
     elseif msg == "raid" or msg == "banda" then
         if EB.ShowRaid then EB.ShowRaid() end

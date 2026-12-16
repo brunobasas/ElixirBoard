@@ -13,6 +13,5 @@ ignore:
   # Herramientas de desarrollo (/eb test): solo en la copia local. Su línea del .toc va
   # dentro de #@do-not-package@, que el empaquetador quita
   - Dev.lua
-  - RequirementsUI.lua
   - "*.py"
   - "*.md"

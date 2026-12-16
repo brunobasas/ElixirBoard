@@ -1043,7 +1043,7 @@ test("banda: el Poder de ataque de los melee solo informa", function()
     end
 end)
 
--- EN PRUEBAS: requisitos por especialización (Opciones > Requisitos, ElixirBoardDB.raidRules)
+-- Requisitos por especialización (ventana de Requisitos, ElixirBoardDB.raidRules)
 test("requisitos: filas exigidas, informativas y que no se miran", function()
     local rule = { rows = { AGILITY = "req", FLASK = "off", FOOD = "info" } }
     local set = EB.EssentialGroups("TANK", rule)
@@ -1091,7 +1091,7 @@ test("requisitos: pociones que no valen para esa especialización", function()
     eq(rows[1].status, "active"); eq(rows[1].icon, 13446)
 end)
 
-test("requisitos: se guarda solo lo que cambia y solo en la copia de desarrollo", function()
+test("requisitos: se guarda solo lo que cambia", function()
     ElixirBoardDB = {}
     local g
     for _, x in ipairs(EB.GROUPS) do if x.key == "FLASK" then g = x end end
@@ -1108,10 +1108,6 @@ test("requisitos: se guarda solo lo que cambia y solo en la copia de desarrollo"
     EB.SetRaidRowMode("MAGE", "3", g, "CASTER", "off")
     EB.ResetRaidRule("MAGE", "3")
     eq(EB.RaidRule("MAGE", "3"), nil)
-    EB.SetRaidRowMode("MAGE", "3", g, "CASTER", "off")
-    EB.devBuild = nil
-    eq(EB.RaidRule("MAGE", "3"), nil, "en la versión publicada no se aplica")
-    EB.devBuild = true
     ElixirBoardDB = nil
 end)
 

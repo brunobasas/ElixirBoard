@@ -153,7 +153,7 @@ function EB.Summarize(state, spec, remote, rule)
 end
 
 ---------------------------------------------------------------------------
--- EN PRUEBAS (solo con Dev.lua, EB.devBuild): requisitos por especialización.
+-- Requisitos por especialización (ventana de Requisitos, RequirementsUI.lua).
 -- Solo cambian el check del panel de banda en el PC de quien los configura; no se mandan
 -- a nadie. Por cuenta, en ElixirBoardDB.raidRules["<CLASE>:<spec>"] (spec como en el selector:
 -- "2" o "2:TANK"), y solo lo que cambia respecto a lo de por defecto:
@@ -163,7 +163,6 @@ end
 function EB.RaidRuleKey(classFile, choice) return tostring(classFile) .. ":" .. tostring(choice) end
 EB.raidRulesVersion = 0
 function EB.RaidRule(classFile, choice)
-    if not EB.devBuild then return nil end
     local rules = (ElixirBoardDB or {}).raidRules
     return rules and rules[EB.RaidRuleKey(classFile, choice)] or nil
 end

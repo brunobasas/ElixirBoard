@@ -87,7 +87,7 @@ local function GroupLabel(key)
 end
 
 ---------------------------------------------------------------------------
--- EN PRUEBAS (solo con Dev.lua): Requisitos. Por especialización, qué filas exige el panel de
+-- Requisitos de banda. Por especialización, qué filas exige el panel de
 -- banda y qué objetos valen. Solo cambia el check de banda en este PC (ElixirBoardDB.raidRules).
 ---------------------------------------------------------------------------
 local BuildRequirements
@@ -185,70 +185,9 @@ local function BuildOptions(cat)
         list[#list + 1] = { label = L.OPT_RAID_CLASSBG, desc = L.OPT_RAID_CLASSBG_DESC, small = true,
             get = function() return not DB().raidNoClassBg end,
             set = function(on) DB().raidNoClassBg = (not on) or nil if EB.RefreshRaid then EB.RefreshRaid() end end }
-        -- EN PRUEBAS (copia de desarrollo): la protección se elige en la cabecera del panel de
-        -- banda y qué se exige, en la ventana de Requisitos. Aquí solo el botón para abrirla
-        -- (sin repetir lo mismo). En la versión publicada sigue todo aquí debajo.
-        if EB.devBuild then
-            BuildRequirements(list)
-            return list
-        end
-        -- Qué exige el líder: cada columna obligatoria o solo informativa; en Pociones y
-        -- Piedra, además, qué objetos cuentan
-        local stockItems = {}
-        for _, g in ipairs(EB.GROUPS) do
-            if g.key == "POTION" or g.key == "STONES" then
-                stockItems[g.key] = {}
-                for _, item in ipairs(g.items) do
-                    if not item.boss then table.insert(stockItems[g.key], item) end
-                end
-            end
-        end
-        -- Protección que se pide (columna Protección): automática según la banda, ninguna o una escuela
-        local protChoices = { { nil, "OPT_PROT_AUTO" }, { "none", "OPT_PROT_NONE" } }
-        -- (cada escuela: solo la Greater, o cualquiera, también la pequeña, si la hay)
-        for _, school in ipairs(EB.PROT_SCHOOLS) do
-            protChoices[#protChoices + 1] = { school, "G_PROT_" .. school, L.PROT_GREATER }
-            if EB.PROT_LESSER[school] then protChoices[#protChoices + 1] = { school .. ":any", "G_PROT_" .. school, L.PROT_ANY } end
-        end
-        -- (sin Auto: Ninguna es lo de por defecto)
-        table.remove(protChoices, 1)
-        for i, ch in ipairs(protChoices) do
-            list[#list + 1] = { radio = true, small = i > 1,
-                label = (i == 1 and (L.OPT_PROT .. ": ") or "") .. L[ch[2]] .. (ch[3] and (" (" .. ch[3] .. ")") or ""),
-                desc = i == 1 and L.OPT_PROT_DESC_DEV or nil,
-                get = function()
-                    local v = DB().raidProt
-                    if v == nil then v = "none" end
-                    return v == ch[1]
-                end,
-                set = function()
-                    DB().raidProt = ch[1]
-                    if EB.RefreshRaid then EB.RefreshRaid() end
-                end }
-        end
-        for _, rc in ipairs(EB.RAID_CATEGORIES) do
-            if rc.key ~= "EXTRAS" then
-                list[#list + 1] = { label = string.format(L.OPT_RAID_REQ, L[rc.label]),
-                    desc = rc.key == "FLASK" and L.OPT_RAID_REQ_DESC or nil, small = true,
-                    get = function() return EB.RaidRequired(rc.key) end,
-                    set = function(on)
-                        DB().raidReq = DB().raidReq or {}
-                        DB().raidReq[rc.key] = on and true or false
-                        if EB.RefreshRaid then EB.RefreshRaid() end
-                    end }
-                for _, item in ipairs(stockItems[rc.key] or {}) do
-                    local icon = EB.API_ItemIcon(item.id)
-                    list[#list + 1] = { small = true,
-                        label = "      " .. (icon and ("|T" .. icon .. ":16|t ") or "") .. (EB.API_ItemName(item.id) or ("item:" .. item.id)),
-                        get = function() return EB.RaidItemAccepted(item.id) end,
-                        set = function(on)
-                            DB().raidItemsOff = DB().raidItemsOff or {}
-                            DB().raidItemsOff[item.id] = (not on) or nil
-                            if EB.RefreshRaid then EB.RefreshRaid() end
-                        end }
-                end
-            end
-        end
+        -- La protección se elige en la cabecera del panel de banda y qué se exige, en la
+        -- ventana de Requisitos (aquí, el botón para abrirla)
+        BuildRequirements(list)
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
