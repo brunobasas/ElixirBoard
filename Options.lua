@@ -154,9 +154,9 @@ local function BuildOptions(cat)
             set = function(v) DB().scale = (v ~= 1) and v or nil if EB.Refresh then EB.Refresh() end end,
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
         list[#list + 1] = { kind = "slider", label = L.OPT_BGALPHA, desc = L.OPT_BGALPHA_DESC, steps = ALPHA_STEPS,
-            get = function() return DB().bgAlpha or 1 end,
+            get = function() return EB.BgAlpha() end,
             set = function(v)
-                DB().bgAlpha = (v ~= 1) and v or nil
+                DB().bgAlpha = (math.abs(v - EB.BG_ALPHA_DEFAULT) > 0.001) and v or nil
                 if EB.Refresh then EB.Refresh() end
                 if EB.RefreshRaid then EB.RefreshRaid() end
                 if EB.RefreshRequirements then EB.RefreshRequirements() end

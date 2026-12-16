@@ -829,18 +829,17 @@ function EB.Debug()
 end
 
 -- Opacidad del fondo de los paneles (Opciones > General; 1 = como siempre)
+-- Opacidad del fondo: 100% = negro opaco. Por defecto, 80% (lo más parecido al fondo de
+-- antes, la textura UI-DialogBox-Background, que ya era algo transparente).
+EB.BG_ALPHA_DEFAULT = 0.8
 function EB.BgAlpha()
     local a = ElixirBoardCharDB and ElixirBoardCharDB.bgAlpha
-    return a or 1
+    return a or EB.BG_ALPHA_DEFAULT
 end
--- Opacidad del fondo de un marco (panel, panel de banda, Requisitos). El color del fondo
--- y, además, el alfa de su textura central: en algunos clientes el color solo no lo cambia.
--- El borde se queda como está.
+-- Fondo negro con esa opacidad (panel, panel de banda, Requisitos). El borde se queda igual.
 function EB.ApplyBgAlpha(f)
     if not f then return end
-    local a = EB.BgAlpha()
-    if f.SetBackdropColor then pcall(f.SetBackdropColor, f, 1, 1, 1, a) end
-    if f.Center and f.Center.SetAlpha then f.Center:SetAlpha(a) end
+    if f.SetBackdropColor then pcall(f.SetBackdropColor, f, 0, 0, 0, EB.BgAlpha()) end
 end
 
 -- Objeto fijado (clic derecho) para el modo pequeño, por fila y por personaje

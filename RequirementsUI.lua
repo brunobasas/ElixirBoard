@@ -37,7 +37,7 @@ frame:RegisterForDrag("LeftButton")
 frame:Hide()
 if frame.SetBackdrop then
     frame:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+        bgFile = "Interface\\Buttons\\WHITE8X8",   -- (negro con la opacidad de Opciones > General)
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
         tile = true, tileSize = 16, edgeSize = 14,
         insets = { left = 3, right = 3, top = 3, bottom = 3 },
