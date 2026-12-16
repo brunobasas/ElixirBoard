@@ -2,6 +2,7 @@
 
 ## 1.1.1
 
+- **Protection picker on the raid panel.** Next to the "Raid buffs" count, a small dropdown shows which Greater Protection Potion the Protection column asks for (Auto, None, Fire, Frost, Nature, Shadow or Arcane), so the raid leader can switch it before each boss without opening the options. It's the same setting as Options > Raid.
 - **Protection paladins on the raid panel:** Greater Arcane Elixir and Elixir of Holy Power still show on their own panel, but on the raid panel they're only informative, like the casters' Mageblood: a Prot paladin without them is no longer marked as missing.
 
 ## 1.1.0

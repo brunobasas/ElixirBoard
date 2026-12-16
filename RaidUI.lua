@@ -78,6 +78,62 @@ local announceBtn = HeaderButton("Interface\\Icons\\Ability_Warrior_RallyingCry"
     function() EB.AnnounceRaid() end)
 announceBtn:SetPoint("RIGHT", refreshBtn, "LEFT", -4, 0)
 
+-- Protección que se pide (columna Protección), a mano antes de cada jefe: icono de la poción y
+-- nombre corto; al pulsar, menú Auto / Ninguna / escuelas. Es el mismo ajuste que
+-- Opciones > Banda (ElixirBoardCharDB.raidProt).
+local protBtn = CreateFrame("Button", nil, frame)
+protBtn:SetHeight(18)
+protBtn.icon = protBtn:CreateTexture(nil, "ARTWORK")
+protBtn.icon:SetSize(16, 16)
+protBtn.icon:SetPoint("LEFT", 1, 0)
+protBtn.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+protBtn.text = protBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+protBtn.text:SetPoint("LEFT", protBtn.icon, "RIGHT", 4, 0)
+protBtn.arrow = protBtn:CreateTexture(nil, "ARTWORK")
+protBtn.arrow:SetSize(12, 12)
+protBtn.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+protBtn.arrow:SetRotation(-math.pi / 2)
+protBtn.arrow:SetPoint("LEFT", protBtn.text, "RIGHT", 2, 0)
+protBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+protBtn:SetPoint("RIGHT", announceBtn, "LEFT", -8, 0)
+local function SetRaidProt(v)
+    ElixirBoardCharDB.raidProt = v
+    EB.RefreshRaid()
+    if EB.RefreshOptions then EB.RefreshOptions() end
+end
+local function PaintProtButton()
+    local choice = ElixirBoardCharDB.raidProt
+    local school = EB.RaidProtSchool()
+    local id = school and EB.PROT_POTIONS[school]
+    protBtn.icon:SetTexture(id and EB.API_ItemIcon(id) or "Interface\\Icons\\INV_Potion_25")
+    protBtn.icon:SetDesaturated(id == nil)
+    local name = school and L["RAID_PROT_" .. school] or L.RAID_PROT_NONE
+    protBtn.text:SetText(choice == nil and string.format(L.RAID_PROT_AUTO, name) or name)
+    protBtn:SetWidth(16 + 4 + (protBtn.text:GetStringWidth() or 0) + 14)
+end
+protBtn:SetScript("OnClick", function(self)
+    GameTooltip:Hide()
+    local MU = rawget(_G, "MenuUtil")
+    if not (MU and MU.CreateContextMenu) then EB.OpenOptions("raid") return end
+    local current = ElixirBoardCharDB.raidProt
+    MU.CreateContextMenu(self, function(_, root)
+        root:CreateRadio(L.OPT_PROT_AUTO, function() return current == nil end, function() SetRaidProt(nil) end)
+        root:CreateRadio(L.OPT_PROT_NONE, function() return current == "none" end, function() SetRaidProt("none") end)
+        for _, school in ipairs(EB.PROT_SCHOOLS) do
+            local id = EB.PROT_POTIONS[school]
+            root:CreateRadio("|T" .. tostring(EB.API_ItemIcon(id) or 134400) .. ":16|t " .. L["G_PROT_" .. school],
+                function() return current == school end, function() SetRaidProt(school) end)
+        end
+    end)
+end)
+protBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L.OPT_PROT)
+    GameTooltip:AddLine(L.RAID_PROT_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+protBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
 frame.footer = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 frame.footer:SetPoint("BOTTOMLEFT", PAD, 7)
 frame.footer:SetJustifyH("LEFT")
@@ -452,13 +508,14 @@ local function Paint()
     end
     for i = nh + 1, #headers do headers[i]:Hide() end
     -- (+ sitio a la derecha para la última cabecera inclinada)
-    frame:SetWidth(math.max(300, PAD * 2 + cols * colW + (cols - 1) * COL_GAP + 30))
+    frame:SetWidth(math.max(360, PAD * 2 + cols * colW + (cols - 1) * COL_GAP + 30))
     local footer = string.format(withAddon < #roster and L.RAID_FOOTER_SOME or L.RAID_FOOTER, withAddon, #roster)
     if #roster == 0 then footer = L.RAID_EMPTY end
     frame.footer:SetText(footer)
     -- Arriba, cuántos llevan todo (sin contar desconectados), como el «7/20» de MRT
     local hex = (counted > 0 and ready == counted) and "33ff33" or "ffd100"
     frame.title:SetText(L.RAID_TITLE .. "   |cff" .. hex .. ready .. "/" .. counted .. "|r")
+    PaintProtButton()
     frame:SetHeight(30 + HEAD_H + math.max(1, perCol) * ROW_H + 26)
 end
 
