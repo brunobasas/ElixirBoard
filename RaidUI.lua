@@ -274,7 +274,26 @@ local function NameOnEnter(self)
     if p.offline then GameTooltip:AddLine(L.RAID_OFFLINE, 0.6, 0.6, 0.6)
     elseif p.dead then GameTooltip:AddLine(L.RAID_DEAD, 1, 0.3, 0.3) end
     GameTooltip:AddLine(p.ok .. "/" .. p.total, 1, 1, 1)
-    AddBag(p)
+    -- Qué le falta: solo las columnas que fallan y, en cada una, lo que haría falta
+    -- (el objeto recomendado, o el que lleva si no vale; «en bolsas» si lo tiene sin usar)
+    local missing = EB.MissingSummary(p)
+    if #missing == 0 then
+        if p.total > 0 and not p.offline then GameTooltip:AddLine(L.RAID_ALL_OK, 0.2, 1, 0.2) end
+    else
+        GameTooltip:AddLine(L.RAID_MISSING_HEAD, 1, 0.3, 0.3)
+        for _, c in ipairs(missing) do
+            local parts = {}
+            for _, r in ipairs(c.rows) do
+                local icon, name
+                if r.icon then icon, name = EB.API_ItemIcon(r.icon), EB.API_ItemName(r.icon) end
+                local txt = (icon and ("|T" .. icon .. ":14|t ") or "") .. (name or L["G_" .. (r.label or r.key)])
+                if r.wrongItem then txt = txt .. " |cffff4444(" .. L.RAID_ST_WRONG .. ")|r"
+                elseif r.status == "ready" then txt = txt .. " |cffffd100(" .. L.RAID_ST_READY .. ")|r" end
+                parts[#parts + 1] = txt
+            end
+            GameTooltip:AddLine("|cffffd100" .. L[c.label] .. ":|r " .. table.concat(parts, ", "), 1, 1, 1, true)
+        end
+    end
     GameTooltip:Show()
 end
 

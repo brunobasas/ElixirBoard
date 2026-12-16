@@ -1142,5 +1142,19 @@ test("Reprensión: fila opcional de daño Sagrado (Holy Power y comida de poder 
     EB.devBuild = true
 end)
 
+test("banda: resumen de lo que falta, por columna y solo lo obligatorio", function()
+    local p = { rows = {
+        { key = "FLASK", status = "active" },
+        { key = "AGILITY", status = "missing", icon = 13452 },
+        { key = "MANAREGEN", status = "missing", raidOptional = true },
+        { key = "FOOD", status = "ready", icon = 20452 },
+        { key = "STONES", status = "missing" },
+        { key = "STRENGTH", status = "unknown" } } }
+    local m = EB.MissingSummary(p)
+    eq(#m, 2); eq(m[1].cat, "ELIXIRS"); eq(#m[1].rows, 1); eq(m[1].rows[1].key, "AGILITY")
+    eq(m[2].cat, "FOOD"); eq(m[2].rows[1].status, "ready")
+    eq(#EB.MissingSummary({ rows = { { key = "FLASK", status = "active" } } }), 0)
+end)
+
 
 return results

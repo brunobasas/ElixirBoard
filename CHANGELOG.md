@@ -1,5 +1,9 @@
 # ElixirBoard
 
+## 1.2.2
+
+- **Raid panel: the player tooltip says what's missing.** Hovering a name now lists only the columns that fail and what each one needs (for example "Elixirs: Elixir of the Mongoose", or "Food: ... (In bags)"), instead of the potions they carry. Players with everything show "Has everything". The bag contents are still in each column's tooltip.
+
 ## 1.2.1
 
 - **Holy damage row for Retribution paladins.** A new optional row with Elixir of Holy Power and the spell power foods (Lobster Stew, Baked Salmon). It's off by default, because the Retribution raid list we follow doesn't include them; turn it on in Options > Rows. Thanks for the suggestion!

@@ -534,6 +534,25 @@ function EB.RaidCells(p)
     return cells
 end
 
+-- Lo que le falta a un jugador, por columna y en su orden (para el tooltip de su nombre):
+-- { { cat, rows = { fila, ... } }, ... } con solo las filas obligatorias que fallan
+-- (falta, o la lleva en bolsas sin usar)
+function EB.MissingSummary(p)
+    local byCat = {}
+    for _, r in ipairs(p.rows or {}) do
+        if (r.status == "missing" or r.status == "ready") and EB.RaidRowRequired(r) then
+            local cat = EB.RaidCategory(r.key)
+            byCat[cat] = byCat[cat] or {}
+            table.insert(byCat[cat], r)
+        end
+    end
+    local out = {}
+    for _, c in ipairs(EB.RAID_CATEGORIES) do
+        if byCat[c.key] then out[#out + 1] = { cat = c.key, label = c.label, rows = byCat[c.key] } end
+    end
+    return out
+end
+
 -- Las categorías que tiene alguien de la banda, en su orden
 function EB.RaidColumns(roster)
     local present = {}
