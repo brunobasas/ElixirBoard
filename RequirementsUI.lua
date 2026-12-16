@@ -21,6 +21,10 @@ local MODE_TEX = {
 }
 
 local selClass, selChoice
+-- Tamaño fijo (no cambia al cambiar de clase): el ancho de la especialización con más
+-- iconos en una fila, calculado al abrir la primera vez; el alto, fijo, con barra de scroll
+local WIN_H, LIST_TOP, FOOT_H = 600, 182, 40
+local fixedW
 
 local frame = CreateFrame("Frame", "ElixirBoardReqFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(520, 400)
@@ -114,6 +118,7 @@ for i, classFile in ipairs(CLASS_ORDER) do
         if selClass == self.classFile then return end
         selClass, selChoice = self.classFile, "1"
         EB.RefreshRequirements()
+        EB.ReqScrollTop()
     end)
     b:SetScript("OnEnter", function(self)
         Tip(self, (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[self.classFile]) or self.classFile)
@@ -136,6 +141,7 @@ local function SpecButton(i)
         if selChoice == self.key then return end
         selChoice = self.key
         EB.RefreshRequirements()
+        EB.ReqScrollTop()
     end)
     b:SetScript("OnEnter", function(self)
         Tip(self, self.name, self.changed and L.OPT_REQ_CHANGED or nil)
@@ -147,6 +153,15 @@ end
 frame.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 frame.hint:SetJustifyH("LEFT")
 frame.hint:SetTextColor(0.78, 0.74, 0.66)
+frame.hint:SetPoint("TOPLEFT", PAD, -136)
+
+-- Lista de filas con scroll (la ventana no cambia de tamaño)
+local scroll = CreateFrame("ScrollFrame", "ElixirBoardReqScroll", frame, "UIPanelScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT", PAD, -LIST_TOP)
+scroll:SetPoint("BOTTOMRIGHT", -30, FOOT_H)
+local content = CreateFrame("Frame", nil, scroll)
+content:SetSize(1, 1)
+scroll:SetScrollChild(content)
 
 -- Filas: marca (Exigida / Info / No), nombre e iconos
 local rowFrames = {}
@@ -186,7 +201,7 @@ end
 local function GetRow(i)
     local r = rowFrames[i]
     if r then return r end
-    r = CreateFrame("Frame", nil, frame)
+    r = CreateFrame("Frame", nil, content)
     r:SetHeight(ICON)
     r.mark = CreateFrame("Button", nil, r)
     r.mark:SetSize(18, 18)
@@ -225,9 +240,11 @@ resetBtn:SetScript("OnClick", function()
 end)
 resetBtn:SetScript("OnEnter", function(self) Tip(self, L.OPT_REQ_RESET) end)
 resetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+resetBtn:SetPoint("BOTTOMLEFT", PAD, 10)
 frame.foot = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 frame.foot:SetJustifyH("LEFT")
 frame.foot:SetTextColor(0.6, 0.6, 0.6)
+frame.foot:SetPoint("LEFT", resetBtn, "RIGHT", 10, 0)
 
 -- Filas de una especialización tal como las ve el panel de banda: las que cuentan y luego
 -- las opcionales (cada objeto, en su primera fila). Las que están en «No» siguen saliendo
@@ -254,8 +271,25 @@ function EB.RequirementRows(classFile, choice)
     return rows, spec, rule
 end
 
+function EB.ReqScrollTop() scroll:SetVerticalScroll(0) end
+
+-- El ancho que cabe todo: la fila con más iconos de cualquier especialización
+local function FixedWidth()
+    local cells = 1
+    for _, classFile in ipairs(CLASS_ORDER) do
+        for _, c in ipairs(EB.SpecChoices(classFile)) do
+            for _, row in ipairs((EB.RequirementRows(classFile, c.key))) do
+                cells = math.max(cells, #row.cells)
+            end
+        end
+    end
+    return math.max(440, PAD * 2 + MARK_W + LABEL_W + cells * (ICON + GAP) + 30)
+end
+
 function EB.RefreshRequirements()
     if not frame:IsShown() then return end
+    fixedW = fixedW or FixedWidth()
+    frame:SetSize(fixedW, WIN_H)
     for _, b in ipairs(classButtons) do PaintSelected(b, b.classFile == selClass) end
     -- Especializaciones
     local choices = EB.SpecChoices(selClass)
@@ -277,14 +311,12 @@ function EB.RefreshRequirements()
         b:Show() b.text:Show()
         x = x + SPEC_SIZE + 4 + (tonumber(b.text:GetStringWidth()) or 60) + 14
     end
-    local width = math.max(x, PAD * 2 + #CLASS_ORDER * (CLASS_SIZE + GAP))
-    frame.hint:ClearAllPoints()
-    frame.hint:SetPoint("TOPLEFT", PAD, -136)
+    frame.hint:SetWidth(fixedW - PAD * 2)
     frame.hint:SetText(L.REQ_HINT)
     -- Filas
     local rows, spec, rule = EB.RequirementRows(selClass, selChoice)
     for _, r in ipairs(rowFrames) do r:Hide() end
-    local y = -136 - (tonumber(frame.hint:GetStringHeight()) or 12) - 12
+    local y = 0
     for i, row in ipairs(rows) do
         local r = GetRow(i)
         r.group, r.role = row.group, spec.role
@@ -311,22 +343,14 @@ function EB.RefreshRequirements()
             cell:Show()
         end
         r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", PAD, y)
+        r:SetPoint("TOPLEFT", 0, y)
         r:SetWidth(MARK_W + LABEL_W + math.max(1, #row.cells) * (ICON + GAP))
-        width = math.max(width, PAD * 2 + MARK_W + LABEL_W + #row.cells * (ICON + GAP))
         r:Show()
         y = y - ICON - ROW_GAP
     end
-    resetBtn:ClearAllPoints()
-    resetBtn:SetPoint("TOPLEFT", PAD, y - 6)
-    frame.foot:ClearAllPoints()
-    frame.foot:SetPoint("LEFT", resetBtn, "RIGHT", 10, 0)
+    content:SetSize(fixedW - PAD - 30, math.max(1, -y))
     frame.foot:SetText(L.REQ_FOOT)
-    width = math.max(width, 420)
-    frame.hint:SetWidth(width - PAD * 2)
-    frame.foot:SetWidth(width - PAD * 2 - 140)
-    frame:SetWidth(width)
-    frame:SetHeight(-y + 6 + 22 + PAD)
+    frame.foot:SetWidth(fixedW - PAD * 2 - 140)
 end
 
 -- Abrir la ventana (desde Opciones > Requisitos, el panel de banda o /eb requisitos)
