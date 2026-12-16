@@ -204,6 +204,8 @@ function EB.SetRaidRuleItem(classFile, choice, rowKey, id, accepted)
     rule.items = rule.items or {}
     rule.items[rowKey] = rule.items[rowKey] or {}
     rule.items[rowKey][id] = (not accepted) or nil
+    -- (si estaba quitada para toda la banda en Opciones > Banda, de antes, vuelve a valer)
+    if accepted and ElixirBoardCharDB and ElixirBoardCharDB.raidItemsOff then ElixirBoardCharDB.raidItemsOff[id] = nil end
     ElixirBoardDB.raidRules[key] = rule
     EB.CleanRaidRule(key)
 end

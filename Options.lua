@@ -185,6 +185,13 @@ local function BuildOptions(cat)
         list[#list + 1] = { label = L.OPT_RAID_CLASSBG, desc = L.OPT_RAID_CLASSBG_DESC, small = true,
             get = function() return not DB().raidNoClassBg end,
             set = function(on) DB().raidNoClassBg = (not on) or nil if EB.RefreshRaid then EB.RefreshRaid() end end }
+        -- EN PRUEBAS (copia de desarrollo): la protección se elige en la cabecera del panel de
+        -- banda y qué se exige, en la ventana de Requisitos. Aquí solo el botón para abrirla
+        -- (sin repetir lo mismo). En la versión publicada sigue todo aquí debajo.
+        if EB.devBuild then
+            BuildRequirements(list)
+            return list
+        end
         -- Qué exige el líder: cada columna obligatoria o solo informativa; en Pociones y
         -- Piedra, además, qué objetos cuentan
         local stockItems = {}
@@ -242,8 +249,6 @@ local function BuildOptions(cat)
                 end
             end
         end
-    elseif cat == "reqs" then
-        BuildRequirements(list)
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
@@ -272,13 +277,7 @@ local CATEGORIES = {
     { key = "rows",       label = "OPT_CAT_ROWS" },
     { key = "raid",       label = "OPT_CAT_RAID" },
 }
--- (EN PRUEBAS: Requisitos solo en la copia de desarrollo; se añade al abrir la ventana,
--- cuando Dev.lua ya se ha cargado)
-local function AddDevCategories()
-    if not EB.devBuild then return end
-    for _, c in ipairs(CATEGORIES) do if c.key == "reqs" then return end end
-    CATEGORIES[#CATEGORIES + 1] = { key = "reqs", label = "OPT_CAT_REQS" }
-end
+
 
 ---------------------------------------------------------------------------
 -- Ventana (medidas y colores de la de Crafter's Journal)
@@ -532,7 +531,6 @@ end
 
 local window
 local function CreateWindow()
-    AddDevCategories()
     local f = CreateFrame("Frame", "ElixirBoardOptionsFrame", UIParent, "BackdropTemplate")
     f:SetSize(WIN_W, WIN_H)
     f:SetBackdrop({
