@@ -20,7 +20,7 @@ EB.WHATS_NEW = {
     {
         version = "1.2.0",
         title = "WN_120_TITLE",
-        image = { file = MEDIA .. "whatsnew_reqs", w = 800, h = 512 },
+        image = { file = MEDIA .. "whatsnew_reqs", w = 648, h = 512 },
         items = {
             { icon = "Interface\\WorldMap\\Gear_64.png", coords = { 0, 0.5, 0, 0.5 }, gold = true, text = "WN_120_1" },
             { icon = "Interface\\RaidFrame\\ReadyCheck-Ready", text = "WN_120_2" },
