@@ -252,7 +252,8 @@ frame.foot:SetPoint("LEFT", resetBtn, "RIGHT", 10, 0)
 function EB.RequirementRows(classFile, choice)
     local spec = EB.SpecFromChoice(classFile, choice)
     if not spec then return {} end
-    spec.offHand = spec.role == "MELEE" or spec.role == "TANK"
+    -- (fila de mano izquierda solo para quien puede llevar dos armas: guerrero y pícaro)
+    spec.offHand = (classFile == "WARRIOR" or classFile == "ROGUE") and (spec.role == "MELEE" or spec.role == "TANK")
     local none = function() return nil end
     local state = { count = function() return 0 end, itemSpell = none, spellName = none,
         itemName = EB.API_ItemName or none, auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
