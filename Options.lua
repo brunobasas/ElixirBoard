@@ -159,6 +159,7 @@ local function BuildOptions(cat)
                 DB().bgAlpha = (v ~= 1) and v or nil
                 if EB.Refresh then EB.Refresh() end
                 if EB.RefreshRaid then EB.RefreshRaid() end
+                if EB.RefreshRequirements then EB.RefreshRequirements() end
             end,
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
     elseif cat == "role" then

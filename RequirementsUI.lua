@@ -290,6 +290,7 @@ function EB.RefreshRequirements()
     if not frame:IsShown() then return end
     fixedW = fixedW or FixedWidth()
     frame:SetSize(fixedW, WIN_H)
+    EB.ApplyBgAlpha(frame)   -- (la misma opacidad que el panel: Opciones > General)
     for _, b in ipairs(classButtons) do PaintSelected(b, b.classFile == selClass) end
     -- Especializaciones
     local choices = EB.SpecChoices(selClass)

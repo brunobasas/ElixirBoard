@@ -833,6 +833,15 @@ function EB.BgAlpha()
     local a = ElixirBoardCharDB and ElixirBoardCharDB.bgAlpha
     return a or 1
 end
+-- Opacidad del fondo de un marco (panel, panel de banda, Requisitos). El color del fondo
+-- y, además, el alfa de su textura central: en algunos clientes el color solo no lo cambia.
+-- El borde se queda como está.
+function EB.ApplyBgAlpha(f)
+    if not f then return end
+    local a = EB.BgAlpha()
+    if f.SetBackdropColor then pcall(f.SetBackdropColor, f, 1, 1, 1, a) end
+    if f.Center and f.Center.SetAlpha then f.Center:SetAlpha(a) end
+end
 
 -- Objeto fijado (clic derecho) para el modo pequeño, por fila y por personaje
 function EB.PinOf(rowKey)
