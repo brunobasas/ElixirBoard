@@ -168,7 +168,8 @@ end
 
 -- Lo que lleva en las bolsas (pociones, piedras, runas), que manda su ElixirBoard
 -- (`shown`: objetos que ya salen arriba en el tooltip, para no repetirlos)
-local function AddBag(p, shown)
+-- (`only`: solo los objetos de esa columna; una runa no sale en Protección ni una poción en Piedra)
+local function AddBag(p, shown, only)
     if not p.bag then
         GameTooltip:AddLine(L.RAID_BAG_NONE, 0.6, 0.6, 0.6, true)
         return
@@ -179,7 +180,7 @@ local function AddBag(p, shown)
     end
     local header = false
     for _, b in ipairs(p.bag) do
-      if not (shown and shown[b.id]) then
+      if not (shown and shown[b.id]) and (not only or only[b.id]) then
         if not header then GameTooltip:AddLine(shown and L.RAID_BAG_MORE or L.RAID_BAG) header = true end
         local icon = EB.API_ItemIcon(b.id)
         local name = EB.API_ItemName(b.id) or ("item:" .. b.id)
@@ -234,7 +235,7 @@ local function IconOnEnter(self)
         if n then status = "|cff33ff33" .. L.RAID_ST_READY .. " x" .. n .. "|r" shown[r.icon] = true end
         GameTooltip:AddDoubleLine(left, status, 0.75, 0.75, 0.75)
     end
-    if c.stock and self.player then AddBag(self.player, shown) end
+    if c.stock and self.player then AddBag(self.player, shown, EB.RaidCategoryItems(c.cat, c.rows)) end
     if c.icon then GameTooltip:AddLine(L.RAID_SHIFT_TIP, 0.5, 0.5, 0.5) end
     GameTooltip:Show()
 end

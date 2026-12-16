@@ -951,6 +951,14 @@ test("novedades: versiones y qué entrada sale", function()
     end
 end)
 
+test("banda: el «También lleva» solo con objetos de esa columna", function()
+    local prot = EB.RaidCategoryItems("PROT", { { items = { EB.PROT_POTIONS.FIRE } } })
+    assert(prot[EB.PROT_POTIONS.FIRE]); assert(not prot[EB.ITEM.DARK_RUNE.id], "runa no en Protección")
+    local stones = EB.RaidCategoryItems("STONES")
+    assert(stones[EB.ITEM.DARK_RUNE.id]); assert(not stones[EB.ITEM.MAJOR_MANA.id])
+    assert(EB.RaidCategoryItems("POTION")[EB.ITEM.MAJOR_MANA.id])
+end)
+
 test("banda: protección elegida por el líder (sin Auto) y columna aparte", function()
     ElixirBoardCharDB = ElixirBoardCharDB or {}
     local saved = ElixirBoardCharDB.raidProt

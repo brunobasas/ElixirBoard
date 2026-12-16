@@ -378,6 +378,20 @@ for _, g in ipairs(EB.GROUPS) do
     if not CATEGORY_OF[g.key] then CATEGORY_OF[g.key] = g.optIn and "EXTRAS" or "ELIXIRS" end
 end
 function EB.RaidCategory(rowKey) return CATEGORY_OF[rowKey] or "ELIXIRS" end
+-- Objetos que caben en una columna (para el «También lleva» del tooltip): los de sus filas en
+-- Data.lua y los de las filas que ya tiene el jugador (la poción de protección)
+function EB.RaidCategoryItems(cat, rows)
+    local set = {}
+    for _, g in ipairs(EB.GROUPS) do
+        if EB.RaidCategory(g.key) == cat then
+            for _, item in ipairs(g.items) do set[item.id] = true end
+        end
+    end
+    for _, r in ipairs(rows or {}) do
+        for _, id in ipairs(r.items or {}) do set[id] = true end
+    end
+    return set
+end
 
 -- Peor estado primero: falta, lo lleva sin usar, no se sabe, puesto
 local WORST = { missing = 4, ready = 3, unknown = 2, active = 1, optional = 0 }
