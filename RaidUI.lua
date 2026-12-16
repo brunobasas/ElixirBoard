@@ -167,6 +167,7 @@ local function StatusText(r)
     if r.status == "active" then return "|cff33ff33" .. L.RAID_ST_ACTIVE .. "|r" end
     if r.status == "ready" then return "|cffffd100" .. L.RAID_ST_READY .. "|r" end
     if r.lesserOnly then return "|cffff4444" .. L.RAID_ST_LESSER .. "|r" end
+    if r.wrongItem then return "|cffff4444" .. L.RAID_ST_WRONG .. "|r" end
     if r.status == "missing" then return "|cffff4444" .. L.RAID_ST_MISSING .. "|r" end
     if r.status == "optional" then return "|cff999999" .. L.RAID_ST_OPTIONAL .. "|r" end
     return "|cff999999" .. L.RAID_ST_UNKNOWN .. "|r"

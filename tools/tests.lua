@@ -1033,4 +1033,77 @@ test("banda: el Poder de ataque de los melee solo informa", function()
     end
 end)
 
+-- EN PRUEBAS: requisitos por especialización (Opciones > Requisitos, ElixirBoardDB.raidRules)
+test("requisitos: filas exigidas, informativas y que no se miran", function()
+    local rule = { rows = { AGILITY = "req", FLASK = "off", FOOD = "info" } }
+    local set = EB.EssentialGroups("TANK", rule)
+    assert(set.AGILITY, "la Agilidad del tanque, opcional, pasa a contar")
+    assert(not set.FLASK, "el frasco no se mira")
+    assert(set.FOOD)
+    assert(not EB.OptInGroups("TANK", rule).AGILITY, "ya no sale en Extras")
+    local state = State(nil, { [13452] = true })
+    local byKey = {}
+    for _, r in ipairs(EB.Summarize(state, EB.SpecFromChoice("WARRIOR", "3"), true, rule)) do byKey[r.key] = r end
+    assert(byKey.AGILITY and not byKey.FLASK)
+    eq(byKey.AGILITY.ruleReq, true); eq(EB.RaidRowRequired(byKey.AGILITY), true)
+    eq(byKey.FOOD.raidOptional, true); eq(EB.RaidRowRequired(byKey.FOOD), false)
+    -- (exigida gana aunque su columna sea informativa)
+    ElixirBoardCharDB = { raidReq = { ELIXIRS = false } }
+    eq(EB.RaidRowRequired(byKey.AGILITY), true)
+    ElixirBoardCharDB = nil
+end)
+
+test("requisitos: si lleva un objeto que no vale, la fila falla y dice cuál", function()
+    local spec = EB.SpecFromChoice("ROGUE", "2")
+    local rule = { items = { AGILITY = { [9187] = true } } }
+    local function Agi(active)
+        local rows = EB.Summarize(State(nil, { [active] = true }), spec, true, rule)
+        EB.ApplyItemRules(rows, rule)
+        for _, r in ipairs(rows) do if r.key == "AGILITY" then return r end end
+    end
+    local r = Agi(9187)
+    eq(r.status, "missing"); eq(r.wrongItem, 9187); eq(r.icon, 9187)
+    r = Agi(13452)
+    eq(r.status, "active"); eq(r.wrongItem, nil)
+    -- (sin regla, como siempre)
+    local rows = EB.Summarize(State(nil, { [9187] = true }), spec, true)
+    EB.ApplyItemRules(rows, nil)
+    for _, x in ipairs(rows) do if x.key == "AGILITY" then eq(x.status, "active") end end
+end)
+
+test("requisitos: pociones que no valen para esa especialización", function()
+    local rule = { items = { POTION = { [13444] = true } } }
+    local rows = { { key = "POTION", stock = true, status = "unknown", items = { 13444, 13446 } } }
+    EB.ApplyBag(rows, { { id = 13444, n = 5 } }, rule)
+    eq(rows[1].status, "missing"); eq(rows[1].wrongItem, 13444)
+    rows = { { key = "POTION", stock = true, status = "unknown", items = { 13444, 13446 } } }
+    EB.ApplyBag(rows, { { id = 13444, n = 5 }, { id = 13446, n = 2 } }, rule)
+    eq(rows[1].status, "active"); eq(rows[1].icon, 13446)
+end)
+
+test("requisitos: se guarda solo lo que cambia y solo en la copia de desarrollo", function()
+    ElixirBoardDB = {}
+    local g
+    for _, x in ipairs(EB.GROUPS) do if x.key == "FLASK" then g = x end end
+    EB.SetRaidRowMode("MAGE", "3", g, "CASTER", "req")   -- (ya era obligatoria)
+    eq(EB.RaidRule("MAGE", "3"), nil)
+    EB.SetRaidRowMode("MAGE", "3", g, "CASTER", "info")
+    eq(EB.RaidRule("MAGE", "3").rows.FLASK, "info")
+    EB.SetRaidRuleItem("MAGE", "3", "FLASK", 13512, false)
+    eq(EB.RaidRuleAccepts(EB.RaidRule("MAGE", "3"), "FLASK", 13512), false)
+    EB.SetRaidRuleItem("MAGE", "3", "FLASK", 13512, true)
+    eq(EB.RaidRule("MAGE", "3").items, nil)
+    EB.SetRaidRowMode("MAGE", "3", g, "CASTER", "req")
+    eq(EB.RaidRule("MAGE", "3"), nil, "sin cambios no queda nada")
+    EB.SetRaidRowMode("MAGE", "3", g, "CASTER", "off")
+    EB.ResetRaidRule("MAGE", "3")
+    eq(EB.RaidRule("MAGE", "3"), nil)
+    EB.SetRaidRowMode("MAGE", "3", g, "CASTER", "off")
+    EB.devBuild = nil
+    eq(EB.RaidRule("MAGE", "3"), nil, "en la versión publicada no se aplica")
+    EB.devBuild = true
+    ElixirBoardDB = nil
+end)
+
+
 return results

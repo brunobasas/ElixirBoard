@@ -86,11 +86,15 @@ end
 
 -- Filas esenciales de un rol: las del rol y las comunes, sin las opcionales (`optIn`).
 -- Las mismas para todos, sin mirar las opciones de cada jugador.
-function EB.EssentialGroups(role)
+-- `rule`: requisitos del líder para esa especialización (EB.RaidRule): una fila en "req" o
+-- "info" entra aunque sea opcional; en "off", no se mira.
+function EB.EssentialGroups(role, rule)
     local base = EB.ROLE_GROUPS[role] or {}
+    local modes = rule and rule.rows or {}
     local set = {}
     for _, g in ipairs(EB.GROUPS) do
-        if base[g.key] and not EB.IsOptIn(g, role) then set[g.key] = true end
+        local m = modes[g.key]
+        if base[g.key] and (m == "req" or m == "info" or (m == nil and not EB.IsOptIn(g, role))) then set[g.key] = true end
     end
     return set
 end
@@ -110,33 +114,129 @@ end
 -- `remote`: otro jugador leído desde fuera; armas (no son auras) y pociones/piedras (las
 -- bolsas no se ven) quedan "unknown".
 -- Filas opcionales del rol (`optIn`: Zanza, alcohol, Tierras Devastadas...)
-function EB.OptInGroups(role)
+function EB.OptInGroups(role, rule)
     local base = EB.ROLE_GROUPS[role] or {}
+    local modes = rule and rule.rows or {}
     local set = {}
     for _, g in ipairs(EB.GROUPS) do
-        if base[g.key] and EB.IsOptIn(g, role) then set[g.key] = true end
+        if base[g.key] and EB.IsOptIn(g, role) and modes[g.key] == nil then set[g.key] = true end
     end
     return set
 end
 
-function EB.Summarize(state, spec, remote)
-    local rows = EB.BuildBoard(state, EB.EssentialGroups(spec.role), spec)
+function EB.Summarize(state, spec, remote, rule)
+    local rows = EB.BuildBoard(state, EB.EssentialGroups(spec.role, rule), spec)
     -- Las opcionales solo si las lleva puestas: como información (columna Extras, nunca
     -- cuentan ni ponen ✗). Aparte, para no cambiar en qué fila sale cada objeto.
-    for _, row in ipairs(EB.BuildBoard(state, EB.OptInGroups(spec.role), spec)) do
+    for _, row in ipairs(EB.BuildBoard(state, EB.OptInGroups(spec.role, rule), spec)) do
         if row.status == "active" and not row.group.stock then rows[#rows + 1] = row end
     end
     local out = {}
     for _, row in ipairs(rows) do
         local status = row.status
         if remote and (row.group.weapon or row.group.stock) then status = "unknown" end
-        local items = {}
-        for _, c in ipairs(row.cells) do items[#items + 1] = c.item.id end
+        local items, activeItem = {}, nil
+        for _, c in ipairs(row.cells) do
+            items[#items + 1] = c.item.id
+            if c.active and not activeItem then activeItem = c.item.id end
+        end
+        -- (lo que pide el líder para esta especialización gana a lo de Data.lua y a la columna)
+        local mode = rule and rule.rows and rule.rows[row.key]
+        local optional = EB.IsRaidOptional(row.group, spec.role)
+        if mode == "info" then optional = true elseif mode == "req" then optional = false end
         out[#out + 1] = { key = row.key, label = row.label or row.key, status = status, icon = RowIcon(row),
             buffSpell = row.buffSpell, items = items, stock = row.group.stock, weapon = row.group.weapon,
-            raidOptional = EB.IsRaidOptional(row.group, spec.role) or nil }
+            raidOptional = optional or nil, ruleReq = (mode == "req") or nil,
+            activeItem = (status == "active" and not row.buffSpell) and activeItem or nil }
     end
     return out
+end
+
+---------------------------------------------------------------------------
+-- EN PRUEBAS (solo con Dev.lua, EB.devBuild): requisitos por especialización.
+-- Solo cambian el check del panel de banda en el PC de quien los configura; no se mandan
+-- a nadie. Por cuenta, en ElixirBoardDB.raidRules["<CLASE>:<spec>"] (spec como en el selector:
+-- "2" o "2:TANK"), y solo lo que cambia respecto a lo de por defecto:
+--   rows  = { [fila] = "req" | "info" | "off" }  (obligatoria, informativa, no se mira)
+--   items = { [fila] = { [id] = true } }        (objetos que NO valen en esa fila)
+---------------------------------------------------------------------------
+function EB.RaidRuleKey(classFile, choice) return tostring(classFile) .. ":" .. tostring(choice) end
+EB.raidRulesVersion = 0
+function EB.RaidRule(classFile, choice)
+    if not EB.devBuild then return nil end
+    local rules = (ElixirBoardDB or {}).raidRules
+    return rules and rules[EB.RaidRuleKey(classFile, choice)] or nil
+end
+-- Lo de por defecto de una fila: opcional → no se mira (sale en Extras si la lleva);
+-- informativa (por Data.lua o porque su columna no es obligatoria) → info; si no, obligatoria
+function EB.RaidRowDefault(g, role)
+    if EB.IsOptIn(g, role) then return "off" end
+    if EB.IsRaidOptional(g, role) or not EB.RaidRequired(EB.RaidCategory(g.key)) then return "info" end
+    return "req"
+end
+function EB.RaidRowMode(rule, g, role)
+    return (rule and rule.rows and rule.rows[g.key]) or EB.RaidRowDefault(g, role)
+end
+-- ¿Vale ese objeto en esa fila para esa especialización?
+function EB.RaidRuleAccepts(rule, rowKey, id)
+    local off = rule and rule.items and rule.items[rowKey]
+    return not (off and id and off[id])
+end
+-- Cambiar una regla (desde Opciones > Requisitos). Lo que queda igual que por defecto no se guarda.
+function EB.SetRaidRowMode(classFile, choice, g, role, mode)
+    ElixirBoardDB = ElixirBoardDB or {}
+    ElixirBoardDB.raidRules = ElixirBoardDB.raidRules or {}
+    local key = EB.RaidRuleKey(classFile, choice)
+    local rule = ElixirBoardDB.raidRules[key] or {}
+    rule.rows = rule.rows or {}
+    if mode == EB.RaidRowDefault(g, role) then mode = nil end
+    rule.rows[g.key] = mode
+    ElixirBoardDB.raidRules[key] = rule
+    EB.CleanRaidRule(key)
+end
+function EB.SetRaidRuleItem(classFile, choice, rowKey, id, accepted)
+    ElixirBoardDB = ElixirBoardDB or {}
+    ElixirBoardDB.raidRules = ElixirBoardDB.raidRules or {}
+    local key = EB.RaidRuleKey(classFile, choice)
+    local rule = ElixirBoardDB.raidRules[key] or {}
+    rule.items = rule.items or {}
+    rule.items[rowKey] = rule.items[rowKey] or {}
+    rule.items[rowKey][id] = (not accepted) or nil
+    ElixirBoardDB.raidRules[key] = rule
+    EB.CleanRaidRule(key)
+end
+function EB.ResetRaidRule(classFile, choice)
+    if ElixirBoardDB and ElixirBoardDB.raidRules then ElixirBoardDB.raidRules[EB.RaidRuleKey(classFile, choice)] = nil end
+    EB.raidRulesVersion = EB.raidRulesVersion + 1
+end
+-- (sin tablas vacías: una especialización sin cambios no guarda nada)
+function EB.CleanRaidRule(key)
+    EB.raidRulesVersion = EB.raidRulesVersion + 1
+    local rules = ElixirBoardDB and ElixirBoardDB.raidRules
+    local rule = rules and rules[key]
+    if not rule then return end
+    for rowKey, set in pairs(rule.items or {}) do
+        if next(set) == nil then rule.items[rowKey] = nil end
+    end
+    if rule.items and next(rule.items) == nil then rule.items = nil end
+    if rule.rows and next(rule.rows) == nil then rule.rows = nil end
+    if next(rule) == nil then rules[key] = nil end
+end
+-- ¿Tiene la especialización algún cambio? (para marcarla en Opciones)
+function EB.HasRaidRule(classFile, choice) return EB.RaidRule(classFile, choice) ~= nil end
+
+-- Lo que lleva puesto no vale para el líder: la fila falla y el tooltip dice cuál lleva.
+-- Solo filas de buff con el objeto conocido (no armas: el encantamiento no dice cuál es;
+-- pociones y piedras, en ApplyBag).
+function EB.ApplyItemRules(rows, rule)
+    if not (rule and rule.items) then return rows end
+    for _, r in ipairs(rows) do
+        if r.status == "active" and r.activeItem and not r.stock and not r.weapon
+                and not EB.RaidRuleAccepts(rule, r.key, r.activeItem) then
+            r.status, r.wrongItem, r.icon = "missing", r.activeItem, r.activeItem
+        end
+    end
+    return rows
 end
 
 -- Qué exige el líder (Opciones > Banda). Cada columna puede ser obligatoria o informativa:
@@ -153,6 +253,7 @@ end
 -- es informativa (Regeneración de maná...). Se acepta la fila o solo su clave
 function EB.RaidRowRequired(r)
     if type(r) == "table" then
+        if r.ruleReq then return true end
         if r.raidOptional then return false end
         r = r.key
     end
@@ -170,18 +271,25 @@ end
 
 -- Pociones y piedras con lo que manda su addon: cuenta solo si lleva alguna de las que el
 -- líder acepta (y ese es el icono que se ve)
-function EB.ApplyBag(rows, bag)
+-- (`rule`: además, lo que acepta el líder para esa especialización)
+function EB.ApplyBag(rows, bag, rule)
     if not bag then return rows end
     for _, r in ipairs(rows) do
         if r.stock then
             local inRow = {}
             for _, id in ipairs(r.items or {}) do inRow[id] = true end
-            local found
+            local found, wrong
             for _, b in ipairs(bag) do
-                if inRow[b.id] and b.n > 0 and EB.RaidItemAccepted(b.id) then found = b.id break end
+                if inRow[b.id] and b.n > 0 then
+                    if EB.RaidItemAccepted(b.id) and EB.RaidRuleAccepts(rule, r.key, b.id) then found = b.id break end
+                    wrong = wrong or (not EB.RaidRuleAccepts(rule, r.key, b.id) and b.id) or nil
+                end
             end
             if found then r.status, r.icon = "active", found
-            elseif r.status ~= "unknown" or #bag > 0 then r.status = "missing" end
+            elseif r.status ~= "unknown" or #bag > 0 then
+                r.status = "missing"
+                if wrong then r.wrongItem, r.icon = wrong, wrong end
+            end
         end
     end
     return rows
@@ -579,6 +687,7 @@ local function SettingsSig()
     for k, v in pairs(db.raidItemsOff or {}) do parts[#parts + 1] = k .. tostring(v) end
     table.sort(parts)
     parts[#parts + 1] = "prot" .. tostring((ElixirBoardCharDB or {}).raidProt)
+    parts[#parts + 1] = "rules" .. tostring(EB.raidRulesVersion)
     return table.concat(parts, ",")
 end
 
@@ -615,11 +724,14 @@ function EB.RaidRoster()
                 p.spec = spec
                 local state = { count = function() return 0 end, itemSpell = EB.API_ItemSpell, spellName = EB.API_SpellName,
                     itemName = EB.API_ItemName, auras = auras, weapon = {}, now = GetTime() }
-                p.rows = EB.MergeStatus(EB.Summarize(state, spec, true), sent, p.far or p.offline)
+                -- (requisitos del líder para esa especialización; solo en la copia de desarrollo)
+                local rule = EB.RaidRule(classFile, p.choice)
+                p.rows = EB.MergeStatus(EB.Summarize(state, spec, true, rule), sent, p.far or p.offline)
                 if p.offline then for _, r in ipairs(p.rows) do r.status = "unknown" end end
                 -- Sin el addon, armas y bolsas no se ven: esas filas no salen (no «?»)
                 if not sent then p.rows = EB.VisibleOnly(p.rows) end
-                EB.ApplyBag(p.rows, sent and sent.bag)
+                EB.ApplyBag(p.rows, sent and sent.bag, rule)
+                EB.ApplyItemRules(p.rows, rule)
                 EB.AddProtRow(p.rows, protSchool, auras, EB.API_ItemSpell, sent and sent.bag, p.offline, protAny)
                 EB.ApplyOptional(p.rows)
                 p.bag = sent and sent.bag or nil

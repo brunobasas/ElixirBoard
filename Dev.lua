@@ -145,7 +145,9 @@ function EB.DemoRaidRoster()
         local state = { count = function() return 0 end, itemSpell = none, spellName = none, itemName = none,
             auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
         local hasAddon = d[4] == "addon"
-        local rows = EB.Summarize(state, spec, not hasAddon)
+        -- (requisitos por especialización de Opciones > Requisitos: la demo los aplica igual)
+        local rule = EB.RaidRule(classFile, choice)
+        local rows = EB.Summarize(state, spec, not hasAddon, rule)
         local known = 0
         for _, r in ipairs(rows) do
             if r.status ~= "unknown" then
@@ -156,6 +158,8 @@ function EB.DemoRaidRoster()
                 elseif how == "bags" then st = (known % 3 == 0) and "ready" or "active"
                 elseif how == "offline" or how == "far" then st = "unknown" end
                 r.status = st
+                -- (lleva puesto el primero de la fila: si el líder no lo acepta, sale «no vale»)
+                if st == "active" and not r.stock and not r.weapon then r.activeItem = r.icon end
             end
         end
         -- Pociones y piedras: unos llevan la segunda opción (Piedra de salud en vez de Dark
@@ -191,7 +195,8 @@ function EB.DemoRaidRoster()
                 end
             end
         end
-        EB.ApplyBag(rows, bag)
+        EB.ApplyBag(rows, bag, rule)
+        EB.ApplyItemRules(rows, rule)
         -- Protección (la demo hace como si estuvierais en Onyxia): unos la llevan en bolsas,
         -- a otros les falta, y algunos sin addon ya se la han tomado (se ve su buff)
         local school, any = EB.DemoProtSchool()
