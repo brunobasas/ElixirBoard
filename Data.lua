@@ -107,8 +107,8 @@ EB.ITEM = {
     DUMPLINGS         = { id = 20452, roles = { MELEE = true, TANK = true }, classes = { WARRIOR = true, PALADIN = true, SHAMAN = true }, best = { MELEE = true } },
     SWIFTSTRIKE_STEAK = { id = 250072, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
     FLANK_AU_POIVRE   = { id = 250069, roles = { MELEE = true, RANGED = true, TANK = true }, classes = { ROGUE = true, HUNTER = true, DRUID = true } },
-    LOBSTER_STEW      = { id = 13933, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "TANK" } }, best = { CASTER = true } },       -- poder con hechizos
-    BAKED_SALMON      = { id = 13935, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "TANK" } }, best = { CASTER = true } },       -- poder con hechizos
+    LOBSTER_STEW      = { id = 13933, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "TANK" }, { class = "PALADIN", role = "MELEE", group = "HOLYRET" } }, best = { CASTER = true } },       -- poder con hechizos
+    BAKED_SALMON      = { id = 13935, roles = { CASTER = true }, alsoFor = { { class = "PALADIN", role = "TANK" }, { class = "PALADIN", role = "MELEE", group = "HOLYRET" } }, best = { CASTER = true } },       -- poder con hechizos
     SAGES_TEA         = { id = 249870, roles = { HEALER = true }, best = { HEALER = true } },      -- sanación
     SOARING_PAMPLONA  = { id = 250066, roles = { CASTER = true, HEALER = true } },                 -- intelecto
     BAT_HACHEE        = { id = 250067, roles = { CASTER = true, HEALER = true } },                 -- intelecto
@@ -214,6 +214,11 @@ EB.GROUPS = {
     { key = "CRIT",        items = { I.MONGOOSE, I.GRIZZLY, I.FEROCITY, I.OWL, I.SAGES, I.WHALE }, note = true },
     -- (melee: en el panel de banda solo informa; RankedBoost no la pone entre las imprescindibles)
     { key = "ATTACKPOWER", raidOptionalFor = { MELEE = true }, items = { I.JUJU_MIGHT, I.WINTERFALL, I.DISTILLED_FW } },
+    -- Paladín Reprensión: daño Sagrado (no está en la lista de RankedBoost; a petición de un
+    -- usuario). Opcional: apagada hasta activarla en Opciones > Filas. `dev`: aún solo en la
+    -- copia de desarrollo (EB.devBuild), para probarla antes de publicarla
+    { key = "HOLYRET",     dev = true, classes = { PALADIN = true }, optInFor = { MELEE = true }, noKit = true,
+      items = { I.HOLY_POWER, I.LOBSTER_STEW, I.BAKED_SALMON } },
     { key = "SPELLPOWER",  raidOptionalFor = { TANK = true }, items = { I.GREATER_ARCANE } },
     { key = "HEALING",     items = { I.GREATER_CLERIC }, note = true },
     { key = "INTELLECT",   items = { I.GREATER_INTELLECT }, note = true, classBuff = true,
@@ -319,7 +324,7 @@ EB.KITS = {
 -- solo salen los objetos de su rol y clase; una fila sin ninguno no sale).
 EB.ROLE_GROUPS = {
     TANK   = { MAXHEALTH = true, ARMOR = true, SPELLPOWER = true, SCHOOLPOWER = true, STRENGTH = true, AGILITY = true, ATTACKPOWER = true, HEALTHREGEN = true, ARTHAS = true },
-    MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true },
+    MELEE  = { STRENGTH = true, AGILITY = true, CRIT = true, ATTACKPOWER = true, HOLYRET = true },
     RANGED = { AGILITY = true, CRIT = true, ATTACKPOWER = true, INTELLECT = true, MANAREGEN = true },
     CASTER = { SPELLPOWER = true, SCHOOLPOWER = true, CRIT = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true },
     HEALER = { HEALING = true, SCHOOLPOWER = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true, CRIT = true },
@@ -364,7 +369,7 @@ EB.EXTRA_ICONS = { DRUID = { TANK = "Ability_Racial_BearForm" } }
 -- Escuelas de cada especialización: deciden qué elixires de poder de escuela salen
 -- (un objeto con `schools` solo sale si la especialización tiene alguna de ellas).
 EB.CLASS_SCHOOLS = {
-    PALADIN = { { HOLY = true }, { HOLY = true }, {} },
+    PALADIN = { { HOLY = true }, { HOLY = true }, { HOLY = true } },   -- (Reprensión: solo para la fila HOLYRET)
     PRIEST  = { {}, { HOLY = true }, { SHADOW = true } },
     SHAMAN  = { { NATURE = true }, {}, {} },   -- (RankedBoost: Nature Power)
     MAGE    = { { ARCANE = true }, { FIRE = true }, { FROST = true } },

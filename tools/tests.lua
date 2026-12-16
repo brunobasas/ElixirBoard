@@ -523,7 +523,7 @@ test("RankedBoost por especialización: qué filas de rol salen", function()
         table.sort(set); return table.concat(set, " ")
     end
     eq(keys("WARRIOR", 1, "MELEE"), "ATTACKPOWER STRENGTH", "guerrero")
-    eq(keys("PALADIN", 3, "MELEE"), "ATTACKPOWER STRENGTH", "retri")
+    eq(keys("PALADIN", 3, "MELEE"), "ATTACKPOWER HOLYRET STRENGTH", "retri (daño Sagrado: opcional en VisibleGroups)")
     eq(keys("SHAMAN", 2, "MELEE"), "ATTACKPOWER STRENGTH", "mejora")
     eq(keys("DRUID", 2, "MELEE"), "ATTACKPOWER STRENGTH", "feral gato")
     eq(keys("ROGUE", 1, "MELEE"), "AGILITY ATTACKPOWER", "pícaro")
@@ -1124,5 +1124,23 @@ test("RankedBoost: elemental solo Nature, brujos solo Shadow, gato sin Mighty Ra
     eq(EB.ItemFits(I.MIGHTY_RAGE, EB.Spec("DRUID", 2)), false)
     eq(EB.ItemFits(I.MIGHTY_RAGE, EB.Spec("WARRIOR", 2)), true)
 end)
+test("Reprensión: fila opcional de daño Sagrado (Holy Power y comida de poder con hechizos)", function()
+    local G; for _, g in ipairs(EB.GROUPS) do if g.key == "HOLYRET" then G = g end end
+    eq(EB.IsOptIn(G, "MELEE"), true, "apagada por defecto")
+    local ret = EB.Spec("PALADIN", 3)
+    local row = Row(EB.BuildBoard(State(), { HOLYRET = true, FOOD = true }, ret), "HOLYRET")
+    eq(row ~= nil, true); eq(row.cells[1].item, I.HOLY_POWER)
+    eq(Cell(row, I.LOBSTER_STEW) ~= nil, true)
+    -- la comida de poder con hechizos no sale en Comida del Reprensión
+    eq(Cell(Row(EB.BuildBoard(State(), { FOOD = true }, ret), "FOOD"), I.LOBSTER_STEW), nil)
+    -- sin activarla no sale; un guerrero no la tiene
+    eq(Row(EB.BuildBoard(State(), { FOOD = true }, ret), "HOLYRET"), nil)
+    eq(Row(EB.BuildBoard(State(), { HOLYRET = true }, EB.Spec("WARRIOR", 2)), "HOLYRET"), nil)
+    -- solo en la copia de desarrollo
+    EB.devBuild = nil
+    eq(Row(EB.BuildBoard(State(), { HOLYRET = true }, ret), "HOLYRET"), nil)
+    EB.devBuild = true
+end)
+
 
 return results

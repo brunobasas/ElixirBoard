@@ -192,8 +192,11 @@ local function BuildOptions(cat)
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
         local role = EB.CurrentRole()
+        local myClass = UnitClass and select(2, UnitClass("player"))
         for _, g in ipairs(EB.GROUPS) do
-            if EB.IsOptIn(g, role) then
+            if (g.classes and myClass and not g.classes[myClass]) or (g.dev and not EB.devBuild) then
+                -- (fila de otra clase: el daño Sagrado del paladín Reprensión)
+            elseif EB.IsOptIn(g, role) then
                 list[#list + 1] = { label = GroupLabel(g.key), small = true, desc = L.OPT_OPTIN,
                     get = function() return (DB().optIn or {})[g.key] end,
                     set = function(on) SetIn("optIn", g.key, on) end }

@@ -342,7 +342,7 @@ function EB.UsesMana(spec)
 end
 
 -- ¿Sale este objeto para esta especialización? (sin `spec`: todos)
-function EB.ItemFits(item, spec)
+function EB.ItemFits(item, spec, groupKey)
     if not spec then return true end
     if item.boss and not spec.showBoss then return false end
     if item.engineer and not spec.engineer then return false end
@@ -350,7 +350,7 @@ function EB.ItemFits(item, spec)
     if item.roles and not item.roles[spec.role] then
         local extra = false
         for _, a in ipairs(item.alsoFor or {}) do
-            if a.class == spec.class and a.role == spec.role then extra = true end
+            if a.class == spec.class and a.role == spec.role and (not a.group or a.group == groupKey) then extra = true end
         end
         if not extra then return false end
     end
@@ -372,6 +372,7 @@ end
 function EB.GroupFits(g, spec)
     if not spec then return true end
     if g.needsOffHand and not spec.offHand then return false end
+    if g.dev and not EB.devBuild then return false end
     if g.classes and not g.classes[spec.class] then return false end
     if g.noClasses and g.noClasses[spec.class] then return false end
     return true
@@ -456,7 +457,7 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
             local anyFits = false
             local mine, dupFits = {}, false
             for _, item in ipairs(ordered) do
-                local fits = EB.ItemFits(item, fitSpec)
+                local fits = EB.ItemFits(item, fitSpec, g.key)
                 local dup = shownIn[item] and not g.weapon   -- (cada mano es un hueco aparte)
                 if fits and dup then dupFits = true end
                 if fits and not dup then
