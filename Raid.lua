@@ -606,7 +606,14 @@ local function Short(name)
 end
 EB.ShortName = Short
 
+-- Canal del grupo: el de tu banda o grupo de siempre (RAID / PARTY) y, si solo estás en
+-- un grupo de instancia (buscador), INSTANCE_CHAT: ahí RAID y PARTY no llegan
 local function Channel()
+    local home = rawget(_G, "LE_PARTY_CATEGORY_HOME") or 1
+    local inst = rawget(_G, "LE_PARTY_CATEGORY_INSTANCE") or 2
+    if IsInRaid and IsInRaid(home) then return "RAID" end
+    if IsInGroup and IsInGroup(home) then return "PARTY" end
+    if inst and IsInGroup and IsInGroup(inst) then return "INSTANCE_CHAT" end
     if IsInRaid and IsInRaid() then return "RAID" end
     if IsInGroup and IsInGroup() then return "PARTY" end
 end
@@ -631,12 +638,36 @@ end
 
 -- Para /eb debug: qué se manda y de quién llega (¿hay más gente con el addon?)
 EB.commStats = { sent = 0, got = {}, gotCount = 0 }
+local function RegisterPrefix()
+    if not (C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix) then return end
+    if C_ChatInfo.IsAddonMessagePrefixRegistered and C_ChatInfo.IsAddonMessagePrefixRegistered(EB.COMM_PREFIX) then return end
+    local ok, result = pcall(C_ChatInfo.RegisterAddonMessagePrefix, EB.COMM_PREFIX)
+    EB.commStats.registered = ok and tostring(result) or ("error: " .. tostring(result))
+end
+EB.RegisterCommPrefix = RegisterPrefix
+
+-- ¿Ha ido bien el envío? (según el cliente: true/nil, o 0 = Success en Enum.SendAddonMessageResult)
+local function SendOk(ok, result)
+    if not ok then return false end
+    return result == nil or result == true or result == 0
+end
+
+local retryPending = false
 local function Send(msg, channel)
     channel = channel or Channel()
     if not (channel and C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
+    RegisterPrefix()   -- (por si otro addon o una recarga lo dejó sin registrar)
     local ok, result = pcall(C_ChatInfo.SendAddonMessage, EB.COMM_PREFIX, msg, channel)
     EB.commStats.sent = EB.commStats.sent + 1
-    EB.commStats.lastResult = ok and tostring(result) or ("error: " .. tostring(result))
+    EB.commStats.lastResult = (ok and tostring(result) or ("error: " .. tostring(result))) .. " " .. channel
+    -- Si el cliente lo frena (demasiados mensajes seguidos), se reintenta una vez un poco después
+    if not SendOk(ok, result) and not retryPending and C_Timer then
+        retryPending = true
+        C_Timer.After(3, function()
+            retryPending = false
+            pcall(C_ChatInfo.SendAddonMessage, EB.COMM_PREFIX, msg, Channel() or channel)
+        end)
+    end
 end
 
 -- Mandar mi estado: siempre que lleves el addon (sin opción: así el líder puede contar con
@@ -788,15 +819,14 @@ function EB.RequestRaidRefresh()
 end
 
 local comm = CreateFrame("Frame")
-if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
-    local ok, result = pcall(C_ChatInfo.RegisterAddonMessagePrefix, EB.COMM_PREFIX)
-    EB.commStats.registered = ok and tostring(result) or ("error: " .. tostring(result))
-end
+RegisterPrefix()
 comm:RegisterEvent("CHAT_MSG_ADDON")
 comm:RegisterEvent("READY_CHECK")
 comm:RegisterEvent("PLAYER_REGEN_ENABLED")
 comm:RegisterEvent("GROUP_ROSTER_UPDATE")
 pcall(comm.RegisterEvent, comm, "PARTY_LEADER_CHANGED")
+pcall(comm.RegisterEvent, comm, "GROUP_JOINED")
+comm:RegisterEvent("PLAYER_ENTERING_WORLD")
 comm:SetScript("OnEvent", function(_, event, prefix, msg, _, sender)
     if event == "CHAT_MSG_ADDON" then
         if prefix ~= EB.COMM_PREFIX then return end
@@ -808,7 +838,8 @@ comm:SetScript("OnEvent", function(_, event, prefix, msg, _, sender)
         end
         if msg:sub(1, 1) == "Q" then
             -- (cada uno contesta con un pequeño retraso al azar: no todos a la vez)
-            C_Timer.After(math.random() * 2, function() EB.ShareStatus() end)
+            -- (forzado: si acabas de mandarlo por otra cosa, el que pregunta igual lo necesita)
+            C_Timer.After(math.random() * 2, function() EB.ShareStatus(true) end)
         elseif msg:sub(1, 1) == "S" then
             local data = EB.DecodeStatus(msg)
             if data and name then
@@ -827,6 +858,13 @@ comm:SetScript("OnEvent", function(_, event, prefix, msg, _, sender)
         if sharePending then sharePending = false EB.ShareStatus(true) end
         if EB.PaintRaidButton then EB.PaintRaidButton() end
         EB.RequestRaidRefresh()
+    elseif event == "GROUP_JOINED" or event == "PLAYER_ENTERING_WORLD" then
+        -- Al entrar en un grupo, o al entrar al juego / a una instancia ya en grupo: mando mi
+        -- estado sin esperar a que alguien abra el panel (un poco después y al azar)
+        RegisterPrefix()
+        if IsInGroup and IsInGroup() and C_Timer then
+            C_Timer.After(5 + math.random() * 5, function() EB.ShareStatus() end)
+        end
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
         -- (en combate nada: se pone al día al salir)
         if InCombat() then return end

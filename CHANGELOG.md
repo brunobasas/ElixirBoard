@@ -4,6 +4,7 @@
 
 - Raid panel: a player with everything now shows "Has everything" in their name tooltip (it wrongly said "Everyone has their buffs.").
 - Raid panel: players with ElixirBoard on another realm are now recognised. `/eb debug` also shows the addon messages sent and who they came from.
+- Raid panel, sharing between players: your status is now also sent when you join a group and when you log in or zone in while in one, not only on ready check or when someone opens the panel. Replies to the leader's refresh are no longer skipped if you had just sent it, a message the game holds back is retried once, the addon channel is registered again before sending if needed, and groups from the instance finder use the instance channel. Everyone in the raid needs 1.2.3 or later for this to help; versions before 1.1.0 don't share anything.
 
 ## 1.2.2
 
