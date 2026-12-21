@@ -679,7 +679,12 @@ function EB.ShareStatus(force)
     if not force and now - lastSent < 5 then return end
     lastSent = now
     local ok, msg = pcall(EB.MyStatus)
-    if ok and msg then Send(msg) end
+    if ok and msg then Send(msg)
+    else
+        -- (si falla al montar mi estado no se manda nada: que /eb debug lo diga)
+        EB.lastError = "MyStatus: " .. tostring(msg)
+        EB.commStats.statusError = EB.lastError
+    end
 end
 
 -- Pedir a la banda su estado (al abrir el panel o al pulsar Actualizar)

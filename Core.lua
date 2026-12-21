@@ -834,6 +834,11 @@ function EB.Debug()
         table.sort(names)
         p("addon msgs: prefix", tostring(st.registered), "sent", st.sent, "last", tostring(st.lastResult),
           "from", st.gotCount .. ":", table.concat(names, " "))
+        -- (de quién tengo estado guardado, que es lo que usa el panel de banda)
+        local data = {}
+        for name in pairs(EB.raidData or {}) do data[#data + 1] = name end
+        table.sort(data)
+        p("raid data", #data .. ":", table.concat(data, " "), "channel", tostring(EB.RaidChannel and EB.RaidChannel()))
     end
     if EB.lastError then p("|cffff4444error|r", EB.lastError) end
 end
