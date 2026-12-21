@@ -55,13 +55,6 @@ local function SetFlag(key, on)
     if EB.Refresh then EB.Refresh() end
 end
 
-local function SetIn(tableKey, group, on)
-    local db = DB()
-    db[tableKey] = db[tableKey] or {}
-    db[tableKey][group] = on and true or nil
-    if EB.Refresh then EB.Refresh() end
-end
-
 
 
 ---------------------------------------------------------------------------
@@ -71,20 +64,6 @@ end
 local SCALE_STEPS = { 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5 }
 local ALPHA_STEPS = { 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1 }
 
-local function GroupLabel(key)
-    -- (poder de escuela: con el nombre del elixir de tu especialización, como en el panel)
-    if key == "SCHOOLPOWER" and EB.FilterSpec then
-        local spec = EB.FilterSpec()
-        for _, g in ipairs(EB.GROUPS) do
-            if g.key == key then
-                for _, item in ipairs(g.items) do
-                    if item.rowLabel and EB.ItemFits(item, spec) then return L["G_" .. item.rowLabel] end
-                end
-            end
-        end
-    end
-    return L["G_" .. key]
-end
 
 ---------------------------------------------------------------------------
 -- Requisitos de banda. Por especialización, qué filas exige el panel de
@@ -198,29 +177,12 @@ local function BuildOptions(cat)
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
-        -- (copia de desarrollo: las filas se eligen en la ventana Mi panel, por especialización)
-        if EB.devBuild and EB.OpenMyPanel then
-            list[#list + 1] = { kind = "segmented", label = L.OPT_MY_OPEN, desc = L.OPT_MY_DESC, segW = 90,
-                choices = { { "open", L.OPT_MY_OPEN_BTN } },
-                get = function() return nil end,
-                set = function() EB.OpenMyPanel() end }
-            return list
-        end
-        local role = EB.CurrentRole()
-        local myClass = UnitClass and select(2, UnitClass("player"))
-        for _, g in ipairs(EB.GROUPS) do
-            if (g.classes and myClass and not g.classes[myClass]) or (g.dev and not EB.devBuild) then
-                -- (fila de otra clase: el daño Sagrado del paladín Reprensión)
-            elseif EB.IsOptIn(g, role) then
-                list[#list + 1] = { label = GroupLabel(g.key), small = true, desc = L.OPT_OPTIN,
-                    get = function() return (DB().optIn or {})[g.key] end,
-                    set = function(on) SetIn("optIn", g.key, on) end }
-            else
-            list[#list + 1] = { label = GroupLabel(g.key), small = true,
-                get = function() return not (DB().hidden or {})[g.key] end,
-                set = function(on) SetIn("hidden", g.key, not on) end }
-            end
-        end
+        -- Qué filas y objetos salen se elige en la ventana Mi panel, por especialización
+        -- (lo que se marcó antes aquí, ElixirBoardCharDB.hidden / optIn, es su punto de partida)
+        list[#list + 1] = { kind = "segmented", label = L.OPT_MY_OPEN, desc = L.OPT_MY_DESC, segW = 90,
+            choices = { { "open", L.OPT_MY_OPEN_BTN } },
+            get = function() return nil end,
+            set = function() if EB.OpenMyPanel then EB.OpenMyPanel() end end }
     end
     return list
 end

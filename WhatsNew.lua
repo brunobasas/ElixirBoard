@@ -18,6 +18,15 @@ local MEDIA = "Interface\\AddOns\\ElixirBoard\\Media\\"
 -- `image`: { file, w, h } la textura (lienzo de 1024x512) y el tamaño útil dentro de él
 EB.WHATS_NEW = {
     {
+        version = "1.2.3",
+        title = "WN_123_TITLE",
+        items = {
+            { icon = "Interface\\WorldMap\\Gear_64.png", coords = { 0, 0.5, 0, 0.5 }, gold = true, text = "WN_123_1" },
+            { icon = "Interface\\Buttons\\UI-GroupLoot-Pass-Up", text = "WN_123_2" },
+            { icon = "Interface\\Icons\\INV_Potion_61", text = "WN_123_3" },
+        },
+    },
+    {
         version = "1.2.0",
         title = "WN_120_TITLE",
         image = { file = MEDIA .. "whatsnew_reqs", w = 648, h = 512 },

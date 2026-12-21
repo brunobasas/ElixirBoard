@@ -3,7 +3,7 @@
 -- Se parece al panel del addon: una fila por grupo con sus iconos. Arriba, las clases y las
 -- especializaciones. Icono con marco verde = vale; clic = deja de valer (gris) y al revés.
 -- La marca a la izquierda de cada fila cambia Exigida → Info → No.
--- Pestaña «Mi panel» (copia de desarrollo de momento): lo mismo para tu propio panel, solo tu
+-- Pestaña «Mi panel»: lo mismo para tu propio panel, solo tu
 -- clase; la marca enciende o apaga la fila y el clic en un icono lo quita de tu panel
 -- (ElixirBoardCharDB.myRules, ver Core.lua). No cambia el check de banda de nadie.
 -- Solo cambia el check de banda en este PC (ElixirBoardDB.raidRules, ver Raid.lua).
@@ -27,7 +27,7 @@ local selClass, selChoice
 local tab = "raid"
 local saved = {}
 local function MyClass() local _, c = UnitClass("player") return EB.CLASS_TREES[c] and c or "WARRIOR" end
-local function MyTabAllowed() return EB.devBuild == true end
+local function MyTabAllowed() return true end   -- (publicada en 1.2.3)
 -- Tamaño fijo (no cambia al cambiar de clase): el ancho de la especialización con más
 -- iconos en una fila, calculado al abrir la primera vez; el alto, fijo, con barra de scroll
 local WIN_H, LIST_TOP, FOOT_H = 600, 182, 40

@@ -2,11 +2,12 @@
 
 ## 1.2.3
 
+- **New: My panel, your own panel per spec.** Options > Rows > Customize my panel (or `/eb mypanel`) opens My panel: your class and specs, each row with its items, like the raid requirements window. Click an item to hide it from your panel and from the Auctionator list; the mark on the left turns a whole row on or off. Items the addon knows but your spec doesn't use show greyed at the end of each row, and rows of other roles under "Other rows": click one to add it (only what you can actually use: no other class's items, wrong weapon type or mana items without mana). Every spec keeps its own setup, your old Options > Rows choices are the starting point, and an item still never shows in two rows. It only changes your panel, never the raid leader's check. A "What's new" window introduces it.
 - **New option: Show only in raids.** Options > General: the panel only shows while you're in a raid group or inside a raid; elsewhere it stays out of the way, and you can still open it with the minimap button or `/eb`. Off by default.
 - **Options window: visible scrollbar.** Pages that don't fit now show a thin scrollbar on the right (you can drag it) and an arrow at the bottom while there's more below, so it's clear you can scroll down to see every option.
 - **Options > General reordered:** when it shows first (only in raids, hide in combat), then how it looks (layout, collapse, spec selector, lock, size, opacity), then what it shows (countdown, hide what you don't carry), then the rest.
 - Raid panel: a player with everything now shows "Has everything" in their name tooltip (it wrongly said "Everyone has their buffs.").
-- Raid panel: players with ElixirBoard on another realm are now recognised. `/eb debug` also shows the addon messages sent and who they came from.
+- Raid panel: players with ElixirBoard on another realm are now recognised. `/eb debug` also shows the addon messages sent and who they came from, who you hold a status for and which group channel is used; if building your own status fails, it now says so instead of silently sending nothing.
 - Raid panel, sharing between players: your status is now also sent when you join a group and when you log in or zone in while in one, not only on ready check or when someone opens the panel. Replies to the leader's refresh are no longer skipped if you had just sent it, a message the game holds back is retried once, the addon channel is registered again before sending if needed, and groups from the instance finder use the instance channel. Everyone in the raid needs 1.2.3 or later for this to help; versions before 1.1.0 don't share anything.
 
 ## 1.2.2
