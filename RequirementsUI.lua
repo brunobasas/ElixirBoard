@@ -3,6 +3,9 @@
 -- Se parece al panel del addon: una fila por grupo con sus iconos. Arriba, las clases y las
 -- especializaciones. Icono con marco verde = vale; clic = deja de valer (gris) y al revés.
 -- La marca a la izquierda de cada fila cambia Exigida → Info → No.
+-- Pestaña «Mi panel» (copia de desarrollo de momento): lo mismo para tu propio panel, solo tu
+-- clase; la marca enciende o apaga la fila y el clic en un icono lo quita de tu panel
+-- (ElixirBoardCharDB.myRules, ver Core.lua). No cambia el check de banda de nadie.
 -- Solo cambia el check de banda en este PC (ElixirBoardDB.raidRules, ver Raid.lua).
 local _, EB = ...
 local L = EB.L
@@ -20,6 +23,11 @@ local MODE_TEX = {
 }
 
 local selClass, selChoice
+-- Pestaña: "raid" (requisitos de banda) o "mine" (Mi panel). Cada una recuerda lo elegido.
+local tab = "raid"
+local saved = {}
+local function MyClass() local _, c = UnitClass("player") return EB.CLASS_TREES[c] and c or "WARRIOR" end
+local function MyTabAllowed() return EB.devBuild == true end
 -- Tamaño fijo (no cambia al cambiar de clase): el ancho de la especialización con más
 -- iconos en una fila, calculado al abrir la primera vez; el alto, fijo, con barra de scroll
 local WIN_H, LIST_TOP, FOOT_H = 600, 182, 40
@@ -167,7 +175,11 @@ local rowFrames = {}
 local function CellOnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.itemId) else GameTooltip:AddLine("item:" .. self.itemId) end
-    if self.weapon then
+    if tab == "mine" then
+        if self.mode ~= "off" then
+            GameTooltip:AddLine(self.accepted and L.MY_ITEM_ON or L.MY_ITEM_OFF, self.accepted and 0.4 or 1, self.accepted and 1 or 0.4, 0.4, true)
+        end
+    elseif self.weapon then
         GameTooltip:AddLine(L.OPT_REQ_WEAPON, 0.6, 0.6, 0.6, true)
     elseif self.mode ~= "off" then
         GameTooltip:AddLine(self.accepted and L.REQ_ITEM_ON or L.REQ_ITEM_OFF, self.accepted and 0.4 or 1, self.accepted and 1 or 0.4, 0.4, true)
@@ -186,6 +198,13 @@ local function GetCell(r, c)
     -- Verde atenuado: vale para el check
     cell.ok = Outline(cell, 0.25, 0.8, 0.25, 0.75, 2)
     cell:SetScript("OnClick", function(self)
+        if tab == "mine" then
+            if self.mode == "off" then return end
+            EB.SetMyItem(selChoice, self.rowKey, self.itemId, not self.accepted)
+            EB.RefreshRequirements()
+            if GameTooltip:IsOwned(self) then CellOnEnter(self) end
+            return
+        end
         if self.weapon or self.mode == "off" then return end
         EB.SetRaidRuleItem(selClass, selChoice, self.rowKey, self.itemId, not self.accepted)
         EB.RefreshRequirements()
@@ -210,6 +229,12 @@ local function GetRow(i)
     r.mark:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
     r.mark:SetScript("OnClick", function(self)
         local row = self:GetParent()
+        if tab == "mine" then
+            EB.SetMyRow(selClass, selChoice, row.group, row.role, row.mode == "off")
+            EB.RefreshRequirements()
+            if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
+            return
+        end
         EB.SetRaidRowMode(selClass, selChoice, row.group, row.role, MODE_NEXT[row.mode])
         EB.RefreshRequirements()
         if EB.RefreshRaid then EB.RefreshRaid() end
@@ -217,6 +242,11 @@ local function GetRow(i)
     end)
     r.mark:SetScript("OnEnter", function(self)
         local mode = self:GetParent().mode
+        if tab == "mine" then
+            local on = mode ~= "off"
+            Tip(self, on and L.MY_ROW_ON or L.MY_ROW_OFF, (self:GetParent().optIn and (L.MY_ROW_EXTRA .. "\n") or "") .. L.REQ_MODE_CLICK)
+            return
+        end
         Tip(self, L["OPT_REQ_" .. mode:upper()], L["OPT_REQ_" .. mode:upper() .. "_TIP"] .. "\n" .. L.REQ_MODE_CLICK)
     end)
     r.mark:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -233,6 +263,7 @@ local resetBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 resetBtn:SetSize(130, 22)
 resetBtn:SetText(L.OPT_REQ_RESET_BTN)
 resetBtn:SetScript("OnClick", function()
+    if tab == "mine" then EB.ResetMyRule(selChoice) EB.RefreshRequirements() return end
     EB.ResetRaidRule(selClass, selChoice)
     EB.RefreshRequirements()
     if EB.RefreshRaid then EB.RefreshRaid() end
@@ -274,6 +305,54 @@ function EB.RequirementRows(classFile, choice)
     return rows, spec, rule
 end
 
+-- Filas de tu clase en esa especialización para la pestaña Mi panel: todas las de su rol,
+-- también las apagadas y las opcionales, con todos sus objetos (los quitados, en gris).
+-- Cada objeto, en su primera fila, como en el panel.
+function EB.MyPanelRows(classFile, choice)
+    local spec = EB.SpecFromChoice(classFile, choice)
+    if not spec then return {} end
+    -- (si es la especialización que llevas, con tus armas de verdad: mano izquierda, tipo)
+    local cur = EB.CurrentChoice and EB.CurrentChoice()
+    local real = cur and cur.key == choice and EB.FilterSpec and EB.FilterSpec()
+    if real then spec = real
+    else spec.offHand = (classFile == "WARRIOR" or classFile == "ROGUE") and (spec.role == "MELEE" or spec.role == "TANK") end
+    local none = function() return nil end
+    local state = { count = function() return 0 end, itemSpell = none, spellName = none,
+        itemName = EB.API_ItemName or none, auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
+    local all = {}
+    for k in pairs(EB.ROLE_GROUPS[spec.role] or {}) do all[k] = true end
+    return EB.BuildBoard(state, all, spec), spec, EB.MyRule(choice)
+end
+
+-- Cambiar de pestaña (cada una recuerda su clase y especialización)
+local tabButtons = {}
+function EB.ReqSetTab(t)
+    if t == "mine" and not MyTabAllowed() then t = "raid" end
+    if t ~= tab then
+        saved[tab] = { selClass, selChoice }
+        tab = t
+        local s2 = saved[t]
+        selClass, selChoice = s2 and s2[1], s2 and s2[2]
+    end
+    if tab == "mine" then
+        selClass = MyClass()
+        if not selChoice then local cur = EB.CurrentChoice() selChoice = cur and cur.key or "1" end
+    end
+end
+for i, t in ipairs({ "mine", "raid" }) do
+    local b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    b:SetSize(110, 20)
+    b:SetText(t == "mine" and L.MY_TAB or L.REQ_TAB)
+    b:SetPoint("TOPRIGHT", -30 - (2 - i) * 114, -6)
+    b.tab = t
+    b:SetScript("OnClick", function(self)
+        EB.ReqSetTab(self.tab)
+        EB.RefreshRequirements()
+        EB.ReqScrollTop()
+    end)
+    tabButtons[i] = b
+end
+
 function EB.ReqScrollTop() scroll:SetVerticalScroll(0) end
 
 -- El ancho que cabe todo: la fila con más iconos de cualquier especialización
@@ -286,6 +365,14 @@ local function FixedWidth()
             end
         end
     end
+    -- (Mi panel enseña también las filas apagadas y los extras de tu clase)
+    if MyTabAllowed() then
+        for _, c in ipairs(EB.SpecChoices(MyClass())) do
+            for _, row in ipairs((EB.MyPanelRows(MyClass(), c.key))) do
+                cells = math.max(cells, #row.cells)
+            end
+        end
+    end
     return math.max(440, PAD * 2 + MARK_W + LABEL_W + cells * (ICON + GAP) + 30)
 end
 
@@ -294,7 +381,20 @@ function EB.RefreshRequirements()
     fixedW = fixedW or FixedWidth()
     frame:SetSize(fixedW, WIN_H)
     EB.ApplyBgAlpha(frame)   -- (la misma opacidad que el panel: Opciones > General)
-    for _, b in ipairs(classButtons) do PaintSelected(b, b.classFile == selClass) end
+    if tab == "mine" and not MyTabAllowed() then EB.ReqSetTab("raid") end
+    local mine = tab == "mine"
+    for _, b in ipairs(tabButtons) do
+        b:SetShown(MyTabAllowed())
+        if b.tab == tab then b:Disable() b:LockHighlight() else b:Enable() b:UnlockHighlight() end
+    end
+    frame.title:SetText(mine and L.MY_TITLE or L.REQ_TITLE)
+    -- (Mi panel: solo tu clase, así que sin la fila de clases y todo más arriba)
+    local top = mine and -52 or 0
+    frame.classLabel:SetShown(not mine)
+    for _, b in ipairs(classButtons) do PaintSelected(b, b.classFile == selClass) b:SetShown(not mine) end
+    frame.specLabel:SetPoint("TOPLEFT", PAD, -86 - top)
+    frame.hint:SetPoint("TOPLEFT", PAD, -136 - top)
+    scroll:SetPoint("TOPLEFT", PAD, -LIST_TOP - top)
     -- Especializaciones
     local choices = EB.SpecChoices(selClass)
     local found = false
@@ -305,27 +405,34 @@ function EB.RefreshRequirements()
     for i, c in ipairs(choices) do
         local b = SpecButton(i)
         b.key, b.name = c.key, EB.ChoiceName(c)
-        b.changed = EB.HasRaidRule(selClass, c.key)
+        if mine then b.changed = EB.HasMyRule(c.key) else b.changed = EB.HasRaidRule(selClass, c.key) end
         b.icon:SetTexture(EB.ChoiceIcon(c))
         b.mark:SetText(b.changed and "|cffffd100*|r" or "")
         b.text:SetText(b.name)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", x, -100)
+        b:SetPoint("TOPLEFT", x, -100 - top)
         PaintSelected(b, c.key == selChoice)
         b:Show() b.text:Show()
         x = x + SPEC_SIZE + 4 + (tonumber(b.text:GetStringWidth()) or 60) + 14
     end
     frame.hint:SetWidth(fixedW - PAD * 2)
-    frame.hint:SetText(L.REQ_HINT)
+    frame.hint:SetText(mine and L.MY_HINT or L.REQ_HINT)
     -- Filas
-    local rows, spec, rule = EB.RequirementRows(selClass, selChoice)
+    local rows, spec, rule
+    if mine then rows, spec, rule = EB.MyPanelRows(selClass, selChoice)
+    else rows, spec, rule = EB.RequirementRows(selClass, selChoice) end
     for _, r in ipairs(rowFrames) do r:Hide() end
     local y = 0
     local role = spec and spec.role   -- (sin especialización no hay filas)
     for i, row in ipairs(rows) do
         local r = GetRow(i)
         r.group, r.role = row.group, role
-        r.mode = EB.RaidRowMode(rule, row.group, role)
+        if mine then
+            r.mode = EB.MyRowShown(rule, row.group, role) and "req" or "off"
+            r.optIn = EB.IsOptIn(row.group, role)
+        else
+            r.mode = EB.RaidRowMode(rule, row.group, role)
+        end
         r.mark.tex:SetTexture(MODE_TEX[r.mode])
         r.label:SetText(L["G_" .. (row.label or row.key)])
         if r.mode == "req" then r.label:SetTextColor(1, 1, 1)
@@ -336,8 +443,9 @@ function EB.RefreshRequirements()
             local cell = GetCell(r, c)
             local id = rc.item.id
             cell.itemId, cell.rowKey, cell.mode = id, row.key, r.mode
-            cell.weapon = row.group.weapon and true or nil
-            cell.accepted = EB.RaidRuleAccepts(rule, row.key, id) and EB.RaidItemAccepted(id)
+            cell.weapon = (not mine) and row.group.weapon and true or nil
+            if mine then cell.accepted = EB.MyItemShown(rule, row.key, id)
+            else cell.accepted = EB.RaidRuleAccepts(rule, row.key, id) and EB.RaidItemAccepted(id) end
             cell.icon:SetTexture(EB.API_ItemIcon(id) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local on = r.mode ~= "off" and (cell.accepted or cell.weapon)
             cell.icon:SetDesaturated(not on)
@@ -354,12 +462,13 @@ function EB.RefreshRequirements()
         y = y - ICON - ROW_GAP
     end
     content:SetSize(fixedW - PAD - 30, math.max(1, -y))
-    frame.foot:SetText(L.REQ_FOOT)
+    frame.foot:SetText(mine and L.MY_FOOT or L.REQ_FOOT)
     frame.foot:SetWidth(fixedW - PAD * 2 - 140)
 end
 
 -- Abrir la ventana (desde Opciones > Requisitos, el panel de banda o /eb requisitos)
 function EB.OpenRequirements(classFile, choice)
+    EB.ReqSetTab("raid")
     if classFile then selClass, selChoice = classFile, choice end
     if not selClass then
         local _, mine = UnitClass("player")
@@ -369,6 +478,16 @@ function EB.OpenRequirements(classFile, choice)
     end
     frame:Show()
     EB.RefreshRequirements()
+end
+-- Mi panel (Opciones > Filas, /eb mipanel): tu clase, en la especialización que llevas
+function EB.OpenMyPanel()
+    if not MyTabAllowed() then return EB.OpenRequirements() end
+    EB.ReqSetTab("mine")
+    local cur = EB.CurrentChoice()
+    if cur then selChoice = cur.key end
+    frame:Show()
+    EB.RefreshRequirements()
+    EB.ReqScrollTop()
 end
 function EB.ToggleRequirements()
     if frame:IsShown() then frame:Hide() else EB.OpenRequirements() end

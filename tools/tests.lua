@@ -1157,4 +1157,53 @@ test("banda: resumen de lo que falta, por columna y solo lo obligatorio", functi
 end)
 
 
+test("mi panel: un objeto quitado no sale en ninguna fila y la fila sigue con los demás", function()
+    local rogue = EB.Spec("ROGUE", 1)
+    local rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rogue)
+    local agi = Row(rows, "AGILITY")
+    assert(Cell(agi, I.MONGOOSE), "Mongoose en Agilidad")
+    local n = #agi.cells
+    rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rogue, nil, { AGILITY = { [I.MONGOOSE.id] = true } })
+    for _, r in ipairs(rows) do eq(Cell(r, I.MONGOOSE), nil, r.key) end
+    eq(#Row(rows, "AGILITY").cells, n - 1)
+    -- si lo llevas puesto, la fila sigue con ✓
+    rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), EB.ROLE_GROUPS.MELEE, rogue, nil, { AGILITY = { [I.MONGOOSE.id] = true } })
+    eq(Row(rows, "AGILITY").status, "active")
+    -- todos quitados: la fila no sale
+    local all = {}
+    for _, c in ipairs(agi.cells) do all[c.item.id] = true end
+    eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rogue, nil, { AGILITY = all }), "AGILITY"), nil)
+end)
+
+test("mi panel: filas por especialización, lo de Opciones > Filas es lo de por defecto", function()
+    local old = ElixirBoardCharDB
+    ElixirBoardCharDB = { specChoice = "1", hidden = { FOOD = true } }
+    local food, zanza
+    for _, g in ipairs(EB.GROUPS) do if g.key == "FOOD" then food = g end if g.key == "ZANZA" then zanza = g end end
+    eq(EB.VisibleGroups().FOOD, nil)
+    EB.SetMyRow("MAGE", "1", food, "CASTER", true)
+    eq(EB.VisibleGroups().FOOD, true)
+    -- otra especialización no cambia
+    ElixirBoardCharDB.specChoice = "2"
+    eq(EB.VisibleGroups().FOOD, nil)
+    ElixirBoardCharDB.specChoice = "1"
+    -- volver a lo de por defecto no guarda nada
+    EB.SetMyRow("MAGE", "1", food, "CASTER", false)
+    eq(ElixirBoardCharDB.myRules, nil)
+    -- extras: apagados por defecto, se pueden encender
+    if zanza and EB.ROLE_GROUPS.CASTER[zanza.key] then
+        eq(EB.VisibleGroups().ZANZA, nil)
+        EB.SetMyRow("MAGE", "1", zanza, "CASTER", true)
+        eq(EB.VisibleGroups().ZANZA, true)
+    end
+    -- objetos: por especialización
+    EB.SetMyItem("1", "FLASK", 13512, false)
+    eq(EB.MyItemsOff().FLASK[13512], true)
+    EB.SetMyItem("1", "FLASK", 13512, true)
+    eq(EB.MyItemsOff(), nil)
+    EB.ResetMyRule("1")
+    eq(ElixirBoardCharDB.myRules, nil)
+    ElixirBoardCharDB = old
+end)
+
 return results

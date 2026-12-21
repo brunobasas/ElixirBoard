@@ -387,7 +387,9 @@ end
 local WEAPON_GROUPS = {}
 for _, g in ipairs(EB.GROUPS) do if g.weapon then WEAPON_GROUPS[g.key] = true end end
 
-function EB.BuildBoard(state, visible, spec, hideMissing)
+-- `itemsOff`: lo que quitaste de tu panel (Mi panel), por fila: { KEY = { [id] = true } }.
+-- Un objeto quitado no sale en ninguna fila (tampoco salta a la siguiente en la que encaja).
+function EB.BuildBoard(state, visible, spec, hideMissing, itemsOff)
     local occ = EB.Occupants(state)
     local rows = {}
     -- Un objeto solo sale en una fila: la primera en la que encaja (el Mongoose, que ocupa
@@ -455,14 +457,16 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
                 end
             end
             local anyFits = false
-            local mine, dupFits = {}, false
+            local mine, shown, dupFits = {}, {}, false
             for _, item in ipairs(ordered) do
                 local fits = EB.ItemFits(item, fitSpec, g.key)
                 local dup = shownIn[item] and not g.weapon   -- (cada mano es un hueco aparte)
                 if fits and dup then dupFits = true end
-                if fits and not dup then
+                local off = fits and not dup and itemsOff and itemsOff[g.key] and itemsOff[g.key][item.id]
+                if fits and not dup then mine[#mine + 1] = item end
+                if fits and not dup and not off then
                     anyFits = true
-                    mine[#mine + 1] = item
+                    shown[#shown + 1] = item
                     local cell = { item = item, count = ItemCount(item, state), clashes = {} }
                     local seen = {}
                     for _, key in ipairs(item.groups) do
@@ -490,7 +494,8 @@ function EB.BuildBoard(state, visible, spec, hideMissing)
                 end
             end
             -- Poder de escuela: la fila se llama como su elixir («Shadow Power», «Firepower»...)
-            if mine[1] and mine[1].rowLabel then row.label = mine[1].rowLabel end
+            local named = shown[1] or mine[1]
+            if named and named.rowLabel then row.label = named.rowLabel end
             -- Pociones y piedras (`stock`): no hay buff que mirar, basta con llevar alguna: ✓
             if g.stock and row.status == "ready" then row.status = "active" end
             -- Lo ocupa un buff de clase (Intelecto Arcano, Espíritu Divino): ✓ con su icono
@@ -633,16 +638,91 @@ function EB.IsRaidOptional(g, role)
     return EB.IsOptIn(g, role) or (g.raidOptionalFor ~= nil and g.raidOptionalFor[role] == true)
 end
 
-function EB.VisibleGroups()
+---------------------------------------------------------------------------
+-- Mi panel: lo que cada jugador quita o pone en su propio panel, por especialización
+-- (ventana de Requisitos, pestaña «Mi panel»). Solo se puede quitar o encender lo que ya
+-- existe: nada nuevo entra en una fila, y un objeto sigue en una sola fila.
+-- ElixirBoardCharDB.myRules["<spec>"] = { rows = { KEY = true|false }, items = { KEY = { [id] = true } } }
+-- (spec como en el selector: "<árbol>" o "<árbol>:<rol>"). Sin cambios no se guarda nada.
+-- Lo de por defecto de una fila es lo de antes (Opciones > Filas, para todo el personaje):
+-- ElixirBoardCharDB.hidden y, en las opcionales, ElixirBoardCharDB.optIn.
+---------------------------------------------------------------------------
+function EB.MyRule(choice)
+    local rules = ElixirBoardCharDB and ElixirBoardCharDB.myRules
+    return rules and choice and rules[choice] or nil
+end
+function EB.MyRowDefault(g, role)
     local db = ElixirBoardCharDB or {}
+    if EB.IsOptIn(g, role) then return (db.optIn or {})[g.key] and true or false end
+    return not (db.hidden or {})[g.key]
+end
+function EB.MyRowShown(rule, g, role)
+    local v = rule and rule.rows and rule.rows[g.key]
+    if v == nil then return EB.MyRowDefault(g, role) end
+    return v
+end
+function EB.MyItemShown(rule, rowKey, id)
+    local off = rule and rule.items and rule.items[rowKey]
+    return not (off and off[id])
+end
+local function CleanMyRule(choice)
+    local rules = ElixirBoardCharDB and ElixirBoardCharDB.myRules
+    local rule = rules and rules[choice]
+    if rule then
+        for k, set in pairs(rule.items or {}) do if next(set) == nil then rule.items[k] = nil end end
+        if rule.items and next(rule.items) == nil then rule.items = nil end
+        if rule.rows and next(rule.rows) == nil then rule.rows = nil end
+        if next(rule) == nil then rules[choice] = nil end
+    end
+    if rules and next(rules) == nil then ElixirBoardCharDB.myRules = nil end
+    if EB.RequestRefresh then EB.RequestRefresh() end
+end
+local function MyRuleFor(choice)
+    ElixirBoardCharDB = ElixirBoardCharDB or {}
+    ElixirBoardCharDB.myRules = ElixirBoardCharDB.myRules or {}
+    local rule = ElixirBoardCharDB.myRules[choice] or {}
+    ElixirBoardCharDB.myRules[choice] = rule
+    return rule
+end
+function EB.SetMyRow(classFile, choice, g, role, on)
+    local rule = MyRuleFor(choice)
+    rule.rows = rule.rows or {}
+    if on == EB.MyRowDefault(g, role) then on = nil end
+    rule.rows[g.key] = on
+    -- (fila combinada, «Agilidad + 2% crítico»: manda también en la que va dentro)
+    if g.merge and g.merge.classes[classFile] then rule.rows[g.merge.key] = on end
+    CleanMyRule(choice)
+end
+function EB.SetMyItem(choice, rowKey, id, shown)
+    local rule = MyRuleFor(choice)
+    rule.items = rule.items or {}
+    rule.items[rowKey] = rule.items[rowKey] or {}
+    rule.items[rowKey][id] = (not shown) or nil
+    CleanMyRule(choice)
+end
+function EB.ResetMyRule(choice)
+    if ElixirBoardCharDB and ElixirBoardCharDB.myRules then ElixirBoardCharDB.myRules[choice] = nil end
+    CleanMyRule(choice)
+end
+function EB.HasMyRule(choice) return EB.MyRule(choice) ~= nil end
+-- Lo de la especialización que tienes ahora (la del selector del panel)
+function EB.CurrentMyRule()
+    local c = EB.CurrentChoice and EB.CurrentChoice()
+    return c and EB.MyRule(c.key) or nil
+end
+function EB.MyItemsOff()
+    local rule = EB.CurrentMyRule()
+    return rule and rule.items or nil
+end
+
+function EB.VisibleGroups()
     local role = EB.CurrentRole()
     local base = EB.ROLE_GROUPS[role]
-    local hidden = db.hidden or {}
+    local rule = EB.CurrentMyRule()
     local set = {}
     for _, g in ipairs(EB.GROUPS) do
-        -- (`optIn`: escondida salvo que la actives en las opciones, ElixirBoardCharDB.optIn)
-        local on
-        if EB.IsOptIn(g, role) then on = (db.optIn or {})[g.key] else on = not hidden[g.key] end
+        -- (`optIn`: escondida salvo que la actives, ElixirBoardCharDB.optIn o Mi panel)
+        local on = EB.MyRowShown(rule, g, role)
         if (not base or base[g.key]) and on then
             set[g.key] = true
         end
@@ -751,9 +831,9 @@ local SHOP_CALLER, SHOP_LIST = "ElixirBoard", "ElixirBoard"
 -- aún no existe ni situacionales) y sin repetir (la misma piedra en las dos manos).
 -- En las filas de llevar (pociones, runas: `stock`) entran todos los de tu rol, no solo
 -- el primero: en banda se lleva de vida, de maná y de daño a la vez.
-function EB.ShoppingNames(state, visible, spec)
+function EB.ShoppingNames(state, visible, spec, itemsOff)
     local names, seen = {}, {}
-    for _, row in ipairs(EB.BuildBoard(state, visible, spec)) do
+    for _, row in ipairs(EB.BuildBoard(state, visible, spec, nil, itemsOff)) do
         -- (el fijado con clic derecho manda: quien fija la Mongoose compra Mongoose)
         local cells, pin = row.cells, EB.PinOf and EB.PinOf(row.key)
         if pin and not row.group.stock then
@@ -791,7 +871,7 @@ function EB.Shop()
     local p = function(text) print("|cff66ccffElixirBoard|r " .. text) end
     local api = Auctionator()
     if not api then p(L.SHOP_NO_AUCTIONATOR) return end
-    local names = EB.ShoppingNames(EB.DefaultState(), EB.VisibleGroups(), EB.FilterSpec())
+    local names = EB.ShoppingNames(EB.DefaultState(), EB.VisibleGroups(), EB.FilterSpec(), EB.MyItemsOff())
     if #names == 0 then p(L.SHOP_NOTHING) return end
     local strings = {}
     for i, name in ipairs(names) do
@@ -943,6 +1023,8 @@ function EB.Slash(msg)
         return
     elseif (msg == "req" or msg == "requisitos") and EB.OpenRequirements then
         EB.OpenRequirements()
+    elseif (msg == "mypanel" or msg == "mipanel") and EB.OpenMyPanel then
+        EB.OpenMyPanel()
     elseif msg == "raid" or msg == "banda" then
         if EB.ShowRaid then EB.ShowRaid() end
         return

@@ -549,7 +549,7 @@ local function Refresh()
     EB.PaintRaidButton()
     PaintSpecButton()
 
-    local rows = EB.BuildBoard(state, EB.VisibleGroups(), EB.FilterSpec(), EB.HideMissing())
+    local rows = EB.BuildBoard(state, EB.VisibleGroups(), EB.FilterSpec(), EB.HideMissing(), EB.MyItemsOff())
     -- Modo prueba (Dev.lua, solo en la copia de desarrollo): un aviso naranja encima del panel
     if not frame.testBanner then
         frame.testBanner = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")

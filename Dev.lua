@@ -66,7 +66,7 @@ function EB.DefaultState()
     local auras = { byId = {}, byName = {} }
     local plain = { count = FakeCount, itemSpell = state.itemSpell, spellName = state.spellName,
         itemName = state.itemName, auras = { byId = {}, byName = {} }, weapon = {}, now = now }
-    local rows = EB.BuildBoard(plain, EB.VisibleGroups(), EB.FilterSpec(), nil)
+    local rows = EB.BuildBoard(plain, EB.VisibleGroups(), EB.FilterSpec(), nil, EB.MyItemsOff())
     -- Para que parezca real: el primero de cada fila lo llevas; de los demás, algunos no (en gris)
     local first = {}
     for _, row in ipairs(rows) do

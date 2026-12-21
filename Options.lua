@@ -198,6 +198,14 @@ local function BuildOptions(cat)
     elseif cat == "rows" then
         list[#list + 1] = { label = L.OPT_BOSS, desc = L.OPT_BOSS_DESC,
             get = function() return DB().showBoss end, set = function(on) SetFlag("showBoss", on) end }
+        -- (copia de desarrollo: las filas se eligen en la ventana Mi panel, por especialización)
+        if EB.devBuild and EB.OpenMyPanel then
+            list[#list + 1] = { kind = "segmented", label = L.OPT_MY_OPEN, desc = L.OPT_MY_DESC, segW = 90,
+                choices = { { "open", L.OPT_MY_OPEN_BTN } },
+                get = function() return nil end,
+                set = function() EB.OpenMyPanel() end }
+            return list
+        end
         local role = EB.CurrentRole()
         local myClass = UnitClass and select(2, UnitClass("player"))
         for _, g in ipairs(EB.GROUPS) do
