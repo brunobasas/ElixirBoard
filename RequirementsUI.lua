@@ -176,7 +176,11 @@ local function CellOnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.itemId) else GameTooltip:AddLine("item:" .. self.itemId) end
     if tab == "mine" then
-        if self.mode ~= "off" then
+        if self.candidate then
+            GameTooltip:AddLine(L.MY_ITEM_ADD, 0.6, 0.8, 1, true)
+        elseif self.added then
+            GameTooltip:AddLine(L.MY_ITEM_ADDED, 0.4, 1, 0.4, true)
+        elseif self.mode ~= "off" then
             GameTooltip:AddLine(self.accepted and L.MY_ITEM_ON or L.MY_ITEM_OFF, self.accepted and 0.4 or 1, self.accepted and 1 or 0.4, 0.4, true)
         end
     elseif self.weapon then
@@ -200,7 +204,9 @@ local function GetCell(r, c)
     cell:SetScript("OnClick", function(self)
         if tab == "mine" then
             if self.mode == "off" then return end
-            EB.SetMyItem(selChoice, self.rowKey, self.itemId, not self.accepted)
+            if self.candidate then EB.SetMyAdded(selChoice, self.rowKey, self.itemId, true)
+            elseif self.added then EB.SetMyAdded(selChoice, self.rowKey, self.itemId, false)
+            else EB.SetMyItem(selChoice, self.rowKey, self.itemId, not self.accepted) end
             EB.RefreshRequirements()
             if GameTooltip:IsOwned(self) then CellOnEnter(self) end
             return
@@ -319,9 +325,58 @@ function EB.MyPanelRows(classFile, choice)
     local none = function() return nil end
     local state = { count = function() return 0 end, itemSpell = none, spellName = none,
         itemName = EB.API_ItemName or none, auras = { byId = {}, byName = {} }, weapon = {}, now = 0 }
-    local all = {}
-    for k in pairs(EB.ROLE_GROUPS[spec.role] or {}) do all[k] = true end
-    return EB.BuildBoard(state, all, spec), spec, EB.MyRule(choice)
+    local rule = EB.MyRule(choice)
+    local base = EB.ROLE_GROUPS[spec.role] or {}
+    -- Lo que sale: las filas de tu rol y las que tienen algo añadido (lo quitado, en gris)
+    local vis = {}
+    for k in pairs(base) do vis[k] = true end
+    for k, set in pairs(rule and rule.added or {}) do if next(set) then vis[k] = true end end
+    local rows = EB.BuildBoard(state, vis, spec, nil, rule and { rows = rule.rows, added = rule.added } or nil)
+    local shown, present, merged = {}, {}, {}
+    for _, row in ipairs(rows) do
+        present[row.key] = row
+        local add = rule and rule.added and rule.added[row.key]
+        for _, c in ipairs(row.cells) do
+            shown[c.item] = true
+            if add and add[c.item.id] then c.added = true end
+        end
+        local m = row.group.merge
+        if m and m.classes[classFile] then merged[m.key] = true end
+    end
+    -- Lo que el addon tiene y tu especialización no ve: al final de su fila, en gris (clic =
+    -- añadirlo). Cada objeto en una sola fila, la primera; las filas que no salen, debajo.
+    local others = {}
+    for _, g in ipairs(EB.GROUPS) do
+        if EB.GroupFits(g, spec) and not merged[g.key] then
+            local fitSpec = spec
+            if g.weapon == "off" then fitSpec = setmetatable({ weaponKind = spec.offKind }, { __index = spec }) end
+            local row = present[g.key]
+            local inRow = {}
+            for _, c in ipairs(row and row.cells or {}) do inRow[c.item] = true end
+            local cands = {}
+            for _, item in ipairs(g.items) do
+                -- (las armas: la misma piedra puede ir en las dos manos)
+                local taken = g.weapon and inRow[item] or (not g.weapon and shown[item])
+                if not taken and EB.ItemCanAdd(item, fitSpec) then
+                    if not g.weapon then shown[item] = true end
+                    inRow[item] = true
+                    cands[#cands + 1] = { item = item, count = 0, clashes = {}, candidate = true }
+                end
+            end
+            if #cands > 0 then
+                if row then
+                    for _, c in ipairs(cands) do row.cells[#row.cells + 1] = c end
+                else
+                    others[#others + 1] = { key = g.key, group = g, label = g.label, cells = cands, other = true }
+                end
+            end
+        end
+    end
+    if #others > 0 then
+        rows[#rows + 1] = { header = true, cells = {} }
+        for _, row in ipairs(others) do rows[#rows + 1] = row end
+    end
+    return rows, spec, rule
 end
 
 -- Cambiar de pestaña (cada una recuerda su clase y especialización)
@@ -373,7 +428,7 @@ local function FixedWidth()
             end
         end
     end
-    return math.max(440, PAD * 2 + MARK_W + LABEL_W + cells * (ICON + GAP) + 30)
+    return math.max(440, PAD * 2 + MARK_W + LABEL_W + cells * (ICON + GAP) + 42)
 end
 
 function EB.RefreshRequirements()
@@ -427,15 +482,27 @@ function EB.RefreshRequirements()
     for i, row in ipairs(rows) do
         local r = GetRow(i)
         r.group, r.role = row.group, role
-        if mine then
-            r.mode = EB.MyRowShown(rule, row.group, role) and "req" or "off"
+        r.mark:SetShown(not row.header and not row.other)
+        if row.header then
+            r.mode = "off"
+            r.label:SetText(L.MY_OTHERS)
+            r.label:SetTextColor(1, 0.82, 0)
+            r.label:SetWidth(fixedW - PAD * 2 - 40)
+        elseif mine then
+            if row.other then r.mode = "other"
+            else r.mode = EB.MyRowOn(rule, row.group, role) and "req" or "off" end
             r.optIn = EB.IsOptIn(row.group, role)
         else
             r.mode = EB.RaidRowMode(rule, row.group, role)
         end
         r.mark.tex:SetTexture(MODE_TEX[r.mode])
+        if not row.header then
+        r.label:SetWidth(LABEL_W - 4)
         r.label:SetText(L["G_" .. (row.label or row.key)])
-        if r.mode == "req" then r.label:SetTextColor(1, 1, 1)
+        end
+        if row.header then -- (ya pintada)
+        elseif row.other then r.label:SetTextColor(0.7, 0.7, 0.7)
+        elseif r.mode == "req" then r.label:SetTextColor(1, 1, 1)
         elseif r.mode == "info" then r.label:SetTextColor(0.7, 0.7, 0.7)
         else r.label:SetTextColor(0.45, 0.45, 0.45) end
         for _, cell in ipairs(r.cells) do cell:Hide() end
@@ -444,7 +511,17 @@ function EB.RefreshRequirements()
             local id = rc.item.id
             cell.itemId, cell.rowKey, cell.mode = id, row.key, r.mode
             cell.weapon = (not mine) and row.group.weapon and true or nil
-            if mine then cell.accepted = EB.MyItemShown(rule, row.key, id)
+            cell.candidate, cell.added = rc.candidate, rc.added
+            -- (Mi panel: lo que tu especialización no ve va detrás, separado)
+            local x = MARK_W + LABEL_W + (c - 1) * (ICON + GAP)
+            if mine then
+                local firstCand = 0
+                for k, rc2 in ipairs(row.cells) do if rc2.candidate then firstCand = k break end end
+                if firstCand > 1 and c >= firstCand then x = x + 12 end
+            end
+            cell:ClearAllPoints()
+            cell:SetPoint("LEFT", r, "LEFT", x, 0)
+            if mine then cell.accepted = (not rc.candidate) and EB.MyItemShown(rule, row.key, id)
             else cell.accepted = EB.RaidRuleAccepts(rule, row.key, id) and EB.RaidItemAccepted(id) end
             cell.icon:SetTexture(EB.API_ItemIcon(id) or "Interface\\Icons\\INV_Misc_QuestionMark")
             local on = r.mode ~= "off" and (cell.accepted or cell.weapon)

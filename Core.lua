@@ -369,6 +369,21 @@ function EB.ItemFits(item, spec, groupKey)
     return true
 end
 
+-- ¿Se puede añadir a mano en Mi panel aunque no sea de tu especialización? Solo lo que de
+-- verdad no puedes usar queda fuera: otra clase (venenos), otro tipo de arma, sin maná,
+-- sin Ingeniería, situacional sin activar o lo que aún no existe en el juego.
+function EB.ItemCanAdd(item, spec)
+    if not spec then return true end
+    if item.notYet then return false end
+    if item.boss and not spec.showBoss then return false end
+    if item.engineer and not spec.engineer then return false end
+    if item.edge and spec.weaponKind and item.edge ~= spec.weaponKind then return false end
+    if item.classes and not item.classes[spec.class] then return false end
+    if item.noClasses and item.noClasses[spec.class] then return false end
+    if item.mana and not EB.UsesMana(spec) then return false end
+    return true
+end
+
 function EB.GroupFits(g, spec)
     if not spec then return true end
     if g.needsOffHand and not spec.offHand then return false end
@@ -387,9 +402,15 @@ end
 local WEAPON_GROUPS = {}
 for _, g in ipairs(EB.GROUPS) do if g.weapon then WEAPON_GROUPS[g.key] = true end end
 
--- `itemsOff`: lo que quitaste de tu panel (Mi panel), por fila: { KEY = { [id] = true } }.
--- Un objeto quitado no sale en ninguna fila (tampoco salta a la siguiente en la que encaja).
-function EB.BuildBoard(state, visible, spec, hideMissing, itemsOff)
+-- `my`: lo que cambiaste en Mi panel para esta especialización (EB.MyRule):
+-- `items`: lo quitado, por fila; un objeto quitado no sale en ninguna fila (tampoco salta a
+-- la siguiente en la que encaja). `added`: objetos de la fila que tu especialización no ve
+-- pero tú pusiste (solo los que el addon ya tiene en esa fila; con eso sale también una fila
+-- de otro rol, la de Fuerza para un lanzador). `rows`: filas encendidas o apagadas a mano.
+function EB.BuildBoard(state, visible, spec, hideMissing, my)
+    local itemsOff = my and my.items
+    local added = my and my.added
+    local base = my and spec and EB.ROLE_GROUPS[spec.role]
     local occ = EB.Occupants(state)
     local rows = {}
     -- Un objeto solo sale en una fila: la primera en la que encaja (el Mongoose, que ocupa
@@ -458,8 +479,18 @@ function EB.BuildBoard(state, visible, spec, hideMissing, itemsOff)
             end
             local anyFits = false
             local mine, shown, dupFits = {}, {}, false
+            -- (fila encendida a mano en Mi panel: no hace falta que esté en la lista de tu clase)
+            local mineOn = my and my.rows and my.rows[g.key] == true
+            local outside = base and not base[g.key]
+            local addedAny = false
             for _, item in ipairs(ordered) do
                 local fits = EB.ItemFits(item, fitSpec, g.key)
+                -- (fila de otro rol: solo lo que añadiste, no todo lo que «encaja»)
+                if outside then fits = false end
+                if not fits and spec and added and added[g.key] and added[g.key][item.id] then
+                    fits = EB.ItemCanAdd(item, fitSpec)
+                    if fits then addedAny = true end
+                end
                 local dup = shownIn[item] and not g.weapon   -- (cada mano es un hueco aparte)
                 if fits and dup then dupFits = true end
                 local off = fits and not dup and itemsOff and itemsOff[g.key] and itemsOff[g.key][item.id]
@@ -503,7 +534,7 @@ function EB.BuildBoard(state, visible, spec, hideMissing, itemsOff)
             -- Fila de rol sin nada de la lista de RankedBoost: no sale (la Agilidad del
             -- guerrero, la Fuerza del pícaro, el Intelecto del lanzador...)
             local kitOk = true
-            if kit and not EB.COMMON_GROUPS[g.key] and not g.noKit then
+            if kit and not EB.COMMON_GROUPS[g.key] and not g.noKit and not mineOn and not addedAny then
                 kitOk = false
                 for _, item in ipairs(mine) do
                     if kit.set[item] then kitOk = true end
@@ -653,6 +684,8 @@ function EB.MyRule(choice)
 end
 function EB.MyRowDefault(g, role)
     local db = ElixirBoardCharDB or {}
+    local base = EB.ROLE_GROUPS[role]
+    if base and not base[g.key] then return false end   -- (fila de otro rol: solo si la enciendes)
     if EB.IsOptIn(g, role) then return (db.optIn or {})[g.key] and true or false end
     return not (db.hidden or {})[g.key]
 end
@@ -660,6 +693,12 @@ function EB.MyRowShown(rule, g, role)
     local v = rule and rule.rows and rule.rows[g.key]
     if v == nil then return EB.MyRowDefault(g, role) end
     return v
+end
+-- ¿Sale la fila en tu panel? Con algo añadido a mano sale, salvo que la hayas apagado
+function EB.MyRowOn(rule, g, role)
+    if EB.MyRowShown(rule, g, role) then return true end
+    local add = rule and rule.added and rule.added[g.key]
+    return add ~= nil and next(add) ~= nil and not (rule.rows and rule.rows[g.key] == false)
 end
 function EB.MyItemShown(rule, rowKey, id)
     local off = rule and rule.items and rule.items[rowKey]
@@ -669,8 +708,10 @@ local function CleanMyRule(choice)
     local rules = ElixirBoardCharDB and ElixirBoardCharDB.myRules
     local rule = rules and rules[choice]
     if rule then
-        for k, set in pairs(rule.items or {}) do if next(set) == nil then rule.items[k] = nil end end
-        if rule.items and next(rule.items) == nil then rule.items = nil end
+        for _, f in ipairs({ "items", "added" }) do
+            for k, set in pairs(rule[f] or {}) do if next(set) == nil then rule[f][k] = nil end end
+            if rule[f] and next(rule[f]) == nil then rule[f] = nil end
+        end
         if rule.rows and next(rule.rows) == nil then rule.rows = nil end
         if next(rule) == nil then rules[choice] = nil end
     end
@@ -687,7 +728,9 @@ end
 function EB.SetMyRow(classFile, choice, g, role, on)
     local rule = MyRuleFor(choice)
     rule.rows = rule.rows or {}
-    if on == EB.MyRowDefault(g, role) then on = nil end
+    -- (apagar una fila con objetos añadidos se guarda, aunque por defecto ya esté apagada)
+    local keep = on == false and rule.added and rule.added[g.key] ~= nil
+    if on == EB.MyRowDefault(g, role) and not keep then on = nil end
     rule.rows[g.key] = on
     -- (fila combinada, «Agilidad + 2% crítico»: manda también en la que va dentro)
     if g.merge and g.merge.classes[classFile] then rule.rows[g.merge.key] = on end
@@ -700,6 +743,15 @@ function EB.SetMyItem(choice, rowKey, id, shown)
     rule.items[rowKey][id] = (not shown) or nil
     CleanMyRule(choice)
 end
+-- Añadir (o quitar lo añadido) un objeto que tu especialización no ve en esa fila
+function EB.SetMyAdded(choice, rowKey, id, on)
+    local rule = MyRuleFor(choice)
+    rule.added = rule.added or {}
+    rule.added[rowKey] = rule.added[rowKey] or {}
+    rule.added[rowKey][id] = on or nil
+    if on and rule.items and rule.items[rowKey] then rule.items[rowKey][id] = nil end
+    CleanMyRule(choice)
+end
 function EB.ResetMyRule(choice)
     if ElixirBoardCharDB and ElixirBoardCharDB.myRules then ElixirBoardCharDB.myRules[choice] = nil end
     CleanMyRule(choice)
@@ -710,20 +762,14 @@ function EB.CurrentMyRule()
     local c = EB.CurrentChoice and EB.CurrentChoice()
     return c and EB.MyRule(c.key) or nil
 end
-function EB.MyItemsOff()
-    local rule = EB.CurrentMyRule()
-    return rule and rule.items or nil
-end
 
 function EB.VisibleGroups()
     local role = EB.CurrentRole()
-    local base = EB.ROLE_GROUPS[role]
     local rule = EB.CurrentMyRule()
     local set = {}
     for _, g in ipairs(EB.GROUPS) do
         -- (`optIn`: escondida salvo que la actives, ElixirBoardCharDB.optIn o Mi panel)
-        local on = EB.MyRowShown(rule, g, role)
-        if (not base or base[g.key]) and on then
+        if EB.MyRowOn(rule, g, role) then
             set[g.key] = true
         end
     end
@@ -831,9 +877,9 @@ local SHOP_CALLER, SHOP_LIST = "ElixirBoard", "ElixirBoard"
 -- aún no existe ni situacionales) y sin repetir (la misma piedra en las dos manos).
 -- En las filas de llevar (pociones, runas: `stock`) entran todos los de tu rol, no solo
 -- el primero: en banda se lleva de vida, de maná y de daño a la vez.
-function EB.ShoppingNames(state, visible, spec, itemsOff)
+function EB.ShoppingNames(state, visible, spec, my)
     local names, seen = {}, {}
-    for _, row in ipairs(EB.BuildBoard(state, visible, spec, nil, itemsOff)) do
+    for _, row in ipairs(EB.BuildBoard(state, visible, spec, nil, my)) do
         -- (el fijado con clic derecho manda: quien fija la Mongoose compra Mongoose)
         local cells, pin = row.cells, EB.PinOf and EB.PinOf(row.key)
         if pin and not row.group.stock then
@@ -871,7 +917,7 @@ function EB.Shop()
     local p = function(text) print("|cff66ccffElixirBoard|r " .. text) end
     local api = Auctionator()
     if not api then p(L.SHOP_NO_AUCTIONATOR) return end
-    local names = EB.ShoppingNames(EB.DefaultState(), EB.VisibleGroups(), EB.FilterSpec(), EB.MyItemsOff())
+    local names = EB.ShoppingNames(EB.DefaultState(), EB.VisibleGroups(), EB.FilterSpec(), EB.CurrentMyRule())
     if #names == 0 then p(L.SHOP_NOTHING) return end
     local strings = {}
     for i, name in ipairs(names) do

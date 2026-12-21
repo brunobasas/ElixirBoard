@@ -1163,16 +1163,16 @@ test("mi panel: un objeto quitado no sale en ninguna fila y la fila sigue con lo
     local agi = Row(rows, "AGILITY")
     assert(Cell(agi, I.MONGOOSE), "Mongoose en Agilidad")
     local n = #agi.cells
-    rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rogue, nil, { AGILITY = { [I.MONGOOSE.id] = true } })
+    rows = EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rogue, nil, { items = { AGILITY = { [I.MONGOOSE.id] = true } } })
     for _, r in ipairs(rows) do eq(Cell(r, I.MONGOOSE), nil, r.key) end
     eq(#Row(rows, "AGILITY").cells, n - 1)
     -- si lo llevas puesto, la fila sigue con ✓
-    rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), EB.ROLE_GROUPS.MELEE, rogue, nil, { AGILITY = { [I.MONGOOSE.id] = true } })
+    rows = EB.BuildBoard(State({}, { [I.MONGOOSE.id] = true }), EB.ROLE_GROUPS.MELEE, rogue, nil, { items = { AGILITY = { [I.MONGOOSE.id] = true } } })
     eq(Row(rows, "AGILITY").status, "active")
     -- todos quitados: la fila no sale
     local all = {}
     for _, c in ipairs(agi.cells) do all[c.item.id] = true end
-    eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rogue, nil, { AGILITY = all }), "AGILITY"), nil)
+    eq(Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, rogue, nil, { items = { AGILITY = all } }), "AGILITY"), nil)
 end)
 
 test("mi panel: filas por especialización, lo de Opciones > Filas es lo de por defecto", function()
@@ -1198,11 +1198,44 @@ test("mi panel: filas por especialización, lo de Opciones > Filas es lo de por 
     end
     -- objetos: por especialización
     EB.SetMyItem("1", "FLASK", 13512, false)
-    eq(EB.MyItemsOff().FLASK[13512], true)
+    eq(EB.CurrentMyRule().items.FLASK[13512], true)
     EB.SetMyItem("1", "FLASK", 13512, true)
-    eq(EB.MyItemsOff(), nil)
+    eq(EB.CurrentMyRule().items, nil)
     EB.ResetMyRule("1")
     eq(ElixirBoardCharDB.myRules, nil)
+    ElixirBoardCharDB = old
+end)
+
+test("mi panel: añadir lo que el addon conoce pero tu especialización no ve", function()
+    local old = ElixirBoardCharDB
+    ElixirBoardCharDB = { specChoice = "1" }
+    local mage = EB.Spec("MAGE", 1)
+    local str
+    for _, g in ipairs(EB.GROUPS) do if g.key == "STRENGTH" then str = g end end
+    local giant = I.BRUTE_FORCE
+    eq(EB.VisibleGroups().STRENGTH, nil)
+    eq(EB.ItemFits(giant, mage, "STRENGTH"), false)
+    EB.SetMyAdded("1", "STRENGTH", giant.id, true)
+    eq(EB.VisibleGroups().STRENGTH, true)
+    local row = Row(EB.BuildBoard(State(), EB.VisibleGroups(), mage, nil, EB.CurrentMyRule()), "STRENGTH")
+    eq(#row.cells, 1); eq(row.cells[1].item, giant)
+    -- apagarla se guarda aunque por defecto ya esté apagada
+    EB.SetMyRow("MAGE", "1", str, "CASTER", false)
+    eq(EB.VisibleGroups().STRENGTH, nil)
+    EB.SetMyRow("MAGE", "1", str, "CASTER", true)
+    eq(EB.VisibleGroups().STRENGTH, true)
+    -- lo que no puedes usar no se puede añadir: venenos (pícaro), aún no en el juego
+    eq(EB.ItemCanAdd(I.INSTANT_POISON, mage), false)
+    eq(EB.ItemCanAdd(I.BRILLIANT_WIZARD, EB.Spec("PALADIN", 2)), false)
+    -- un objeto añadido no sale dos veces
+    local seen = {}
+    for _, r in ipairs(EB.BuildBoard(State(), EB.VisibleGroups(), mage, nil, EB.CurrentMyRule())) do
+        for _, c in ipairs(r.cells) do assert(not seen[c.item], r.key) seen[c.item] = true end
+    end
+    EB.SetMyAdded("1", "STRENGTH", giant.id, false)
+    EB.SetMyRow("MAGE", "1", str, "CASTER", false)
+    eq(ElixirBoardCharDB.myRules, nil)
+    eq(EB.VisibleGroups().STRENGTH, nil)
     ElixirBoardCharDB = old
 end)
 
