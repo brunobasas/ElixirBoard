@@ -105,6 +105,24 @@ local function BuildOptions(cat)
     local list = {}
     if cat == "general" then
         -- Plegar: lado del botón (el panel encoge hacia el lado contrario, que no se mueve)
+        -- Cuándo sale
+        list[#list + 1] = { label = L.OPT_ONLYRAID, desc = L.OPT_ONLYRAID_DESC,
+            get = function() return DB().onlyInRaid end,
+            set = function(on) DB().onlyInRaid = on and true or nil if EB.ApplyCombat then EB.ApplyCombat() end end }
+        list[#list + 1] = { label = L.OPT_COMBAT, desc = L.OPT_COMBAT_DESC,
+            get = function() return DB().hideInCombat end,
+            set = function(on) DB().hideInCombat = on and true or false if EB.ApplyCombat then EB.ApplyCombat() end end }
+        -- Cómo se ve
+        -- Disposición: vertical (por defecto) u horizontal (una tira con un icono por fila)
+        list[#list + 1] = { kind = "segmented", label = L.OPT_LAYOUT, desc = L.OPT_LAYOUT_DESC,
+            choices = { { "v", L.OPT_VERTICAL }, { "h", L.OPT_HORIZONTAL } },
+            get = function() return DB().horizontal and "h" or "v" end,
+            set = function(v)
+                DB().horizontal = (v == "h") or nil
+                if EB.Refresh then EB.Refresh() end
+                if EB.Reanchor then EB.Reanchor(true) end
+                if EB.Refresh then EB.Refresh() end
+            end }
         -- (en horizontal, lo mismo arriba / abajo, guardado aparte en collapseSideY)
         local hz = DB().horizontal
         local sideKey = hz and "collapseSideY" or "collapseSide"
@@ -117,38 +135,11 @@ local function BuildOptions(cat)
                 if EB.Reanchor then EB.Reanchor(true) end
                 if EB.Refresh then EB.Refresh() end
             end }
-        -- Disposición: vertical (por defecto) u horizontal (una tira con un icono por fila)
-        list[#list + 1] = { kind = "segmented", label = L.OPT_LAYOUT, desc = L.OPT_LAYOUT_DESC,
-            choices = { { "v", L.OPT_VERTICAL }, { "h", L.OPT_HORIZONTAL } },
-            get = function() return DB().horizontal and "h" or "v" end,
-            set = function(v)
-                DB().horizontal = (v == "h") or nil
-                if EB.Refresh then EB.Refresh() end
-                if EB.Reanchor then EB.Reanchor(true) end
-                if EB.Refresh then EB.Refresh() end
-            end }
         list[#list + 1] = { label = L.OPT_SPECBTN, desc = L.OPT_SPECBTN_DESC,
             get = function() return not DB().hideSpecButton end,
             set = function(on) DB().hideSpecButton = (not on) or nil if EB.Refresh then EB.Refresh() end end }
-        list[#list + 1] = { label = L.OPT_WHATSNEW, desc = L.OPT_WHATSNEW_DESC,
-            get = function() return not (ElixirBoardDB and ElixirBoardDB.noWhatsNew) end,
-            set = function(on) ElixirBoardDB = ElixirBoardDB or {} ElixirBoardDB.noWhatsNew = (not on) or nil end }
         list[#list + 1] = { label = L.OPT_LOCK, desc = L.OPT_LOCK_DESC,
             get = function() return DB().locked end, set = function(on) SetFlag("locked", on) end }
-        list[#list + 1] = { label = L.OPT_MINIMAP, desc = L.OPT_MINIMAP_DESC,
-            get = function() return not (DB().minimap and DB().minimap.hide) end,
-            set = function(on) EB.SetMinimapShown(on) end }
-        list[#list + 1] = { label = L.OPT_TIMERS, desc = L.OPT_TIMERS_DESC,
-            get = function() return DB().showTimers end,
-            set = function(on) DB().showTimers = on and true or false if EB.Refresh then EB.Refresh() end end }
-        list[#list + 1] = { label = L.OPT_COMBAT, desc = L.OPT_COMBAT_DESC,
-            get = function() return DB().hideInCombat end,
-            set = function(on) DB().hideInCombat = on and true or false if EB.ApplyCombat then EB.ApplyCombat() end end }
-        for _, mode in ipairs({ { nil, "OPT_MISSING_NEVER" }, { "raid", "OPT_MISSING_RAID" }, { "always", "OPT_MISSING_ALWAYS" } }) do
-            list[#list + 1] = { radio = true, label = L[mode[2]], desc = L[mode[2] .. "_DESC"],
-                get = function() return DB().hideMissing == mode[1] end,
-                set = function() DB().hideMissing = mode[1] if EB.Refresh then EB.Refresh() end end }
-        end
         list[#list + 1] = { kind = "slider", label = L.OPT_SCALE, desc = L.OPT_SCALE_DESC, steps = SCALE_STEPS,
             get = function() return DB().scale or 1 end,
             set = function(v) DB().scale = (v ~= 1) and v or nil if EB.Refresh then EB.Refresh() end end,
@@ -162,6 +153,22 @@ local function BuildOptions(cat)
                 if EB.RefreshRequirements then EB.RefreshRequirements() end
             end,
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
+        -- Qué enseña
+        list[#list + 1] = { label = L.OPT_TIMERS, desc = L.OPT_TIMERS_DESC,
+            get = function() return DB().showTimers end,
+            set = function(on) DB().showTimers = on and true or false if EB.Refresh then EB.Refresh() end end }
+        for _, mode in ipairs({ { nil, "OPT_MISSING_NEVER" }, { "raid", "OPT_MISSING_RAID" }, { "always", "OPT_MISSING_ALWAYS" } }) do
+            list[#list + 1] = { radio = true, label = L[mode[2]], desc = L[mode[2] .. "_DESC"],
+                get = function() return DB().hideMissing == mode[1] end,
+                set = function() DB().hideMissing = mode[1] if EB.Refresh then EB.Refresh() end end }
+        end
+        -- Otros
+        list[#list + 1] = { label = L.OPT_MINIMAP, desc = L.OPT_MINIMAP_DESC,
+            get = function() return not (DB().minimap and DB().minimap.hide) end,
+            set = function(on) EB.SetMinimapShown(on) end }
+        list[#list + 1] = { label = L.OPT_WHATSNEW, desc = L.OPT_WHATSNEW_DESC,
+            get = function() return not (ElixirBoardDB and ElixirBoardDB.noWhatsNew) end,
+            set = function(on) ElixirBoardDB = ElixirBoardDB or {} ElixirBoardDB.noWhatsNew = (not on) or nil end }
     elseif cat == "role" then
         local _, classFile = UnitClass("player")
         -- Lo mismo que el selector del panel: las especializaciones de tu clase, con la

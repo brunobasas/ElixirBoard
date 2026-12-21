@@ -748,25 +748,54 @@ end
 local function InCombat() return InCombatLockdown and InCombatLockdown() or (UnitAffectingCombat and UnitAffectingCombat("player")) end
 local function CombatHidden() return ElixirBoardCharDB.hideInCombat and InCombat() end
 
+-- «Solo en banda» (ElixirBoardCharDB.onlyInRaid): fuera de un grupo de banda o de una banda
+-- no sale solo. Si lo abres a mano (minimapa o /eb) sí sale, hasta que entres o salgas de una
+-- banda.
+local manualOpen = false
+local function InRaidNow()
+    if IsInRaid and IsInRaid() then return true end
+    if not IsInInstance then return false end
+    local _, instanceType = IsInInstance()
+    return instanceType == "raid"
+end
+local function ContextHidden() return ElixirBoardCharDB.onlyInRaid and not InRaidNow() and not manualOpen end
+
+-- `show` nil: lo pide el jugador (minimapa o /eb), que puede abrirlo también fuera de banda
 function EB.Toggle(show)
+    local byUser = show == nil
     if show == nil then show = not frame:IsShown() end
     if InCombatLockdown and InCombatLockdown() then   -- (lleva botones seguros: no se puede en combate)
         print("|cff66ccffElixirBoard|r " .. L.IN_COMBAT)
         return
     end
+    if byUser then manualOpen = show and ElixirBoardCharDB.onlyInRaid and not InRaidNow() or false end
     ElixirBoardCharDB.shown = show
-    frame:SetShown(show and not CombatHidden())
-    if show then EB.Refresh() end
+    frame:SetShown(show and not CombatHidden() and not ContextHidden())
+    if frame:IsShown() then EB.Refresh() end
 end
 
--- Al entrar o salir de combate (o al cambiar la opción)
+-- Al entrar o salir de combate o de una banda (o al cambiar la opción)
 function EB.ApplyCombat()
-    local want = ElixirBoardCharDB.shown ~= false and not CombatHidden()
+    if InCombatLockdown and InCombatLockdown() then return end
+    local want = ElixirBoardCharDB.shown ~= false and not CombatHidden() and not ContextHidden()
     if want ~= frame:IsShown() then
         frame:SetShown(want)
         if want then EB.Refresh() end
     end
 end
+local raidWatch = CreateFrame("Frame")
+raidWatch:RegisterEvent("GROUP_ROSTER_UPDATE")
+raidWatch:RegisterEvent("PLAYER_ENTERING_WORLD")
+local wasInRaid
+raidWatch:SetScript("OnEvent", function()
+    if not ElixirBoardCharDB then return end
+    local now = InRaidNow()
+    if now ~= wasInRaid then
+        wasInRaid = now
+        manualOpen = false   -- (al entrar o salir de una banda manda la opción otra vez)
+        if ElixirBoardCharDB.onlyInRaid then EB.ApplyCombat() end
+    end
+end)
 local combat = CreateFrame("Frame")
 combat:RegisterEvent("PLAYER_REGEN_DISABLED")
 combat:RegisterEvent("PLAYER_REGEN_ENABLED")

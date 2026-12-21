@@ -2,6 +2,8 @@
 
 ## 1.2.3
 
+- **New option: Show only in raids.** Options > General: the panel only shows while you're in a raid group or inside a raid; elsewhere it stays out of the way, and you can still open it with the minimap button or `/eb`. Off by default.
+- **Options > General reordered:** when it shows first (only in raids, hide in combat), then how it looks (layout, collapse, spec selector, lock, size, opacity), then what it shows (countdown, hide what you don't carry), then the rest.
 - Raid panel: a player with everything now shows "Has everything" in their name tooltip (it wrongly said "Everyone has their buffs.").
 - Raid panel: players with ElixirBoard on another realm are now recognised. `/eb debug` also shows the addon messages sent and who they came from.
 - Raid panel, sharing between players: your status is now also sent when you join a group and when you log in or zone in while in one, not only on ready check or when someone opens the panel. Replies to the leader's refresh are no longer skipped if you had just sent it, a message the game holds back is retried once, the addon channel is registered again before sending if needed, and groups from the instance finder use the instance channel. Everyone in the raid needs 1.2.3 or later for this to help; versions before 1.1.0 don't share anything.
