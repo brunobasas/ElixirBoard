@@ -558,6 +558,74 @@ local function CreateWindow()
         self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * 40)))
     end)
 
+    -- Barra de scroll fina a la derecha + flecha "hay más abajo": sin ella la gente no
+    -- veía que la página seguía. Solo sale si el contenido no cabe; se puede arrastrar.
+    local bar = CreateFrame("Frame", nil, f.body)
+    bar:SetPoint("TOPRIGHT", -5, -50)
+    bar:SetPoint("BOTTOMRIGHT", -5, 12)
+    bar:SetWidth(6)
+    bar.track = bar:CreateTexture(nil, "BACKGROUND")
+    bar.track:SetAllPoints()
+    bar.track:SetColorTexture(0, 0, 0, 0.45)
+    local thumb = CreateFrame("Button", nil, bar)
+    thumb:SetWidth(6)
+    thumb.tex = thumb:CreateTexture(nil, "ARTWORK")
+    thumb.tex:SetAllPoints()
+    thumb.tex:SetColorTexture(0.68, 0.52, 0.20, 0.9)
+    thumb:SetScript("OnEnter", function(self) self.tex:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1) end)
+    thumb:SetScript("OnLeave", function(self) self.tex:SetColorTexture(0.68, 0.52, 0.20, 0.9) end)
+    f.scrollBar, bar.thumb = bar, thumb
+    f.moreBelow = f.body:CreateTexture(nil, "OVERLAY")
+    f.moreBelow:SetSize(16, 16)
+    f.moreBelow:SetPoint("BOTTOM", f.body, "BOTTOM", 0, 2)
+    f.moreBelow:SetTexture("Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up")
+    f.moreBelow:SetVertexColor(GOLD[1], GOLD[2], GOLD[3])
+
+    local function MaxScroll()
+        local child = f.scroll:GetScrollChild()
+        return math.max(0, (child and child:GetHeight() or 0) - f.scroll:GetHeight())
+    end
+    function f:UpdateScrollBar()
+        local child = self.scroll:GetScrollChild()
+        local max = MaxScroll()
+        local visible = self.scroll:GetHeight()
+        if not child or max < 1 or visible <= 0 then
+            bar:Hide()
+            self.moreBelow:Hide()
+            return
+        end
+        bar:Show()
+        local trackH = bar:GetHeight()
+        local thumbH = math.max(24, trackH * visible / (visible + max))
+        local pos = math.min(1, self.scroll:GetVerticalScroll() / max)
+        thumb:SetHeight(thumbH)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOP", bar, "TOP", 0, -(trackH - thumbH) * pos)
+        self.moreBelow:SetShown(self.scroll:GetVerticalScroll() < max - 2)
+    end
+    f.scroll:SetScript("OnVerticalScroll", function() f:UpdateScrollBar() end)
+    f.scroll:SetScript("OnScrollRangeChanged", function() f:UpdateScrollBar() end)
+    f.scroll:SetScript("OnSizeChanged", function() f:UpdateScrollBar() end)
+
+    -- Arrastrar la barra: la posición del ratón en la pista manda
+    thumb:RegisterForDrag("LeftButton")
+    thumb:SetScript("OnDragStart", function(self)
+        local _, cy = GetCursorPosition()
+        self.dragY = cy / self:GetEffectiveScale()
+        self.dragScroll = f.scroll:GetVerticalScroll()
+        self:SetScript("OnUpdate", function(s)
+            local _, y = GetCursorPosition()
+            y = y / s:GetEffectiveScale()
+            local free = bar:GetHeight() - s:GetHeight()
+            local max = MaxScroll()
+            if free <= 0 or max <= 0 then return end
+            local v = s.dragScroll + (s.dragY - y) * max / free
+            f.scroll:SetVerticalScroll(math.max(0, math.min(max, v)))
+        end)
+    end)
+    thumb:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+
     f.pages = {}
     for _, cat in ipairs(CATEGORIES) do
         local page = CreateFrame("Frame", nil, f.scroll)
@@ -582,6 +650,7 @@ local function CreateWindow()
         page:Refresh()
         self.scroll:SetScrollChild(page)
         self.scroll:SetVerticalScroll(0)
+        self:UpdateScrollBar()
     end
 
     function f:Refresh()

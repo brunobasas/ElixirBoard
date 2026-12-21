@@ -3,6 +3,7 @@
 ## 1.2.3
 
 - **New option: Show only in raids.** Options > General: the panel only shows while you're in a raid group or inside a raid; elsewhere it stays out of the way, and you can still open it with the minimap button or `/eb`. Off by default.
+- **Options window: visible scrollbar.** Pages that don't fit now show a thin scrollbar on the right (you can drag it) and an arrow at the bottom while there's more below, so it's clear you can scroll down to see every option.
 - **Options > General reordered:** when it shows first (only in raids, hide in combat), then how it looks (layout, collapse, spec selector, lock, size, opacity), then what it shows (countdown, hide what you don't carry), then the rest.
 - Raid panel: a player with everything now shows "Has everything" in their name tooltip (it wrongly said "Everyone has their buffs.").
 - Raid panel: players with ElixirBoard on another realm are now recognised. `/eb debug` also shows the addon messages sent and who they came from.
