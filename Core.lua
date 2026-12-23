@@ -236,9 +236,11 @@ end
 -- { main = segundos que quedan o nil, off = ... }
 function EB.ReadWeapon()
     if not GetWeaponEnchantInfo then return {} end
-    local ok, hasMain, mainMs, _, _, hasOff, offMs = pcall(GetWeaponEnchantInfo)
+    local ok, hasMain, mainMs, _, mainId, hasOff, offMs, _, offId = pcall(GetWeaponEnchantInfo)
     if not ok then return {} end
-    return { main = hasMain and (mainMs or 0) / 1000 or nil, off = hasOff and (offMs or 0) / 1000 or nil }
+    -- (`mainId`/`offId`: el encantamiento; la Piedra de fuego o Viento furioso no son un aceite)
+    return { main = hasMain and (mainMs or 0) / 1000 or nil, off = hasOff and (offMs or 0) / 1000 or nil,
+             mainId = hasMain and mainId or nil, offId = hasOff and offId or nil }
 end
 
 function EB.DefaultState()
@@ -301,6 +303,11 @@ function EB.Occupants(state)
             local left = (state.weapon or {})[g.weapon]
             if left then
                 occ[g.key] = { ext = L["WEAPON_" .. g.weapon:upper()], aura = { expires = (state.now or 0) + left } }
+                local imbue = EB.CLASS_IMBUES and EB.CLASS_IMBUES[(state.weapon or {})[g.weapon .. "Id"] or false]
+                if imbue then
+                    occ[g.key].imbue = imbue
+                    occ[g.key].ext = state.spellName(imbue) or occ[g.key].ext
+                end
             end
         end
         for _, item in ipairs(g.items) do
@@ -343,6 +350,7 @@ end
 
 -- ¿Sale este objeto para esta especialización? (sin `spec`: todos)
 function EB.ItemFits(item, spec, groupKey)
+    if item.extra then return false end   -- (de rango menor: solo si lo añades en Mi panel)
     if not spec then return true end
     if item.boss and not spec.showBoss then return false end
     if item.engineer and not spec.engineer then return false end
@@ -378,8 +386,9 @@ function EB.ItemCanAdd(item, spec)
     if item.boss and not spec.showBoss then return false end
     if item.engineer and not spec.engineer then return false end
     if item.edge and spec.weaponKind and item.edge ~= spec.weaponKind then return false end
-    if item.classes and not item.classes[spec.class] then return false end
-    if item.noClasses and item.noClasses[spec.class] then return false end
+    -- (`classLock`: solo esa clase puede usarlo, como los venenos; el resto de `classes` es
+    -- qué le conviene a cada clase, y en Mi panel se puede saltar)
+    if item.classLock and item.classes and not item.classes[spec.class] then return false end
     if item.mana and not EB.UsesMana(spec) then return false end
     return true
 end
@@ -531,6 +540,31 @@ function EB.BuildBoard(state, visible, spec, hideMissing, my)
             if g.stock and row.status == "ready" then row.status = "active" end
             -- Lo ocupa un buff de clase (Intelecto Arcano, Espíritu Divino): ✓ con su icono
             if o and o.ext and o.aura and o.aura.spellId and g.classBuff then row.buffSpell = o.aura.spellId end
+            -- Encantamiento de clase en el arma (Piedra de fuego, Viento furioso): ✓ con su icono
+            if o and o.imbue then row.buffSpell = o.imbue end
+            -- Fila que se suma (`stacks`, poder de escuela): completa solo si están todos los
+            -- que salen; cada uno con su propio buff, sin choques entre ellos
+            if g.stacks and #row.cells > 0 then
+                local all, ready, first = true, true, nil
+                for _, cell in ipairs(row.cells) do
+                    cell.clashes = {}
+                    cell.active = ItemAura(cell.item, state)
+                    if cell.active then
+                        if not first or (cell.active.expires or 0) < (first.expires or 0) then first = cell.active end
+                    else
+                        all = false
+                        if cell.count == 0 then ready = false end
+                    end
+                end
+                row.status = all and "active" or (ready and "ready" or "missing")
+                row.aura = all and first or nil
+                row.active = nil
+                if all then
+                    local names = {}
+                    for _, cell in ipairs(row.cells) do names[#names + 1] = EB.ItemLabel(cell.item, state) end
+                    row.active = table.concat(names, ", ")
+                end
+            end
             -- Fila de rol sin nada de la lista de RankedBoost: no sale (la Agilidad del
             -- guerrero, la Fuerza del pícaro, el Intelecto del lanzador...)
             local kitOk = true

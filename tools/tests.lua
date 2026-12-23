@@ -1239,4 +1239,35 @@ test("mi panel: añadir lo que el addon conoce pero tu especialización no ve", 
     ElixirBoardCharDB = old
 end)
 
+test("curseforge: poder de escuela se suma, piedra de fuego, extras y Tierras Devastadas", function()
+    local lock = EB.Spec("WARLOCK", 3)
+    local my = { added = { SCHOOLPOWER = { [I.FIRE_POWER.id] = true } } }
+    local vis = { SCHOOLPOWER = true }
+    -- solo Fire Power puesto: la fila no está completa (falta Shadow Power) y Shadow no sale activo
+    local row = Row(EB.BuildBoard(State({}, { [I.FIRE_POWER.id] = true }), vis, lock, nil, my), "SCHOOLPOWER")
+    eq(row.status, "missing"); eq(Cell(row, I.SHADOW_POWER).active, nil); assert(Cell(row, I.FIRE_POWER).active)
+    eq(#Cell(row, I.SHADOW_POWER).clashes, 0)
+    -- los dos: completa
+    row = Row(EB.BuildBoard(State({}, { [I.FIRE_POWER.id] = true, [I.SHADOW_POWER.id] = true }), vis, lock, nil, my), "SCHOOLPOWER")
+    eq(row.status, "active")
+    -- sin añadir nada, como siempre: Shadow Power basta
+    row = Row(EB.BuildBoard(State({}, { [I.SHADOW_POWER.id] = true }), vis, lock), "SCHOOLPOWER")
+    eq(row.status, "active")
+    -- Piedra de fuego en el arma: ✓ con su icono, no como un aceite
+    local st = State(); st.weapon = { main = 600, mainId = 1825 }; st.spellName = function(id) return "spell" .. id end
+    row = Row(EB.BuildBoard(st, { WEAPON = true }, lock), "WEAPON")
+    eq(row.status, "active"); eq(row.buffSpell, 17953)
+    st.weapon = { main = 600, mainId = 2627 }
+    eq(Row(EB.BuildBoard(st, { WEAPON = true }, lock), "WEAPON").buffSpell, nil)
+    -- extras de rango menor: nunca solos, sí en Mi panel
+    eq(EB.ItemFits(I.FORTITUDE, lock, "MAXHEALTH"), false)
+    eq(EB.ItemFits(I.LESSER_CLERIC, EB.Spec("PRIEST", 2), "HEALING"), false)
+    eq(EB.ItemCanAdd(I.FORTITUDE, lock), true)
+    row = Row(EB.BuildBoard(State(), { MAXHEALTH = true }, lock, nil, { added = { MAXHEALTH = { [I.FORTITUDE.id] = true } } }), "MAXHEALTH")
+    eq(#row.cells, 1); eq(row.cells[1].item, I.FORTITUDE)
+    -- Tierras Devastadas: un brujo puede añadir fuerza, agilidad y aguante; venenos, no
+    eq(EB.ItemCanAdd(I.ROIDS, lock), true); eq(EB.ItemCanAdd(I.SCORPOK, lock), true); eq(EB.ItemCanAdd(I.LUNG_JUICE, lock), true)
+    eq(EB.ItemCanAdd(I.INSTANT_POISON, lock), false); eq(EB.ItemCanAdd(I.MANA_RUBY, lock), false)
+end)
+
 return results

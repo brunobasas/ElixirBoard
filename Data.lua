@@ -32,18 +32,21 @@ EB.ITEM = {
     LESSER_ARCANE     = { id = 250342, alt = { 217398 } },
     MINOR_ARCANE      = { id = 247754 },
     GREATER_CLERIC    = { id = 250333 },
+    -- `extra`: de rango menor, no sale nunca por sí solo; solo si alguien lo añade en Mi panel
+    -- (a petición de usuarios de CurseForge, 2026-12-23)
+    LESSER_CLERIC     = { id = 250331, extra = true },
     GREATER_INTELLECT = { id = 9179 },
     INTELLECT         = { id = 250354 },
     LESSER_INTELLECT  = { id = 250353 },
     GREATER_SPIRIT    = { id = 250347 },
     PHALANX           = { id = 250329 },
     GREATER_FORT      = { id = 250335 },
-    FORTITUDE         = { id = 250334 },
+    FORTITUDE         = { id = 250334, extra = true },
     LESSER_FORT       = { id = 3825 },
     MINOR_FORT        = { id = 2458 },
     GREATER_DEFENSE   = { id = 13445 },
     GREATER_MAGEBLOOD = { id = 250341 },
-    MAGEBLOOD         = { id = 20007 },
+    MAGEBLOOD         = { id = 20007, notYet = true },   -- (receta de los Zandalar: Zul'Gurub aún no está en Forever)
     LESSER_MAGEBLOOD  = { id = 250340 },
     MINOR_MAGEBLOOD   = { id = 250339 },
     WICKED_REGEN      = { id = 250336 },
@@ -91,11 +94,11 @@ EB.ITEM = {
     -- Venenos de pícaro (mano izquierda)
     -- (en cualquiera de las dos manos. `hand`: va primero en esa mano. Guías de Forever:
     -- Instant en la derecha y Deadly en la izquierda, que pega más rápido)
-    INSTANT_POISON    = { id = 8928, alt = { 8927, 8926 }, classes = { ROGUE = true }, best = { MELEE = true }, hand = "main" },
-    DEADLY_POISON     = { id = 20844, alt = { 8985, 8984 }, classes = { ROGUE = true }, best = { MELEE = true }, hand = "off" },
-    WOUND_POISON      = { id = 10922, alt = { 10921 }, classes = { ROGUE = true }, best = { MELEE = true } },
-    CRIPPLING_POISON  = { id = 3776, alt = { 3775 }, classes = { ROGUE = true }, best = { MELEE = true } },
-    MINDNUMBING       = { id = 9186, alt = { 9185, 5237 }, classes = { ROGUE = true }, best = { MELEE = true } },
+    INSTANT_POISON    = { id = 8928, alt = { 8927, 8926 }, classes = { ROGUE = true }, classLock = true, best = { MELEE = true }, hand = "main" },
+    DEADLY_POISON     = { id = 20844, alt = { 8985, 8984 }, classes = { ROGUE = true }, classLock = true, best = { MELEE = true }, hand = "off" },
+    WOUND_POISON      = { id = 10922, alt = { 10921 }, classes = { ROGUE = true }, classLock = true, best = { MELEE = true } },
+    CRIPPLING_POISON  = { id = 3776, alt = { 3775 }, classes = { ROGUE = true }, classLock = true, best = { MELEE = true } },
+    MINDNUMBING       = { id = 9186, alt = { 9185, 5237 }, classes = { ROGUE = true }, classLock = true, best = { MELEE = true } },
 
     -- Comida: la lista de Bruno para Forever (el buff se llama como el plato).
     -- Fuerza: guerrero, paladín, chamán. Agilidad (no estaba en su lista, de las guías):
@@ -143,7 +146,7 @@ EB.ITEM = {
     -- Dragonbreath Chili: se suma a cualquier comida (fila opcional)
     DRAGONBREATH_CHILI = { id = 12217, roles = { MELEE = true, TANK = true } },
     -- Té de cardo (pícaro): comparte reutilización con piedras, runas y gemas
-    THISTLE_TEA       = { id = 7676, classes = { ROGUE = true } },
+    THISTLE_TEA       = { id = 7676, classes = { ROGUE = true }, classLock = true },
 
     -- Zanza (uno a la vez). (Las de Tierras Devastadas no: +25 a un atributo, de una
     -- misión, solo puedes llevar una de cada y se pierde al morir: no compensa en banda)
@@ -170,7 +173,7 @@ EB.ITEM = {
     GREATER_HEALTHSTONE = { id = 5510, alt = { 19010, 19011 } },
     DEMONIC_RUNE      = { id = 12662, mana = true, best = { CASTER = true } },
     DARK_RUNE         = { id = 20520, mana = true, best = { HEALER = true } },
-    MANA_RUBY         = { id = 8008, alt = { 8007 }, classes = { MAGE = true }, noAH = true },
+    MANA_RUBY         = { id = 8008, alt = { 8007 }, classes = { MAGE = true }, noAH = true, classLock = true },
 
     -- Para jefes concretos (`boss`: se esconden en las opciones). Son pociones: van en la fila de pociones
     GREATER_FIRE_PROT   = { id = 13457, boss = true },
@@ -203,6 +206,21 @@ EB.ITEM = {
 }
 
 local I = EB.ITEM
+
+-- Encantamientos temporales de clase (no son consumibles): ID de encantamiento del arma
+-- (GetWeaponEnchantInfo) → hechizo para el icono. Con uno puesto, la fila del arma sale
+-- con ✓ y su icono, no con el de un aceite. IDs de warcraft.wiki.gg (EnchantId).
+local FIRESTONE, ROCKBITER, FLAMETONGUE, FROSTBRAND, WINDFURY = 17953, 8017, 8024, 8033, 8232
+EB.CLASS_IMBUES = {
+    [1803] = FIRESTONE, [1823] = FIRESTONE, [1824] = FIRESTONE, [1825] = FIRESTONE, [2645] = FIRESTONE,
+    [29] = ROCKBITER, [6] = ROCKBITER, [1] = ROCKBITER, [503] = ROCKBITER, [1663] = ROCKBITER,
+    [683] = ROCKBITER, [1664] = ROCKBITER, [2632] = ROCKBITER, [2633] = ROCKBITER,
+    [5] = FLAMETONGUE, [4] = FLAMETONGUE, [3] = FLAMETONGUE, [523] = FLAMETONGUE, [1665] = FLAMETONGUE,
+    [1666] = FLAMETONGUE, [2634] = FLAMETONGUE,
+    [2] = FROSTBRAND, [12] = FROSTBRAND, [524] = FROSTBRAND, [1667] = FROSTBRAND, [1668] = FROSTBRAND,
+    [2635] = FROSTBRAND,
+    [283] = WINDFURY, [284] = WINDFURY, [525] = WINDFURY, [1669] = WINDFURY, [2636] = WINDFURY,
+}
 -- Orden de las filas = orden de la tabla. `ext`: buffs de clase que ocupan el grupo.
 -- `classBuff`: con ese buff puesto, la fila sale con ✓ y el icono del hechizo.
 EB.GROUPS = {
@@ -220,19 +238,21 @@ EB.GROUPS = {
     { key = "HOLYRET",     classes = { PALADIN = true }, optInFor = { MELEE = true }, noKit = true,
       items = { I.HOLY_POWER, I.LOBSTER_STEW, I.BAKED_SALMON } },
     { key = "SPELLPOWER",  raidOptionalFor = { TANK = true }, items = { I.GREATER_ARCANE } },
-    { key = "HEALING",     items = { I.GREATER_CLERIC }, note = true },
+    { key = "HEALING",     items = { I.GREATER_CLERIC, I.LESSER_CLERIC }, note = true },
     { key = "INTELLECT",   items = { I.GREATER_INTELLECT }, note = true, classBuff = true,
       ext = { 1459, 1460, 1461, 10156, 10157, 23028 } },          -- Intelecto Arcano, Luminosidad Arcana
     { key = "SPIRIT",      items = { I.GREATER_SPIRIT }, note = true, classBuff = true,
       ext = { 14752, 14818, 14819, 27841, 27681 } },              -- Espíritu Divino, Rezo de Espíritu
-    { key = "MAXHEALTH",   optIn = true, items = { I.PHALANX, I.GREATER_FORT }, note = true,
+    { key = "MAXHEALTH",   optIn = true, items = { I.PHALANX, I.GREATER_FORT, I.FORTITUDE }, note = true,
       classBuff = true, ext = { 1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564 } },   -- Palabra de poder/Rezo de entereza
     { key = "ARMOR",       items = { I.PHALANX, I.GREATER_DEFENSE }, note = true },
     { key = "MANAREGEN",   raidOptionalFor = { CASTER = true }, optInFor = { RANGED = true }, items = { I.GREATER_MAGEBLOOD, I.MAGEBLOOD, I.WICKED_REGEN }, note = true },
     { key = "HEALTHREGEN", items = { I.TROLLS_BLOOD, I.WICKED_REGEN } },
     { key = "ARTHAS",      optIn = true, items = { I.GIFT_OF_ARTHAS }, noKit = true },   -- (de la tabla de Bruno, no de RankedBoost)
     -- (Sin fila de daño físico: solo había Minor Force y Bogling Root, nada de nivel de banda)
-    { key = "SCHOOLPOWER", raidOptionalFor = { TANK = true }, items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
+    -- `stacks`: los de la fila se suman entre sí (Icy Veins Forever: el brujo destrucción lleva
+    -- Shadow Power y Fire Power a la vez). La fila está completa solo con todos los que salen.
+    { key = "SCHOOLPOWER", stacks = true, raidOptionalFor = { TANK = true }, items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
     { key = "FLASK",       items = { I.FLASK_TITANS, I.FLASK_SUPREME, I.FLASK_WISDOM, I.FLASK_N_ACCURACY,
                                      I.FLASK_N_AGGRESSION, I.FLASK_N_PRECISION, I.FLASK_N_SWIFTNESS,
                                      I.FLASK_CHROMATIC, I.FLASK_PETRIFICATION } },

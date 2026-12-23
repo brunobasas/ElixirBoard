@@ -4,6 +4,12 @@
 
 - **New: My panel, your own panel per spec.** Options > Rows > Customize my panel (or `/eb mypanel`) opens My panel: your class and specs, each row with its items, like the raid requirements window. Click an item to hide it from your panel and from the Auctionator list; the mark on the left turns a whole row on or off. Items the addon knows but your spec doesn't use show greyed at the end of each row, and rows of other roles under "Other rows": click one to add it (only what you can actually use: no other class's items, wrong weapon type or mana items without mana). Every spec keeps its own setup, your old Options > Rows choices are the starting point, and an item still never shows in two rows. It only changes your panel, never the raid leader's check. A "What's new" window introduces it.
 - **New option: Show only in raids.** Options > General: the panel only shows while you're in a raid group or inside a raid; elsewhere it stays out of the way, and you can still open it with the minimap button or `/eb`. Off by default.
+- **Fixes from your CurseForge comments:**
+  - School power elixirs now stack in their row: a Destruction warlock who adds Elixir of Fire Power next to Shadow Power needs both for the ✓, and drinking one no longer shows the other as active.
+  - A warlock's Firestone (and the shaman weapon imbues) on the weapon now shows as such, with its own icon, instead of as Wizard Oil.
+  - Elixir of Fortitude and Lesser Cleric's Elixir can be added in My panel (they never show on their own: the panel stays on raid-level consumables).
+  - In My panel any class can add the other Blasted Lands buffs (Strength, Agility, Stamina), Phalanx, Superior Defense, Troll's Blood and the rest of what the addon knows. Only what is really locked to a class, like poisons, stays out.
+  - Mageblood Elixir is marked as not available yet (its recipe comes from Zul'Gurub): it goes last in its row and never in the shopping list.
 - **Options window: visible scrollbar.** Pages that don't fit now show a thin scrollbar on the right (you can drag it) and an arrow at the bottom while there's more below, so it's clear you can scroll down to see every option.
 - **Options > General reordered:** when it shows first (only in raids, hide in combat), then how it looks (layout, collapse, spec selector, lock, size, opacity), then what it shows (countdown, hide what you don't carry), then the rest.
 - Raid panel: a player with everything now shows "Has everything" in their name tooltip (it wrongly said "Everyone has their buffs.").
