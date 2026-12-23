@@ -528,6 +528,9 @@ function EB.BuildBoard(state, visible, spec, hideMissing, my)
                     if row.status == "missing" and cell.count > 0 and #cell.clashes == 0 then
                         row.status = "ready"
                     end
+                    -- (`firstCell`: el recomendado aunque no lo lleves; el modo pequeño lo pinta
+                    -- en gris cuando «esconder lo que no llevas» deja la fila sin celdas)
+                    row.firstCell = row.firstCell or cell
                     if not hideMissing or cell.count > 0 or cell.active then
                         row.cells[#row.cells + 1] = cell
                     end

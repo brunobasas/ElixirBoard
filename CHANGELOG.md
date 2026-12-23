@@ -10,6 +10,7 @@
   - Elixir of Fortitude and Lesser Cleric's Elixir can be added in My panel (they never show on their own: the panel stays on raid-level consumables).
   - In My panel any class can add the other Blasted Lands buffs (Strength, Agility, Stamina), Phalanx, Superior Defense, Troll's Blood and the rest of what the addon knows. Only what is really locked to a class, like poisons, stays out.
   - Mageblood Elixir is marked as not available yet (its recipe comes from Zul'Gurub): it goes last in its row and never in the shopping list.
+- Compact mode: with "Hide what you don't carry" on, a row with nothing left in your bags now shows its recommended item greyed out instead of an empty black slot.
 - **Options window: visible scrollbar.** Pages that don't fit now show a thin scrollbar on the right (you can drag it) and an arrow at the bottom while there's more below, so it's clear you can scroll down to see every option.
 - **Options > General reordered:** when it shows first (only in raids, hide in combat), then how it looks (layout, collapse, spec selector, lock, size, opacity), then what it shows (countdown, hide what you don't carry), then the rest.
 - Raid panel: a player with everything now shows "Has everything" in their name tooltip (it wrongly said "Everyone has their buffs.").

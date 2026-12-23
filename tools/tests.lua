@@ -1270,4 +1270,9 @@ test("curseforge: poder de escuela se suma, piedra de fuego, extras y Tierras De
     eq(EB.ItemCanAdd(I.INSTANT_POISON, lock), false); eq(EB.ItemCanAdd(I.MANA_RUBY, lock), false)
 end)
 
+test("modo pequeño: sin nada en la bolsa queda el recomendado para pintarlo en gris", function()
+    local row = Row(EB.BuildBoard(State(), { FLASK = true }, EB.Spec("WARLOCK", 3), true), "FLASK")
+    eq(#row.cells, 0); assert(row.firstCell); eq(row.firstCell.count, 0)
+end)
+
 return results

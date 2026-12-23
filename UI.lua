@@ -535,7 +535,7 @@ local function MainCell(row)
     end
     for _, c in ipairs(row.cells) do if c.active then return c end end
     for _, c in ipairs(row.cells) do if c.count > 0 then return c end end
-    return row.cells[1]
+    return row.cells[1] or row.firstCell   -- (sin nada en la bolsa: el recomendado, en gris)
 end
 
 local function Refresh()
