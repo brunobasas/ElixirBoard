@@ -713,6 +713,7 @@ function EB.UpdateTimers()
 end
 local tick = 0
 frame:HookScript("OnUpdate", function(_, elapsed)
+    if ElixirBoardCharDB.minimal then sizeBtn:SetAlpha(frame:IsMouseOver() and 1 or 0) end
     tick = tick + elapsed
     if tick < 1 then return end
     tick = 0
@@ -726,6 +727,10 @@ local warned = false
 function EB.Refresh()
     if not frame:IsShown() then return end
     EB.ApplyBgAlpha(frame)   -- (Opciones > General)
+    -- Aspecto limpio (Opciones > General): sin borde; la flecha de tamaño solo con el ratón encima
+    local minimal = ElixirBoardCharDB.minimal
+    if frame.SetBackdropBorderColor then pcall(frame.SetBackdropBorderColor, frame, 1, 1, 1, minimal and 0 or 1) end
+    sizeBtn:SetAlpha((not minimal or frame:IsMouseOver()) and 1 or 0)
     if InCombatLockdown and InCombatLockdown() then dirty = true return end
     local ok, err = pcall(Refresh)
     if not ok then

@@ -132,6 +132,12 @@ local function BuildOptions(cat)
                 if EB.RefreshRequirements then EB.RefreshRequirements() end
             end,
             text = function(v) return math.floor(v * 100 + 0.5) .. "%" end }
+        -- Aspecto limpio: sin borde y con la flecha de tamaño solo al pasar el ratón
+        -- (petición de CurseForge; de momento solo en la copia de desarrollo)
+        if EB.devBuild then
+            list[#list + 1] = { label = L.OPT_MINIMAL, desc = L.OPT_MINIMAL_DESC,
+                get = function() return DB().minimal end, set = function(on) SetFlag("minimal", on) end }
+        end
         -- Qué enseña
         list[#list + 1] = { label = L.OPT_TIMERS, desc = L.OPT_TIMERS_DESC,
             get = function() return DB().showTimers end,
