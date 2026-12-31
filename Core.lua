@@ -496,10 +496,11 @@ function EB.BuildBoard(state, visible, spec, hideMissing, my)
                 local fits = EB.ItemFits(item, fitSpec, g.key)
                 -- (fila de otro rol: solo lo que añadiste, no todo lo que «encaja»)
                 if outside then fits = false end
-                if not fits and spec and added and added[g.key] and added[g.key][item.id] then
-                    fits = EB.ItemCanAdd(item, fitSpec)
-                    if fits then addedAny = true end
-                end
+                local isAdded = spec and added and added[g.key] and added[g.key][item.id]
+                if not fits and isAdded then fits = EB.ItemCanAdd(item, fitSpec) end
+                -- (añadido a mano: la fila sale aunque no esté en la lista de tu clase, también
+                -- si el objeto ya «encajaba», como el Greater Intellect de un brujo)
+                if fits and isAdded and not (shownIn[item] and not g.weapon) then addedAny = true end
                 local dup = shownIn[item] and not g.weapon   -- (cada mano es un hueco aparte)
                 if fits and dup then dupFits = true end
                 local off = fits and not dup and itemsOff and itemsOff[g.key] and itemsOff[g.key][item.id]

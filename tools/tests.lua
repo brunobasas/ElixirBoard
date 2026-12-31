@@ -1275,4 +1275,14 @@ test("modo pequeño: sin nada en la bolsa queda el recomendado para pintarlo en 
     eq(#row.cells, 0); assert(row.firstCell); eq(row.firstCell.count, 0)
 end)
 
+test("mi panel: añadir una fila de tu rol que tu clase no usa (Intelecto del brujo) y la Mangosta en 2% crítico", function()
+    local lock = EB.Spec("WARLOCK", 3)
+    eq(Row(EB.BuildBoard(State(), { INTELLECT = true }, lock), "INTELLECT"), nil)
+    local row = Row(EB.BuildBoard(State(), { INTELLECT = true }, lock, nil, { added = { INTELLECT = { [I.GREATER_INTELLECT.id] = true } } }), "INTELLECT")
+    assert(row and Cell(row, I.GREATER_INTELLECT))
+    local war = EB.Spec("WARRIOR", 2)
+    row = Row(EB.BuildBoard(State(), EB.ROLE_GROUPS.MELEE, war, nil, { added = { CRIT = { [I.MONGOOSE.id] = true } } }), "CRIT")
+    assert(row and Cell(row, I.MONGOOSE))
+end)
+
 return results

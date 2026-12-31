@@ -1,5 +1,10 @@
 # ElixirBoard
 
+## 1.2.4
+
+- **My panel: adding Intellect or Spirit now works for every spec.** Rows of your role that your class doesn't usually use (for example Elixir of Greater Intellect for a warlock) didn't appear after adding an item; now they do.
+- **My panel: Elixir of the Mongoose is offered in the 2% Critical row** (where it counts as the cheap way to get the crit), instead of under Agility.
+
 ## 1.2.3
 
 - **New: My panel, your own panel per spec.** Options > Rows > Customize my panel (or `/eb mypanel`) opens My panel: your class and specs, each row with its items, like the raid requirements window. Click an item to hide it from your panel and from the Auctionator list; the mark on the left turns a whole row on or off. Items the addon knows but your spec doesn't use show greyed at the end of each row, and rows of other roles under "Other rows": click one to add it (only what you can actually use: no other class's items, wrong weapon type or mana items without mana). Every spec keeps its own setup, your old Options > Rows choices are the starting point, and an item still never shows in two rows. It only changes your panel, never the raid leader's check. A "What's new" window introduces it.

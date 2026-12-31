@@ -345,7 +345,8 @@ function EB.MyPanelRows(classFile, choice)
     end
     -- Lo que el addon tiene y tu especialización no ve: al final de su fila, en gris (clic =
     -- añadirlo). Cada objeto en una sola fila, la primera; las filas que no salen, debajo.
-    local others = {}
+    local others, byKey = {}, {}
+    for _, g in ipairs(EB.GROUPS) do byKey[g.key] = g end
     for _, g in ipairs(EB.GROUPS) do
         if EB.GroupFits(g, spec) and not merged[g.key] then
             local fitSpec = spec
@@ -357,6 +358,9 @@ function EB.MyPanelRows(classFile, choice)
             for _, item in ipairs(g.items) do
                 -- (las armas: la misma piedra puede ir en las dos manos)
                 local taken = g.weapon and inRow[item] or (not g.weapon and shown[item])
+                -- (`addTo`: se ofrece en esa otra fila si tu clase la tiene, la Mangosta en 2% crítico)
+                local target = item.addTo and byKey[item.addTo]
+                if target and target ~= g and EB.GroupFits(target, spec) and not merged[item.addTo] then taken = true end
                 if not taken and EB.ItemCanAdd(item, fitSpec) then
                     if not g.weapon then shown[item] = true end
                     inRow[item] = true

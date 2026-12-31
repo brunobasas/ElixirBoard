@@ -14,7 +14,8 @@ EB.ITEM = {
     -- (fila «2% crítico»: cada elixir solo para quien usa su atributo. Grizzly = Fuerza: no
     -- para pícaros ni cazadores; Mongoose = Agilidad: físicos; Whale: tanques; Owl/Sages: lanzadores)
     GRIZZLY           = { id = 250351, roles = { MELEE = true, TANK = true }, noClasses = { ROGUE = true, HUNTER = true }, best = { MELEE = true } },
-    MONGOOSE          = { id = 13452, roles = { MELEE = true, RANGED = true, TANK = true }, best = { MELEE = true, RANGED = true } },
+    -- (`addTo`: en Mi panel se ofrece en esa fila, la de 2% crítico, y no en Agilidad)
+    MONGOOSE          = { id = 13452, addTo = "CRIT", roles = { MELEE = true, RANGED = true, TANK = true }, best = { MELEE = true, RANGED = true } },
     GREATER_AGILITY   = { id = 9187 },
     CUNNING           = { id = 250328 },
     -- RankedBoost: Ferocity para pícaros y ferales, sustituye a Mongoose o Grizzly (va en Crítico,
