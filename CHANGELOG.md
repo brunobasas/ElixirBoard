@@ -2,6 +2,8 @@
 
 ## 1.2.4
 
+- **New optional row: Mage scrolls.** For mages, the Comprehension scrolls you use on a staff: the imbue of your school (Greater Flame for Fire, Greater Frost for Frost), Imbue Precision (+1% crit) and Imbue Accuracy (+0.5% hit). Off by default: turn it on in My panel. It only shows with a staff in your hand. Cat Familiar (+12 Intellect) can be added to the Intellect row in My panel.
+- **New option: Clean look.** Options > General: no border around the panel, and the big/small arrow only shows while the mouse is over it. With the background opacity at 0%, only the marks and the icons are left. Off by default.
 - **My panel: adding Intellect or Spirit now works for every spec.** Rows of your role that your class doesn't usually use (for example Elixir of Greater Intellect for a warlock) didn't appear after adding an item; now they do.
 - **My panel: Elixir of the Mongoose is offered in the 2% Critical row** (where it counts as the cheap way to get the crit), instead of under Agility.
 

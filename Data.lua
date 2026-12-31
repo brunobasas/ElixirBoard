@@ -204,6 +204,15 @@ EB.ITEM = {
     HOLY_POWER          = { id = 21546, schools = { HOLY = true }, rowLabel = "HOLYPOWER" },
     FIRE_POWER          = { id = 6373, schools = { FIRE = true }, rowLabel = "FIREPOWER" },
     NATURE_POWER        = { id = 250343, schools = { NATURE = true }, rowLabel = "NATUREPOWER" },
+
+    -- Pergaminos de mago (Comprensión, habilidad de Forever solo de mago): caen de cualquier
+    -- bicho, el mago los descifra y cualquier mago los usa; 1 h. Los imbuir van en un bastón
+    -- (`staff`). IDs de Wowhead Forever. Sin comprobar si chocan con el aceite del arma.
+    IMBUE_GREATER_FLAME = { id = 277500, classes = { MAGE = true }, classLock = true, staff = true, schools = { FIRE = true } },
+    IMBUE_GREATER_FROST = { id = 277501, classes = { MAGE = true }, classLock = true, staff = true, schools = { FROST = true } },
+    IMBUE_PRECISION     = { id = 277502, classes = { MAGE = true }, classLock = true, staff = true },   -- +1% crítico
+    IMBUE_ACCURACY      = { id = 277494, classes = { MAGE = true }, classLock = true, staff = true },   -- +0,5% golpe
+    CAT_FAMILIAR        = { id = 277493, classes = { MAGE = true }, classLock = true, extra = true },   -- +12 Intelecto
 }
 
 local I = EB.ITEM
@@ -240,7 +249,7 @@ EB.GROUPS = {
       items = { I.HOLY_POWER, I.LOBSTER_STEW, I.BAKED_SALMON } },
     { key = "SPELLPOWER",  raidOptionalFor = { TANK = true }, items = { I.GREATER_ARCANE } },
     { key = "HEALING",     items = { I.GREATER_CLERIC, I.LESSER_CLERIC }, note = true },
-    { key = "INTELLECT",   items = { I.GREATER_INTELLECT }, note = true, classBuff = true,
+    { key = "INTELLECT",   items = { I.GREATER_INTELLECT, I.CAT_FAMILIAR }, note = true, classBuff = true,
       ext = { 1459, 1460, 1461, 10156, 10157, 23028 } },          -- Intelecto Arcano, Luminosidad Arcana
     { key = "SPIRIT",      items = { I.GREATER_SPIRIT }, note = true, classBuff = true,
       ext = { 14752, 14818, 14819, 27841, 27681 } },              -- Espíritu Divino, Rezo de Espíritu
@@ -254,6 +263,9 @@ EB.GROUPS = {
     -- `stacks`: los de la fila se suman entre sí (Icy Veins Forever: el brujo destrucción lleva
     -- Shadow Power y Fire Power a la vez). La fila está completa solo con todos los que salen.
     { key = "SCHOOLPOWER", stacks = true, raidOptionalFor = { TANK = true }, items = { I.SHADOW_POWER, I.NATURE_POWER, I.HOLY_POWER, I.FIRE_POWER, I.FROST_POWER }, note = true },
+    -- Pergaminos de mago: opcional, apagada por defecto (Mi panel o Extras en el panel de banda)
+    { key = "MAGESCROLL",  optIn = true, classes = { MAGE = true }, noKit = true, note = true,
+      items = { I.IMBUE_GREATER_FLAME, I.IMBUE_GREATER_FROST, I.IMBUE_PRECISION, I.IMBUE_ACCURACY } },
     { key = "FLASK",       items = { I.FLASK_TITANS, I.FLASK_SUPREME, I.FLASK_WISDOM, I.FLASK_N_ACCURACY,
                                      I.FLASK_N_AGGRESSION, I.FLASK_N_PRECISION, I.FLASK_N_SWIFTNESS,
                                      I.FLASK_CHROMATIC, I.FLASK_PETRIFICATION } },
@@ -350,7 +362,7 @@ EB.ROLE_GROUPS = {
     CASTER = { SPELLPOWER = true, SCHOOLPOWER = true, CRIT = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true },
     HEALER = { HEALING = true, SCHOOLPOWER = true, INTELLECT = true, SPIRIT = true, MANAREGEN = true, CRIT = true },
 }
-EB.COMMON_GROUPS = { POISON = true, CHILI = true, BLASTED = true, ALCOHOL = true, POTION = true, EXPLOSIVE = true, STONES = true, FLASK = true, WEAPON = true, FOOD = true, ZANZA = true, }
+EB.COMMON_GROUPS = { MAGESCROLL = true, POISON = true, CHILI = true, BLASTED = true, ALCOHOL = true, POTION = true, EXPLOSIVE = true, STONES = true, FLASK = true, WEAPON = true, FOOD = true, ZANZA = true, }
 for _, set in pairs(EB.ROLE_GROUPS) do
     for k in pairs(EB.COMMON_GROUPS) do set[k] = true end
 end

@@ -355,6 +355,7 @@ function EB.ItemFits(item, spec, groupKey)
     if item.boss and not spec.showBoss then return false end
     if item.engineer and not spec.engineer then return false end
     if item.edge and spec.weaponKind and item.edge ~= spec.weaponKind then return false end
+    if item.staff and spec.staff == false then return false end   -- (imbuir de mago: solo en bastón)
     if item.roles and not item.roles[spec.role] then
         local extra = false
         for _, a in ipairs(item.alsoFor or {}) do
@@ -386,6 +387,7 @@ function EB.ItemCanAdd(item, spec)
     if item.boss and not spec.showBoss then return false end
     if item.engineer and not spec.engineer then return false end
     if item.edge and spec.weaponKind and item.edge ~= spec.weaponKind then return false end
+    if item.staff and spec.staff == false then return false end
     -- (`classLock`: solo esa clase puede usarlo, como los venenos; el resto de `classes` es
     -- qué le conviene a cada clase, y en Mi panel se puede saltar)
     if item.classLock and item.classes and not item.classes[spec.class] then return false end
@@ -852,6 +854,12 @@ function EB.FilterSpec()
     spec.showBoss = (ElixirBoardCharDB or {}).showBoss
     spec.engineer = EB.IsEngineer()
     spec.weaponKind = not EB.test and EB.MainHandKind() or nil   -- (en prueba: piedras de los dos tipos)
+    -- ¿Bastón en la mano? (nil = no se sabe: sin arma o fuera del juego)
+    local mainId = not EB.test and GetInventoryItemID and GetInventoryItemID("player", 16)
+    if mainId and CItem.GetItemInfoInstant then
+        local ok, _, _, _, _, _, classID, subID = pcall(CItem.GetItemInfoInstant, mainId)
+        if ok and classID == 2 then spec.staff = subID == 10 end
+    end
     -- Mano izquierda: solo con un arma ahí (en prueba: los melee la ven, para las capturas)
     local off = EB.HandKind(17)
     spec.offHand = EB.test and spec.role == "MELEE" or (not EB.test and off ~= nil)

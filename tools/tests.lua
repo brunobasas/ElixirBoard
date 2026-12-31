@@ -1285,4 +1285,19 @@ test("mi panel: añadir una fila de tu rol que tu clase no usa (Intelecto del br
     assert(row and Cell(row, I.MONGOOSE))
 end)
 
+test("pergaminos de mago: fila opcional solo de mago, imbuir de su escuela y solo con bastón", function()
+    local fire, frost = EB.Spec("MAGE", 2), EB.Spec("MAGE", 3)
+    local row = Row(EB.BuildBoard(State(), { MAGESCROLL = true }, fire), "MAGESCROLL")
+    assert(Cell(row, I.IMBUE_GREATER_FLAME)); eq(Cell(row, I.IMBUE_GREATER_FROST), nil); assert(Cell(row, I.IMBUE_PRECISION))
+    assert(Cell(Row(EB.BuildBoard(State(), { MAGESCROLL = true }, frost), "MAGESCROLL"), I.IMBUE_GREATER_FROST))
+    eq(Row(EB.BuildBoard(State(), { MAGESCROLL = true }, EB.Spec("WARLOCK", 3)), "MAGESCROLL"), nil)
+    local nostaff = EB.Spec("MAGE", 2); nostaff.staff = false
+    eq(Row(EB.BuildBoard(State(), { MAGESCROLL = true }, nostaff), "MAGESCROLL"), nil)
+    -- apagada por defecto
+    local old = ElixirBoardCharDB
+    ElixirBoardCharDB = { specChoice = "2" }
+    eq(EB.VisibleGroups().MAGESCROLL, nil)
+    ElixirBoardCharDB = old
+end)
+
 return results
